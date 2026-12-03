@@ -1,0 +1,5 @@
+protocol,seed,folder,iterations,converged,barrier_mean_last20_kcal,barrier_se_kcal,barrier_last_iteration_kcal,plateau_componentRMS_own_projection_last10_kcal_molA,plateau_componentRMS_own_projection_sd_kcal_molA,wall_time_min
+paper_closest,s1,feneb_alad_vacuum_paper_exe_aligned_s1,100,not applicable (fixed 100 iterations),8.31,0.09,8.16,1.65,0.28,9.8
+paper_closest,s2,feneb_alad_vacuum_paper_exe_aligned_s2,100,not applicable (fixed 100 iterations),8.25,0.09,8.59,1.84,0.27,9.8
+easyhybrid_default,s1,feneb_alad_vacuum_easyhybrid_default_s1,100,no,8.38,0.2,8.8,4.16,0.69,2.3
+easyhybrid_default,s2,feneb_alad_vacuum_easyhybrid_default_s2,100,no,7.58,0.11,8.2,3.95,0.5,2.3
