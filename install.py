@@ -525,6 +525,30 @@ def check_dyff_1_0eh():
         return False
 
 
+# pyFENEB: the FENEB add-on, a submodule of pdynamo3-eh (src/pdynamo3-eh/pyFENEB),
+# linked into src/pdynamo3-eh/addOns/pyFENEB and examples/addOns/pyFENEB. It is
+# pure Python (no build step): the check is that the submodule is present and the
+# package imports through the links. `git submodule update --init --recursive`
+# on src/pdynamo3-eh (init_submodules) fetches it.
+PYFENEB_PATH = PDYNAMO3_EH_PATH / "pyFENEB"
+
+
+def check_pyfeneb():
+    """Sanity-import addOns.pyFENEB through src/pdynamo3-eh. Needs pdynamo3-eh
+    already on sys.path (build_pdynamo3_eh() runs first)."""
+    if not (PYFENEB_PATH / "addOns" / "pyFENEB" / "__init__.py").is_file():
+        print(f"pyFENEB             : {c_error('NOT FOUND')} (submodule not initialized: {PYFENEB_PATH})")
+        return False
+    try:
+        importlib.import_module("pBabel")          # . before pMolecule (circular-import quirk)
+        importlib.import_module("addOns.pyFENEB")
+        print(f"pyFENEB             : {c_ok('OK')} -> {PYFENEB_PATH}")
+        return True
+    except ImportError as e:
+        print(f"pyFENEB             : {c_error('NOT FOUND or broken')} ({e})")
+        return False
+
+
 def check_dyffdock():
     """Sanity-import dyffdock from src/dyffdock (one level deeper than the
     submodule root: src/dyffdock/dyffdock/)."""
@@ -1658,6 +1682,10 @@ Run with --credits at any time to see the full citation details.\
         ensure_scratch_directory()
     if not check_dyff_1_0eh():
         print(c_error("\ndyff-1.0eh did not import correctly (see the error above)."))
+        return False
+    if not check_pyfeneb():
+        print(c_error("\npyFENEB did not import correctly (see the error above). It is part of "
+                       "pdynamo3-eh; run `git submodule update --init --recursive src/pdynamo3-eh`."))
         return False
 
     if profile == "dock" or args.with_dyffdock:

@@ -66,6 +66,9 @@ python3 ./install.py
 
 > **Note:** Make sure all required dependencies are installed before running the installer.
 
+The installer builds the bundled pDynamo3 fork (`src/pdynamo3-eh`) and checks the FENEB add-on
+(`src/pdynamo3-eh/pyFENEB`, a submodule of that fork), so one installation covers EasyHybrid, pDynamo3 and pyFENEB.
+
 ## Running EasyHybrid
 
 Once the graphics engine has been successfully compiled, you can launch EasyHybrid by running:
