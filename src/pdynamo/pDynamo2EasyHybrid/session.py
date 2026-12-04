@@ -2390,6 +2390,7 @@ class pDynamoSession (pSimulations, pRemote, pAnalysis, ModifyRepInVismol, LoadA
                                               iterations = parameters['iterations'] ,
                                               keywords   = parameters['keywords'  ] ,
                                               scratch    = parameters['scratch'],
+                                              pointCharges = parameters.get('pointCharges', 'embedding'),
                                               #lmo      = parameters['lmo'     ] ,
                                               #json     = parameters['json'    ] ,
                                               #vfukui   = parameters['vfukui'  ] ,

@@ -496,6 +496,7 @@ class EasyHybridSetupQCModelWindow:
             parameters['keywords'  ] = self.setup_xtb_window.parameters['add_keywords'] 
             parameters['scratch'   ] = self.setup_xtb_window.parameters['scratch'] 
             parameters['xtb_backup_files'] = self.setup_xtb_window.parameters['backup_files']
+            parameters['pointCharges'] = self.setup_xtb_window.parameters.get('pointCharges', 'embedding')
         
         elif self.qc_engine_id == 4: # PySCF -- not in QC_engines yet (commented out above), kept wired for when it is
             parameters['method'        ] = self.setup_pyscf_window.parameters['method']        # RHF/UHF/RKS/UKS
