@@ -134,21 +134,16 @@ SUBMODULES = {
     "src/graphics_engine": VISMOL_PATH,
     "src/pdynamo3-eh":     PDYNAMO3_EH_PATH,
     "src/dyff-1.0eh":      DYFF_1_0EH_PATH,
-    "src/dyffdock":        DYFFDOCK_PATH,
 }
 
-# [EN] 2026-11: dyff-1.0eh (public) and dyffdock (private, invite-only) used
-# to be fetched together, unconditionally, by init_submodules() regardless
-# of --profile -- so even a plain "ff" or "full" install ran
-# `git submodule update --init` against the private dyffdock repo and hit a
-# credentials prompt/failure for anyone without access to it, even though
-# nothing in that profile needs it. Submodules are now fetched per-profile:
-# dyffdock is pulled in ONLY for "dock", never for "ff"/"full", so a base
-# EasyHybrid install (GUI included) never touches it. Pass --with-dyffdock
-# to add it on top of any profile if you do have access.
+# [EN] dyffdock is NOT a submodule of EasyHybrid: it is a separate repository,
+# cloned into src/dyffdock by clone_dyffdock() only for --profile dock or
+# --with-dyffdock, and skipped with a message when it cannot be cloned.
+DYFFDOCK_REPO = "https://github.com/ferbachega/dyffdock.git"
+
 PROFILE_SUBMODULES = {
     "ff":   ["src/pdynamo3-eh", "src/dyff-1.0eh"],
-    "dock": ["src/pdynamo3-eh", "src/dyff-1.0eh", "src/dyffdock"],
+    "dock": ["src/pdynamo3-eh", "src/dyff-1.0eh"],
     "full": ["src/pdynamo3-eh", "src/dyff-1.0eh", "src/graphics_engine"],
 }
 
@@ -289,7 +284,7 @@ def ask_yes_no(question):
 
 
 # ---------------------------------------------------------------------
-# Git submodules (graphics_engine/vismol, pdynamo3-eh, dyff-1.0eh, dyffdock)
+# Git submodules (graphics_engine/vismol, pdynamo3-eh, dyff-1.0eh; dyffdock is cloned separately)
 # ---------------------------------------------------------------------
 
 def init_submodules(profile, with_dyffdock=False):
@@ -297,10 +292,8 @@ def init_submodules(profile, with_dyffdock=False):
     the chosen profile actually needs, then report which of those ended up
     non-empty.
 
-    Only pdynamo3-eh, dyff-1.0eh and (for "full") graphics_engine are public;
-    dyffdock is private/invite-only, so it is fetched ONLY for --profile dock
-    or when --with-dyffdock is passed on top of another profile -- never as
-    a side effect of installing EasyHybrid itself. See PROFILE_SUBMODULES.
+    These are the submodules of EasyHybrid (pdynamo3-eh, dyff-1.0eh and, for
+    "full", graphics_engine). dyffdock is not one of them; see clone_dyffdock().
 
     A plain `git clone` of EasyHybrid (without --recursive) leaves every
     submodule path present but EMPTY -- an easy trap: later steps that
@@ -311,8 +304,6 @@ def init_submodules(profile, with_dyffdock=False):
     missing or the command failed.
     """
     names = list(PROFILE_SUBMODULES[profile])
-    if with_dyffdock and "src/dyffdock" not in names:
-        names.append("src/dyffdock")
 
     print(c_header(f"\nInitializing git submodules ({', '.join(names)})...\n"))
 
@@ -555,6 +546,33 @@ def check_pyfeneb():
     except ImportError as e:
         print(f"pyFENEB             : {c_error('NOT FOUND or broken')} ({e})")
         return False
+
+
+def clone_dyffdock():
+    """Clone dyffdock (docking) into src/dyffdock, when it is not there yet.
+
+    dyffdock is a separate repository, not a submodule of EasyHybrid. If the clone
+    fails (no network, or no access to the repository), the installation goes on:
+    check_dyffdock() then reports dyffdock as not available. Returns True if
+    src/dyffdock has content afterwards.
+    """
+    if DYFFDOCK_PATH.is_dir() and any(DYFFDOCK_PATH.iterdir()):
+        print(f"dyffdock            : {c_ok('present')} -> {DYFFDOCK_PATH}")
+        return True
+
+    if shutil.which("git") is None:
+        print(c_warn("git was not found; dyffdock was not cloned."))
+        return False
+
+    print(f"Cloning dyffdock from {DYFFDOCK_REPO} ...")
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")   # . fail fast instead of waiting for a password
+    result = subprocess.run(["git", "clone", DYFFDOCK_REPO, str(DYFFDOCK_PATH)], env=env)
+    if result.returncode != 0:
+        print(c_warn("dyffdock could not be cloned (no network, or no access to the repository). "
+                     "EasyHybrid is installed without it; the docking features stay unavailable "
+                     f"until it is cloned into {DYFFDOCK_PATH}."))
+        return False
+    return True
 
 
 def check_dyffdock():
@@ -1665,15 +1683,13 @@ def main():
         help="What to install: 'ff' = pdynamo3-eh + dyff-1.0eh only (scripting/HPC use "
              "of the force field, no GUI); 'dock' = ff + dyffdock, no GUI; 'full' "
              "(default) = ff + the VISMOL graphics engine and the EasyHybrid GUI itself. "
-             "dyffdock (private, invite-only) is never part of 'ff' or 'full' -- see "
-             "--with-dyffdock.",
+             "dyffdock (docking) is cloned only with 'dock' or --with-dyffdock.",
     )
     parser.add_argument(
         "--with-dyffdock", action="store_true",
-        help="Also fetch and check dyffdock (docking) on top of the chosen --profile, "
-             "e.g. '--profile full --with-dyffdock'. dyffdock is a private, invite-only "
-             "repository -- only pass this if you already have access to it; otherwise "
-             "the git fetch will fail or prompt for credentials.",
+        help="Also clone and check dyffdock (docking) on top of the chosen --profile, "
+             "e.g. '--profile full --with-dyffdock'. If the repository cannot be reached, "
+             "the installation goes on without it.",
     )
     args = parser.parse_args()
 
@@ -1701,8 +1717,8 @@ This installer will (--profile {ff,dock,full}, default full):
   2. Fetch and build pdynamo3-eh (EasyHybrid's bundled pDynamo3 fork) and
      dyff-1.0eh (the DYFF-1.0eh force field, public; EXPERIMENTAL -- use
      with caution) -- every profile
-  3. [dock, or any profile with --with-dyffdock] Fetch dyffdock (docking;
-     private, invite-only -- never fetched otherwise)
+  3. [dock, or any profile with --with-dyffdock] Clone dyffdock (docking) into
+     src/dyffdock; skipped with a message if the repository cannot be reached
   4. [full] Build the VISMOL graphics engine; configure QC engines (ORCA/xTB);
      optionally create desktop and application-menu shortcuts
 
@@ -1759,6 +1775,7 @@ Run with --credits at any time to see the full citation details.\
 
     if profile == "dock" or args.with_dyffdock:
         print(c_header("\n[Step 4] dyffdock (docking)"))
+        clone_dyffdock()
         check_dyffdock()
 
     if profile == "full":

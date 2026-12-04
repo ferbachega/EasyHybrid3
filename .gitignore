@@ -135,6 +135,10 @@ _site/
 docs/manual/EasyHybrid_*_User_Manual.html
 docs/manual/EasyHybrid_*_User_Manual.pdf
 
+# . raw run folder left by docs/adaptive_umbrella_sampling_case_study.py
+# . (the figures/report it generates are committed; this scratch data isn't)
+docs/_adaptive_case_study_run/
+
 # personal drafts (saved chat/review pages), never meant for the public repo
 docs/Do Ponto de Sela ao Espectro.html
 docs/Do Ponto de Sela ao Espectro_files/
@@ -142,3 +146,6 @@ docs/Revisão da tradução DYFF CHARMM.html
 docs/Revisão da tradução DYFF CHARMM_files/
 docs/Vibrational Symmetry.html
 docs/Vibrational Symmetry_files/
+
+# dyffdock is a separate repository, cloned by install.py (not a submodule)
+src/dyffdock/
