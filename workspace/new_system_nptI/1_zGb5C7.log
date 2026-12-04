@@ -1,0 +1,63 @@
+
+------------------------------------------------------------------------------------
+                         Summary of System "new_system_DYFF"
+------------------------------------------------------------------------------------
+--------------------------------------- Atoms --------------------------------------
+Atoms                          =       16  Heavy Atoms                    =        6
+Hydrogens                      =       10
+----------------------------------- Connectivity -----------------------------------
+Angles                         =       18  Atoms                          =       16
+Bonds                          =       14  Dihedrals                      =       16
+Isolates                       =        2  Ring Sets                      =        0
+------------------------------------- Sequence -------------------------------------
+Atoms                          =       16  Components                     =        1
+Entities                       =        1  Linear Polymers                =        0
+Links                          =        0  Variants                       =        0
+----------------------------------- DYFF MM Model ----------------------------------
+1-4 Interactions               =       16  1-4 Lennard-Jones Form         =     OPLS
+1-4 Lennard-Jones Types        =        2  Cosine Angle Parameters        =        5
+Cosine Angle Terms             =       18  Cosine Dihedral Parameters     =        5
+Cosine Dihedral Terms          =       16  Cosine Out-Of-Plane Parameters =        2
+Cosine Out-Of-Plane Terms      =       18  Electrostatic 1-4 Scaling      =    0.500
+Exclusions                     =       48  Harmonic Bond Parameters       =        3
+Harmonic Bond Terms            =       14  Lennard-Jones Form             =     OPLS
+Lennard-Jones Types            =        2  Number of MM Atom Types        =        2
+Number of MM Atoms             =       16  Parameter Set                  = dyff-1.0
+Total MM Charge                =     0.00
+---------------------------------- CutOff NB Model ---------------------------------
+Cell Size                      =    6.750  CutOff Cell Size Factor        =    0.500
+Damping Cut-Off                =    0.500  Dielectric                     =    1.000
+Grid Cell/Cell Method          =     True  Inner Cut-Off                  =    8.000
+List CutOff                    =   13.500  Minimum Cell Extent            =        2
+Minimum Cell Size              =    3.000  Minimum Extent Factor          =    1.500
+Minimum Points                 =      500  Outer Cut-Off                  =   12.000
+Sort Indices                   =    False  Use Centering                  =     True
+------------------------------------------------------------------------------------
+
+Start Time: Sun Nov 29 04:31:45 2026
+
+-------------------- Summary of Conjugate Gradient Minimizer -------------------
+Beta Type                  =          1  Initial Step               =        0.1
+Log Frequency              =          5  Maximum Iterations         =        600
+Maximum Theta              =      1e+10  Minimum Theta              =      1e-10
+RMS Gradient Tolerance     =        0.1  Steepest Descent Tolerance =      0.001
+Use Spectral Theta         =       True
+--------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------
+  Iteration       Function          RMS Gradient        Max. |Grad.|          RMS Disp.         Max. |Disp.|
+----------------------------------------------------------------------------------------------------------------
+     0     I        269.19653049        288.70525963        799.43458927          0.01443376          0.03996756
+     5   L1s         12.18562981         19.95832432         58.53275007          0.01375459          0.03984244
+    10   L1s          9.33926294          3.38478880         10.03520949          0.00328520          0.00765827
+    15   L1s          9.25514710          0.18758773          0.54075904          0.00008967          0.00025537
+    20   L1s          9.25412816          0.21523866          0.86697273          0.00023774          0.00069254
+    25   L1s          9.25159261          0.31341162          0.76768832          0.00087659          0.00291333
+    30   L0s          9.24858179          0.13975542          0.40877288          0.00014645          0.00044764
+----------------------------------------------------------------------------------------------------------------
+
+Minimization converged.
+
+-------------------- Conjugate Gradient Minimizer Statistics -------------------
+Function Calls           =           64  Iterations               =           34
+--------------------------------------------------------------------------------

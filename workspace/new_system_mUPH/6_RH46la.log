@@ -1,0 +1,69 @@
+
+------------------------------------------------------------------------------------------
+                             Summary of System "5_coords_DYFF"
+------------------------------------------------------------------------------------------
+------------------------------------------ Atoms -----------------------------------------
+Atoms                          =        6522  Heavy Atoms                    =        3098
+Hydrogens                      =        3424
+-------------------------------------- Connectivity --------------------------------------
+Angles                         =       10324  Atoms                          =        6522
+Bonds                          =        6221  Dihedrals                      =       14591
+Isolates                       =         362  Ring Sets                      =          57
+---------------------------------------- Sequence ----------------------------------------
+Atoms                          =        6522  Components                     =         702
+Entities                       =           5  Linear Polymers                =           2
+Links                          =         340  Variants                       =          60
+-------------------------------------- DYFF MM Model -------------------------------------
+1-4 Interactions               =       14354  Cosine Angle Parameters        =        9971
+Cosine Angle Terms             =       10324  Cosine Dihedral Parameters     =        7366
+Cosine Dihedral Terms          =       14591  Cosine Out-Of-Plane Parameters =          19
+Cosine Out-Of-Plane Terms      =        3264  Electrostatic 1-4 Scaling      =       0.500
+Exclusions                     =       30899  Harmonic Bond Parameters       =        5514
+Harmonic Bond Terms            =        6221  LJ Parameters Form             =        OPLS
+LJ Parameters Form             =        OPLS  LJ Parameters Types            =          14
+LJ Parameters Types            =          14  Number of MM Atom Types        =          12
+Number of MM Atoms             =        6522  Parameter Set                  = dyff-1.0-eh
+Total MM Charge                =        1.00
+------------------------------------- CutOff NB Model ------------------------------------
+Cell Size                      =       6.750  CutOff Cell Size Factor        =       0.500
+Damping Cut-Off                =       0.500  Dielectric                     =       1.000
+Grid Cell/Cell Method          =        True  Inner Cut-Off                  =       8.000
+List CutOff                    =      13.500  Minimum Cell Extent            =           2
+Minimum Cell Size              =       3.000  Minimum Extent Factor          =       1.500
+Minimum Points                 =         500  Outer Cut-Off                  =      12.000
+Sort Indices                   =       False  Use Centering                  =        True
+------------------------------------------------------------------------------------------
+
+Start Time: Sun Nov 22 13:47:31 2026
+
+-------------------- Summary of Conjugate Gradient Minimizer -------------------
+Beta Type                  =          1  Initial Step               =        0.1
+Log Frequency              =          5  Maximum Iterations         =         60
+Maximum Theta              =      1e+10  Minimum Theta              =      1e-10
+RMS Gradient Tolerance     =        0.1  Steepest Descent Tolerance =      0.001
+Use Spectral Theta         =       True
+--------------------------------------------------------------------------------
+
+----------------------------------------------------------------------------------------------------------------
+  Iteration       Function          RMS Gradient        Max. |Grad.|          RMS Disp.         Max. |Disp.|
+----------------------------------------------------------------------------------------------------------------
+     0     I      24847.58078649       5196.63960111     538455.32085548          0.00071491          0.07407575
+     5   L3s     -73380.71689430         66.88154436       4844.99498567          0.01329763          0.70003249
+    10   L0s     -90435.02650953         36.55207134       1273.68040634          0.00846294          0.15946288
+    15   L1s     -99534.49916316         29.52649390       1244.11052741          0.01088614          0.16433526
+    20   L0s    -107822.87372356         23.80753859        520.14822846          0.01174483          0.25283653
+    25   L1s    -113217.66806588         18.99859871        490.82900142          0.01314372          0.26722575
+    30   L1s    -116825.20571521         16.92922556        559.65383982          0.00924536          0.14617720
+    35   L0s    -119734.30561069         14.67193204        321.61431807          0.01045655          0.08542338
+    40   L0s    -122011.63363151         13.24779012        442.49918769          0.01065293          0.13315330
+    45   L0s    -124093.83058626         11.53226474        226.56109717          0.00954332          0.13616312
+    50   L1s    -125648.52909135         10.91042577        299.87381424          0.00750624          0.07402272
+    55   L0s    -126947.50128155         11.20335394        246.12645042          0.00906225          0.09558901
+    60   L0s    -128052.39210682          9.01255344        197.56960978          0.00809736          0.08111479
+----------------------------------------------------------------------------------------------------------------
+
+Too many iterations.
+
+-------------------- Conjugate Gradient Minimizer Statistics -------------------
+Function Calls          =           103  Iterations              =            60
+--------------------------------------------------------------------------------
