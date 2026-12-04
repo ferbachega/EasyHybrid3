@@ -49,6 +49,7 @@ import sys
 import shutil
 import subprocess
 import importlib
+import time
 from pathlib import Path
 
 from _version import EASYHYBRID_VERSION
@@ -840,6 +841,73 @@ def ensure_scratch_directory():
     except Exception as e:
         print(c_warn(f"Could not create {scratch_dir}: {e}"))
         return False
+
+
+# . Lines written to the shell profile by add_pdynamo_env_to_bashrc(). The block is
+#   replaced, not duplicated, when the installer runs again.
+BASHRC_BEGIN = "# >>> EasyHybrid: pDynamo environment >>>"
+BASHRC_END   = "# <<< EasyHybrid: pDynamo environment <<<"
+
+
+def add_pdynamo_env_to_bashrc(pdynamo_eh_path, bashrc=None):
+    """Offer to load pDynamo's environment (installation/shellScripts/environment_bash.com,
+    written for this checkout by pdynamo3-eh's own build) from ~/.bashrc, so that new
+    shells can run EasyHybrid without sourcing it by hand.
+
+    Only a marked block is written, a backup of the file is kept, and nothing is
+    changed in non-interactive mode. Returns True if the block is in place afterwards.
+    """
+    env_script = Path(pdynamo_eh_path) / "installation" / "shellScripts" / "environment_bash.com"
+    if not env_script.is_file():
+        print(c_warn(f"No pDynamo environment script at {env_script}; the shell profile is not changed."))
+        return False
+
+    bashrc = Path(bashrc) if bashrc is not None else Path.home() / ".bashrc"
+    source_line = f'source "{env_script}"'
+    block = f"{BASHRC_BEGIN}\n{source_line}\n{BASHRC_END}\n"
+
+    text = bashrc.read_text() if bashrc.exists() else ""
+    if block in text:
+        print(c_ok(f"{bashrc} already loads this pDynamo environment."))
+        return True
+
+    if NON_INTERACTIVE:
+        print(c_info("Non-interactive mode: the shell profile is not changed."))
+        return False
+
+    if BASHRC_BEGIN in text:
+        question = (f"{bashrc} loads a different pDynamo environment block (from another checkout). "
+                    f"Replace it with:\n  {source_line} ?")
+    else:
+        question = (f"Add the pDynamo environment to {bashrc}, so that new shells can run EasyHybrid?\n"
+                    f"  adds:  {source_line}")
+    if not ask_yes_no(question):
+        print(c_info("The shell profile was not changed. To load the environment by hand, run:\n"
+                     f"  source {env_script}"))
+        return False
+
+    if bashrc.exists():
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        backup = bashrc.with_name(f"{bashrc.name}.easyhybrid-{stamp}.bak")
+        shutil.copy2(bashrc, backup)
+        print(c_info(f"Backup of the previous file: {backup}"))
+
+    if BASHRC_BEGIN in text:
+        start = text.index(BASHRC_BEGIN)
+        end_marker = text.find(BASHRC_END, start)
+        if end_marker < 0:
+            print(c_error(f"Found the start of the block in {bashrc} but not its end; "
+                          "the file was not changed. Edit it by hand."))
+            return False
+        end = text.index("\n", end_marker) + 1 if "\n" in text[end_marker:] else len(text)
+        text = text[:start] + text[end:]
+        if text and not text.endswith("\n"):
+            text += "\n"
+
+    with open(bashrc, "w") as handle:
+        handle.write(text + ("\n" if text and not text.endswith("\n\n") else "") + block)
+    print(c_ok(f"Added to {bashrc}. Open a new terminal, or run: source {bashrc}"))
+    return True
 
 
 def install_qc_modules():
@@ -1680,6 +1748,7 @@ Run with --credits at any time to see the full citation details.\
         return False
     else:
         ensure_scratch_directory()
+        add_pdynamo_env_to_bashrc(PDYNAMO3_EH_PATH)
     if not check_dyff_1_0eh():
         print(c_error("\ndyff-1.0eh did not import correctly (see the error above)."))
         return False
