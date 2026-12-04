@@ -408,10 +408,18 @@ class AdvancedReactionCoordinateBox(Gtk.Box):
             lines.append(row[:])
         
         parameters['RC'] = lines
-        
-        
-        dmin = float( self.builder.get_object('entry_dmin_coord1').get_text( ))
-        parameters["nsteps"] = int(self.builder.get_object('entry_nsteps1').get_text() )
+
+        # . Same guard as ReactionCoordinateBox.get_rc_data: these fields
+        # . are disabled/left blank whenever the initial band/windows come
+        # . from real structures instead of a typed-in range.
+        try:
+            dmin = float( self.builder.get_object('entry_dmin_coord1').get_text( ) )
+        except ValueError:
+            dmin = 0.0
+        try:
+            parameters["nsteps"] = int( self.builder.get_object('entry_nsteps1').get_text() )
+        except ValueError:
+            parameters["nsteps"] = None
         parameters['dminimum'] = dmin
         if _is_ts_mode:
             parameters["nsteps_back"] = int(self.builder.get_object('entry_nsteps2').get_text() )
@@ -1230,18 +1238,27 @@ class ReactionCoordinateBox(Gtk.Box):
     def get_rc_data (self, _is_ts_mode = False):
         """ Function doc """
         parameters = { }
-        
+
+        # . entry_dmin_coord1 is disabled/left blank whenever the initial
+        # . band/windows come from real structures instead of a typed-in
+        # . range (e.g. FENEB's "From Trajectory"/"Reactant-Product" modes)
+        # . -- read once, guarded, same fallback-to-0.0 pattern already
+        # . used below for dincre/nsteps, instead of crashing on float('').
+        try:
+            dmin = float( self.builder.get_object('entry_dmin_coord1').get_text( ) )
+        except ValueError:
+            dmin = 0.0
+
         _type = self.combobox_reaction_coord1.get_active()
         if _type == 0:
             parameters["rc_type"]     = "simple_distance"
             index1 = int( self.builder.get_object('entry_atom1_index_coord1').get_text() )
             index2 = int( self.builder.get_object('entry_atom2_index_coord1').get_text() )
-            
+
             name1 = self.builder.get_object('entry_atom1_name_coord1').get_text()
             name2 = self.builder.get_object('entry_atom2_name_coord1').get_text()
-            
-            dmin   = float( self.builder.get_object('entry_dmin_coord1').get_text( ))
-            parameters["ATOMS"]       = [ index1, index2 ] 
+
+            parameters["ATOMS"]       = [ index1, index2 ]
             parameters["ATOM_NAMES"] = [ name1 ,  name2 ] 
             parameters["dminimum"]  = dmin 
             parameters["sigma_pk1pk3"] = None
@@ -1255,9 +1272,8 @@ class ReactionCoordinateBox(Gtk.Box):
             
             name1 = self.builder.get_object('entry_atom1_name_coord1').get_text() 
             name2 = self.builder.get_object('entry_atom2_name_coord1').get_text() 
-            name3 = self.builder.get_object('entry_atom3_name_coord1').get_text() 
-            
-            dmin   = float( self.builder.get_object('entry_dmin_coord1').get_text( ))
+            name3 = self.builder.get_object('entry_atom3_name_coord1').get_text()
+
             parameters["ATOMS"]       = [ index1, index2, index3 ] 
             parameters["ATOM_NAMES"] = [ name1,  name2,  name3 ] 
             parameters["dminimum"]  = dmin  
@@ -1279,9 +1295,8 @@ class ReactionCoordinateBox(Gtk.Box):
             index2 = int( self.builder.get_object('entry_atom2_index_coord1').get_text() )
             index3 = int( self.builder.get_object('entry_atom3_index_coord1').get_text() )
             index4 = int( self.builder.get_object('entry_atom4_index_coord1').get_text() )
-            dmin   = float( self.builder.get_object('entry_dmin_coord1').get_text() )
-            
-            name1 = self.builder.get_object('entry_atom1_name_coord1').get_text() 
+
+            name1 = self.builder.get_object('entry_atom1_name_coord1').get_text()
             name2 = self.builder.get_object('entry_atom2_name_coord1').get_text() 
             name3 = self.builder.get_object('entry_atom3_name_coord1').get_text() 
             name4 = self.builder.get_object('entry_atom4_name_coord1').get_text() 
@@ -1300,8 +1315,7 @@ class ReactionCoordinateBox(Gtk.Box):
             index2 = int( self.builder.get_object('entry_atom2_index_coord1').get_text() )
             index3 = int( self.builder.get_object('entry_atom3_index_coord1').get_text() )
             index4 = int( self.builder.get_object('entry_atom4_index_coord1').get_text() )
-            dmin   = float( self.builder.get_object('entry_dmin_coord1').get_text() )
-            parameters["ATOMS"]     = [ index1,index2,index3,index4] 
+            parameters["ATOMS"]     = [ index1,index2,index3,index4]
             parameters["dminimum"]  = dmin 
             parameters["rc_type"]     = "dihedral"
             parameters["sigma_pk1pk3"] = None

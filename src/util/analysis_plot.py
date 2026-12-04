@@ -139,16 +139,105 @@ class AnalysisPlot(Gtk.DrawingArea):
         self.ylabel = ""
         self.hover = None
         self.on_click = None
+        self.markers = []            # . [(x, y)] in data coordinates: selected points, drawn as red rings
         self.data = {}
         self.palette = DEFAULT_PALETTE
         self.palette_reverse = False
+        # . optional looks and marks (2026-11-26, PES profile); the defaults keep every other window as it was
+        self.bg_color = (1.0, 1.0, 1.0)
+        self.grid_color = (0.92, 0.92, 0.92)
+        self.x_tick_target = 8
+        self.x_integer = False           # . x is a point index: no fractional ticks
+        self.fit_x_ticks = False         # . fewer x ticks in a narrow plot, so the labels do not touch
+        self.y_max = None                # . top of the y axis of line plots (None: from the data)
+        self.hover_color = (0.85, 0.1, 0.1)
+        self.hover_at_point = False      # . value next to the point instead of the lower corner
+        self.current = None              # . (x, y): red dot, e.g. the frame shown in 3D
+        self.pair = []                   # . [(x, y)] up to two marked points, labelled A and B
+        self.pair_text = ""              # . e.g. "ΔE = +4.2 kJ/mol", drawn between A and B
+        self.on_context = None           # . right click
+        self.on_right_click = None       # . right click with the hovered point: on_right_click(info or None, event)
+        self.on_box_select = None        # . shift + drag: on_box_select([info, ...], remove) with the points in the box
+        self._box_start = None           # . (x, y) pixel where a shift + drag started
+        self._box = None                 # . (x0, y0, x1, y1) pixels of the rubber band while dragging
+        self._box_remove = False         # . Ctrl + Shift + drag: the points in the box are removed
         self.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK |
-                        Gdk.EventMask.BUTTON_PRESS_MASK)
+                        Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK)
         self.connect("draw", self._on_draw)
         self.connect("motion-notify-event", self._on_motion)
         self.connect("leave-notify-event", lambda *_: self._set_hover(None))
         self.connect("button-press-event", self._on_button)
+        self.connect("button-release-event", self._on_release)
         self.set_size_request(480, 300)
+
+    def set_markers(self, points):
+        """ Ringed markers (e.g. the selected images) at data coordinates [(x, y), ...] of line and scatter plots. """
+        self.markers = [ (float(x), float(y)) for x, y in points ]
+        self.queue_draw()
+
+    def _draw_markers(self, cr, X, Y):
+        cr.save()
+        for x, y in self.markers:
+            cr.set_source_rgba(0.85, 0.1, 0.1, 0.18); cr.arc(X(x), Y(y), 8, 0, 2 * math.pi); cr.fill()
+            cr.set_source_rgb(0.85, 0.1, 0.1); cr.set_line_width(2.0); cr.arc(X(x), Y(y), 6, 0, 2 * math.pi); cr.stroke()
+        cr.restore()
+
+    PAIR_COLORS = ((0.12, 0.47, 0.71), (0.85, 0.37, 0.01))
+
+    def _draw_pair(self, cr, X, Y, x0, w):
+        """ The marked points A and B: rings and letters, a dashed level through each and,
+            with both, a double-headed arrow at the x of B with pair_text. """
+        if not self.pair:
+            return
+        cr.save()
+        # . a little wider than the frame, so marks on the first or last point are not cut in half
+        b0, b1 = self._line_ranges()[2:]
+        cr.reset_clip(); cr.rectangle(x0 - 10, Y(b1), w + 20, Y(b0) - Y(b1)); cr.clip()
+        cr.set_line_width(1.0)
+        for (x, y), color in zip(self.pair, self.PAIR_COLORS):
+            cr.set_source_rgb(*color); cr.set_dash([5, 4])
+            cr.move_to(x0, Y(y)); cr.line_to(x0 + w, Y(y)); cr.stroke()
+        cr.set_dash([])
+        cr.set_font_size(13)
+        for (x, y), color, letter in zip(self.pair, self.PAIR_COLORS, "AB"):
+            cr.set_source_rgb(*color); cr.set_line_width(2.2)
+            cr.new_sub_path(); cr.arc(X(x), Y(y), 8, 0, 2 * math.pi); cr.stroke()
+            cr.move_to(X(x) - 4, Y(y) - 12); cr.show_text(letter)
+        if len(self.pair) == 2:
+            (xa, ya), (xb, yb) = self.pair
+            # . double-headed arrow at the x of B, from the level of A to B; half transparent grey
+            xm = X(xb)
+            top, bottom = Y(yb), Y(ya)
+            # . the end at B stops at the edge of its ring, where its head can be seen
+            gap = 9.0 if abs(bottom - top) > 24 else 0.0
+            top += gap if bottom > top else -gap
+            head = min(7.0, abs(bottom - top) / 2.0) * (1 if bottom > top else -1)
+            cr.set_source_rgba(0.35, 0.35, 0.35, 0.5); cr.set_line_width(2.0)
+            if abs(bottom - top) > 2 * abs(head):          # . the shaft stops at the heads: no darker overlap
+                cr.move_to(xm, bottom - head); cr.line_to(xm, top + head); cr.stroke()
+            for tip, step in ((top, head), (bottom, -head)):
+                cr.move_to(xm, tip); cr.line_to(xm - 5, tip + step); cr.line_to(xm + 5, tip + step)
+                cr.close_path(); cr.fill()
+        cr.restore()
+
+    def _draw_pair_text(self, cr, X, Y, x0, w):
+        """ pair_text beside the arrow; drawn last, so nothing of the curve covers it. """
+        if len(self.pair) != 2 or not self.pair_text:
+            return
+        (xa, ya), (xb, yb) = self.pair
+        cr.save()
+        cr.reset_clip()
+        xm, b1 = X(xb), self._line_ranges()[3]
+        cr.set_font_size(11)
+        e = cr.text_extents(self.pair_text)
+        tx = xm + 9 if xm + 13 + e.width <= x0 + w else xm - e.width - 9
+        tx = min(max(tx, x0 + 4), x0 + w - e.width - 5)
+        # . above the higher level, where the curve rarely is (below it near the frame top)
+        upper = min(Y(ya), Y(yb))
+        ty = upper - 28 if upper - e.height - 34 >= Y(b1) else upper + e.height + 18
+        cr.set_source_rgba(1, 1, 1, 0.92); cr.rectangle(tx - 3, ty - e.height - 3, e.width + 8, e.height + 7); cr.fill()
+        cr.set_source_rgb(0.1, 0.1, 0.1); cr.move_to(tx, ty); cr.show_text(self.pair_text)
+        cr.restore()
 
     def set_palette(self, name=DEFAULT_PALETTE, reverse=False):
         """ Colour map of heatmaps, colour bars and coloured scatter points (see palette_names()). """
@@ -221,6 +310,17 @@ class AnalysisPlot(Gtk.DrawingArea):
         return 72, top, max(width - 72 - right, 20), max(height - top - 56, 20)
 
     def _line_ranges(self):
+        a0, a1, b0, b1 = self._data_ranges()
+        # . a chosen top is used only when it leaves something to see
+        if self.y_max is not None:
+            ys = [v for s in self.data["series"] for v in s["y"] if v == v]
+            if ys and self.y_max > min(ys):
+                low, b1 = min(ys), self.y_max
+                if self.data.get("ymin") is None:
+                    b0 = low - 0.06 * (b1 - low)      # . margin of the visible range, not of all the data
+        return a0, a1, b0, b1
+
+    def _data_ranges(self):
         xs = [v for s in self.data["series"] for v in s["x"]]
         ys = [v for s in self.data["series"] for v in s["y"] if v == v]
         if not xs or not ys:
@@ -246,7 +346,7 @@ class AnalysisPlot(Gtk.DrawingArea):
     def _on_draw(self, widget, cr, width=None, height=None):
         width = width or widget.get_allocated_width()
         height = height or widget.get_allocated_height()
-        cr.set_source_rgb(1, 1, 1)
+        cr.set_source_rgb(*self.bg_color)
         cr.paint()
         if self.kind is None:
             return False
@@ -267,13 +367,28 @@ class AnalysisPlot(Gtk.DrawingArea):
             e = cr.text_extents(self.title)
             cr.move_to(x0 + w / 2 - e.width / 2, y0 - 12); cr.show_text(self.title)
         if self.hover is not None and self.hover.get("text"):
-            text = self.hover["text"]
+            lines = self.hover["text"].split("\n")
             cr.set_font_size(11)
-            e = cr.text_extents(text)
-            bx, by = max(x0 + w - e.width - 14, 4), y0 + h - e.height - 14
-            cr.set_source_rgba(1, 1, 1, 0.92); cr.rectangle(bx - 5, by - 2, e.width + 12, e.height + 9); cr.fill()
-            cr.set_source_rgb(0.3, 0.3, 0.3); cr.set_line_width(0.6); cr.rectangle(bx - 5, by - 2, e.width + 12, e.height + 9); cr.stroke()
-            cr.set_source_rgb(0.1, 0.1, 0.1); cr.move_to(bx, by + e.height + 2); cr.show_text(text)
+            ext = [cr.text_extents(t) for t in lines]
+            tw, lh = max(e.width for e in ext), max(e.height for e in ext)
+            th = lh + (len(lines) - 1) * (lh + 5)
+            bx, by = max(x0 + w - tw - 14, 4), y0 + h - th - 14
+            if self.hover_at_point and "pixel" in self.hover:
+                px, py = self.hover["pixel"]
+                bx = px + 12 if px + 18 + tw <= x0 + w else max(px - tw - 12, 4)
+                by = py - th - 18 if py - th - 22 >= y0 else py + 14
+            cr.set_source_rgba(1, 1, 1, 0.92); cr.rectangle(bx - 5, by - 2, tw + 12, th + 9); cr.fill()
+            cr.set_source_rgb(0.3, 0.3, 0.3); cr.set_line_width(0.6); cr.rectangle(bx - 5, by - 2, tw + 12, th + 9); cr.stroke()
+            cr.set_source_rgb(0.1, 0.1, 0.1)
+            for k, t in enumerate(lines):
+                cr.move_to(bx, by + lh + 2 + k * (lh + 5)); cr.show_text(t)
+        if self.kind == "lines":
+            self._draw_pair_text(cr, *self._pair_text_args)
+        if self._box is not None:             # . the shift + drag rubber band
+            bx0, by0, bx1, by1 = self._box
+            cr.set_source_rgba(0.12, 0.47, 0.71, 0.15)
+            cr.rectangle(min(bx0, bx1), min(by0, by1), abs(bx1 - bx0), abs(by1 - by0)); cr.fill_preserve()
+            cr.set_source_rgba(0.12, 0.47, 0.71, 0.9); cr.set_line_width(1.0); cr.stroke()
         return False
 
     def _axes(self, cr, x0, y0, w, h, xr, yr, xlabels=None):
@@ -281,9 +396,14 @@ class AnalysisPlot(Gtk.DrawingArea):
         cr.set_line_width(1)
         (a0, a1), (b0, b1) = xr, yr
         if xlabels is None:
-            for v in _ticks(a0, a1, 8):
+            target = min(self.x_tick_target, max(2, int(w / 45))) if self.fit_x_ticks else self.x_tick_target
+            xticks = _ticks(a0, a1, target)
+            if self.x_integer:
+                step = max(1, int(math.ceil(nice_step(a1 - a0, target) - 1e-9)))
+                xticks = list(range(int(math.ceil(a0 / step - 1e-9)) * step, int(math.floor(a1 + 1e-9)) + 1, step))
+            for v in xticks:
                 x = x0 + (v - a0) / (a1 - a0) * w
-                cr.set_source_rgb(0.92, 0.92, 0.92); cr.move_to(x, y0); cr.line_to(x, y0 + h); cr.stroke()
+                cr.set_source_rgb(*self.grid_color); cr.move_to(x, y0); cr.line_to(x, y0 + h); cr.stroke()
                 cr.set_source_rgb(0.2, 0.2, 0.2)
                 t = _fmt(v); e = cr.text_extents(t); cr.move_to(x - e.width / 2, y0 + h + 15); cr.show_text(t)
         else:
@@ -296,7 +416,7 @@ class AnalysisPlot(Gtk.DrawingArea):
                 cr.move_to(x + 3, y0 + h + 6); cr.rotate(math.pi / 4); cr.show_text(str(label)); cr.restore()
         for v in _ticks(b0, b1, 6):
             y = y0 + h - (v - b0) / (b1 - b0) * h
-            cr.set_source_rgb(0.92, 0.92, 0.92); cr.move_to(x0, y); cr.line_to(x0 + w, y); cr.stroke()
+            cr.set_source_rgb(*self.grid_color); cr.move_to(x0, y); cr.line_to(x0 + w, y); cr.stroke()
             cr.set_source_rgb(0.2, 0.2, 0.2)
             t = _fmt(v); e = cr.text_extents(t); cr.move_to(x0 - e.width - 6, y + e.height / 2); cr.show_text(t)
 
@@ -343,9 +463,39 @@ class AnalysisPlot(Gtk.DrawingArea):
                     (cr.move_to if first else cr.line_to)(X(x), Y(y))
                     first = False
                 cr.stroke(); cr.set_dash([])
-        if self.hover is not None and "pt" in self.hover:
-            px, py = self.hover["pt"]
-            cr.set_source_rgb(0.85, 0.1, 0.1); cr.arc(X(px), Y(py), 3.6, 0, 2 * math.pi); cr.fill()
+        self._draw_markers(cr, X, Y)
+        self._draw_pair(cr, X, Y, x0, w)
+        # . series with symbols: drawn over the marks; the current point (red) and the hovered one
+        #   (hover colour) are the background of their circle
+        hover = self.hover["pt"] if self.hover is not None and "pt" in self.hover else None
+        filled = set()
+        if any(s.get("symbols") for s in series):       # . first and last circles are not cut in half
+            cr.reset_clip(); cr.rectangle(x0 - 7, y0, w + 14, h); cr.clip()
+        for s in series:
+            if not s.get("symbols"):
+                continue
+            for x, y in zip(s["x"], s["y"]):
+                if y != y:
+                    continue
+                if self.current == (x, y):
+                    fill = (0.85, 0.1, 0.1)
+                elif hover == (x, y):
+                    fill = self.hover_color
+                else:
+                    fill = self.bg_color
+                filled.add((x, y))
+                cr.new_sub_path(); cr.arc(X(x), Y(y), 5.0, 0, 2 * math.pi)
+                cr.set_source_rgb(*fill); cr.fill_preserve()
+                cr.set_source_rgb(*s["color"]); cr.set_line_width(1.6); cr.stroke()
+        # . lines without symbols: plain dots
+        if self.current is not None and self.current not in filled:
+            cr.new_sub_path()
+            cr.set_source_rgb(0.85, 0.1, 0.1); cr.arc(X(self.current[0]), Y(self.current[1]), 4.5, 0, 2 * math.pi); cr.fill()
+        if hover is not None and hover not in filled:
+            cr.new_sub_path()
+            cr.set_source_rgb(*self.hover_color)
+            cr.arc(X(hover[0]), Y(hover[1]), 3.6, 0, 2 * math.pi); cr.fill()
+        self._pair_text_args = (X, Y, x0, w)          # . drawn by _on_draw, above everything
         cr.restore()
         cr.set_source_rgb(0.2, 0.2, 0.2); cr.set_line_width(1.1); cr.rectangle(x0, y0, w, h); cr.stroke()
         # . legend
@@ -475,6 +625,7 @@ class AnalysisPlot(Gtk.DrawingArea):
         if self.hover is not None and "pt" in self.hover:
             px, py = self.hover["pt"]
             cr.set_source_rgb(0.85, 0.1, 0.1); cr.set_line_width(1.6); cr.arc(X(px), Y(py), 5, 0, 2 * math.pi); cr.stroke()
+        self._draw_markers(cr, X, Y)
         cr.set_source_rgb(0.2, 0.2, 0.2); cr.set_line_width(1.1); cr.rectangle(x0, y0, w, h); cr.stroke()
         if c:
             self._colorbar(cr, x0 + w + 12, y0, h, c0, c1, False, d["clabel"])
@@ -491,7 +642,7 @@ class AnalysisPlot(Gtk.DrawingArea):
             best = None
             for s in d["series"]:
                 for k, (x, y) in enumerate(zip(s["x"], s["y"])):
-                    if y != y:
+                    if y != y or (self.y_max is not None and y > b1):
                         continue
                     px = x0 + (x - a0) / (a1 - a0) * w
                     py = y0 + h - (y - b0) / (b1 - b0) * h
@@ -506,7 +657,10 @@ class AnalysisPlot(Gtk.DrawingArea):
             text = "{}{} = {},  {} = {}".format((s.get("label") + ":  ") if s.get("label") else "",
                                                  self.xlabel.split(" (")[0] or "x", xt,
                                                  self.ylabel.split(" (")[0] or "y", _fmt(y))
-            return {"pt": (x, y), "text": text, "x": x, "y": y, "series": s.get("label"), "index": k}
+            if s.get("texts"):
+                text = s["texts"][k]
+            pixel = (x0 + (x - a0) / (a1 - a0) * w, y0 + h - (y - b0) / (b1 - b0) * h)
+            return {"pt": (x, y), "pixel": pixel, "text": text, "x": x, "y": y, "series": s.get("label"), "index": k}
         if self.kind in ("heatmap", "categories"):
             j = int((ex - x0) / w * d["cols"]); i = int((ey - y0) / h * d["rows"])
             i, j = min(i, d["rows"] - 1), min(j, d["cols"] - 1)
@@ -543,9 +697,26 @@ class AnalysisPlot(Gtk.DrawingArea):
     def _on_motion(self, _widget, event):
         if self.kind is None:
             return False
+        if self._box_start is not None:               # . dragging the rubber band
+            self._box = (self._box_start[0], self._box_start[1], event.x, event.y)
+            self.queue_draw()
+            return True
         return self._set_hover(self._locate(event.x, event.y))
 
     def _on_button(self, _widget, event):
+        if event.button == 3 and self.on_right_click is not None and self.kind is not None:
+            self.on_right_click(self._locate(event.x, event.y), event)
+            return True
+        if event.button == 3 and self.on_context is not None:
+            self.on_context()
+            return True
+        if (event.button == 1 and self.on_box_select is not None and self.kind == "lines"
+                and event.type == Gdk.EventType.BUTTON_PRESS and event.state & Gdk.ModifierType.SHIFT_MASK):
+            # . Shift + drag selects the points in a rectangle; Ctrl + Shift + drag removes them
+            self._box_start = (event.x, event.y)
+            self._box = None
+            self._box_remove = bool(event.state & Gdk.ModifierType.CONTROL_MASK)
+            return True
         if event.button != 1 or self.on_click is None or self.kind is None:
             return False
         info = self._locate(event.x, event.y)
@@ -553,12 +724,51 @@ class AnalysisPlot(Gtk.DrawingArea):
             self.on_click(info)
         return True
 
-    def export(self, path, width=1000, height=620):
+    def _on_release(self, _widget, event):
+        if event.button != 1 or self._box_start is None:
+            return False
+        start, remove = self._box_start, self._box_remove
+        box = (start[0], start[1], event.x, event.y)     # . the release is the far corner of the rectangle
+        self._box_start, self._box = None, None
+        self.queue_draw()
+        if box is None or (abs(box[2] - box[0]) < 4 and abs(box[3] - box[1]) < 4):
+            info = self._locate(*start)              # . a Shift + click without a drag is an ordinary click
+            if info is not None and self.on_click is not None:
+                self.on_click(info)
+            return True
+        self.on_box_select(self._points_in_box(*box), remove)
+        return True
+
+    def _points_in_box(self, ex0, ey0, ex1, ey1):
+        """ Points of the 'points' series of a line plot inside the pixel rectangle; [{index, pt, pixel, series}]. """
+        if self.kind != "lines":
+            return []
+        width, height = self.get_allocated_width(), self.get_allocated_height()
+        x0, y0, w, h = self._frame(width, height)
+        a0, a1, b0, b1 = self._line_ranges()
+        bx0, bx1 = sorted((ex0, ex1)); by0, by1 = sorted((ey0, ey1))
+        hits = []
+        for s in self.data["series"]:
+            if s.get("style") != "points":
+                continue
+            for k, (x, y) in enumerate(zip(s["x"], s["y"])):
+                if y != y or (self.y_max is not None and y > b1):
+                    continue
+                px = x0 + (x - a0) / (a1 - a0) * w
+                py = y0 + h - (y - b0) / (b1 - b0) * h
+                if bx0 <= px <= bx1 and by0 <= py <= by1:
+                    hits.append({"index": k, "pt": (x, y), "pixel": (px, py), "series": s.get("label")})
+        return hits
+
+    def export(self, path, width=1000, height=620, scale=1):
+        """ PNG or SVG (by extension) of the plot drawn at width x height; scale multiplies the PNG pixels. """
         if path.lower().endswith(".svg"):
             surface = cairo.SVGSurface(path, width, height)
         else:
-            surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
+            surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, int(width * scale), int(height * scale))
         cr = cairo.Context(surface)
+        if not path.lower().endswith(".svg"):
+            cr.scale(scale, scale)
         hover, self.hover = self.hover, None
         self._on_draw(self, cr, width, height)
         self.hover = hover

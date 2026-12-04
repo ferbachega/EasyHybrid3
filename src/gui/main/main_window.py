@@ -89,11 +89,14 @@ from gui.windows.simulation.reaction_path_window import ReactionPathWindow
 from gui.windows.simulation.conjugate_peak_refinement_window import ConjugatePeakRefinementWindow
 from gui.windows.simulation.PES_scan_window              import PotentialEnergyScanWindow
 from gui.windows.simulation.molecular_dynamics_window    import MolecularDynamicsWindow
-from gui.windows.simulation.umbrella_sampling_window     import UmbrellaSamplingWindow 
-from gui.windows.simulation.chain_of_states_opt_window   import ChainOfStatesOptWindow 
+from gui.windows.simulation.umbrella_sampling_window     import UmbrellaSamplingWindow
+from gui.windows.simulation.chain_of_states_opt_window   import ChainOfStatesOptWindow
+from gui.windows.simulation.feneb_window                 import FENEBWindow
 from gui.windows.simulation.normal_modes_window          import NormalModesWindow 
 
 from gui.windows.analysis.WHAM_analysis_window                    import WHAMWindow 
+from gui.windows.analysis.feneb_analysis_window                   import FENEBAnalysisWindow
+
 from gui.windows.analysis.normal_modes_analysis_window            import NormalModesAnalysisWindow 
 from gui.windows.analysis.surface_analysis_window                 import SurfaceAnalysisWindow 
 #from gui.windows.analysis.surface_list_window                     import SurfaceListWindow 
@@ -521,7 +524,10 @@ class MainWindow:
         
         self.umbrella_sampling_window   = UmbrellaSamplingWindow(main = self)
         self.window_list.append(self.umbrella_sampling_window)
-        
+
+        self.feneb_window               = FENEBWindow(main = self)
+        self.window_list.append(self.feneb_window)
+
         
         self.chain_of_states_opt_window = ChainOfStatesOptWindow(main = self)
         self.window_list.append(self.chain_of_states_opt_window)
@@ -549,6 +555,9 @@ class MainWindow:
         
         self.WHAM_window   =  WHAMWindow(main = self)
         self.window_list.append(self.WHAM_window)
+
+        self.feneb_analysis_window = FENEBAnalysisWindow(main = self)
+        self.window_list.append(self.feneb_analysis_window)
 
         self.simple_dialog =  SimpleDialog(main = self)
 
@@ -1546,7 +1555,10 @@ class MainWindow:
             
         elif menuitem == self.builder.get_object('menuitem_umbrella_sampling'):
             self.umbrella_sampling_window.open_window()
-        
+
+        elif menuitem == self.builder.get_object('menuitem_feneb'):
+            self.feneb_window.open_window()
+
 
 
         #----------------------------------------------------------------------
@@ -1807,6 +1819,9 @@ class MainWindow:
             window.show_all()
         
         
+        elif menuitem == self.builder.get_object('menuitem_feneb_analysis'):
+            self.feneb_analysis_window.open_window()
+
         elif menuitem == self.builder.get_object('menuitem_WHAM'):
             self.WHAM_window.open_window()
 
