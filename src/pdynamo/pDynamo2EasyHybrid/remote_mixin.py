@@ -16,6 +16,8 @@ import threading
 from gi.repository import GLib
 
 from util.debug import dprint
+from util.qc_logs import qc_engine_name
+import time
 
 # . simulation types that may run remotely (a single-point energy stays local)
 REMOTE_TYPES = ("Geometry_Optimization", "Relaxed_Surface_Scan", "Advanced_Relaxed_Surface_Scan",
@@ -59,6 +61,7 @@ class pRemote:
             "simulation_type": sim_type, "error": None, "step_counter": step, "started": None, "ended": None,
             "status": "Queued", "potential": self.get_hamiltonian_type(system.e_id), "key6": key6,
             "remote": profile_name, "logfile": None,
+            "qc_engine": qc_engine_name(system), "created_at": time.time(),
         }
         parameters["system"] = system
         parameters = self._apply_restraints(parameters)          # . the restraint model travels in system.pkl

@@ -40,6 +40,7 @@ import threading
 from util.file_parser import read_MOL2  
 from util.file_parser import read_SIMPLE_txt  
 from util.file_parser import read_MOPAC_aux  
+from util.qc_logs import qc_engine_name
 
 from datetime import date
 import time
@@ -611,6 +612,10 @@ class pSimulations:
                 'step_counter'     : system.e_step_counter,
                 'started'          : None,
                 'ended'            : None,
+                # . which QC program the job uses, and when it was created: the QC
+                #   log shown with the job is one of that program written after this time
+                'qc_engine'        : qc_engine_name(system),
+                'created_at'       : time.time(),
                 'status'           : 'Queued',
                 'potential'        :'UNK',
                 'key6'             : key6
