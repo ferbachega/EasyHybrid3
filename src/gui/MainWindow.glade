@@ -1336,6 +1336,16 @@
                       </object>
                     </child>
                     <child>
+                      <object class="GtkMenuItem" id="menuitem_feneb">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="tooltip-text" translatable="yes">Free-energy nudged elastic band: relaxes a band of restrained-MD windows toward the minimum free-energy path, no single reaction coordinate picked up front.</property>
+                        <property name="label" translatable="yes">FENEB...</property>
+                        <property name="use-underline">True</property>
+                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                      </object>
+                    </child>
+                    <child>
                       <object class="GtkSeparatorMenuItem">
                         <property name="visible">True</property>
                         <property name="can-focus">False</property>
@@ -1385,16 +1395,6 @@
                         <property name="visible">True</property>
                         <property name="can-focus">False</property>
                         <property name="label" translatable="yes">Normal Modes</property>
-                        <property name="use-underline">True</property>
-                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkMenuItem" id="menuitem_feneb">
-                        <property name="visible">True</property>
-                        <property name="can-focus">False</property>
-                        <property name="tooltip-text" translatable="yes">Free-energy nudged elastic band: relaxes a band of restrained-MD windows toward the minimum free-energy path, no single reaction coordinate picked up front.</property>
-                        <property name="label" translatable="yes">FENEB...</property>
                         <property name="use-underline">True</property>
                         <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
                       </object>
