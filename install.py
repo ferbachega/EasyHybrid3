@@ -1583,6 +1583,25 @@ def check_external_libraries(auto_install=False):
 # Create desktop icon
 # ---------------------------------------------------------------------
 
+def ensure_easyhybrid_executable():
+    """Make sure easyhybrid.py can be run directly (./easyhybrid.py, the desktop
+    entry and the application menu all run it that way). A clone or an archive
+    can lose the execute bit, so the installer sets it again when it is missing.
+    Returns True if the file is executable afterwards.
+    """
+    script = EASYHYBRID_HOME / "easyhybrid.py"
+    if not script.is_file():
+        print(c_error(f"easyhybrid.py not found at {script}."))
+        return False
+    if os.access(script, os.X_OK):
+        return True
+    import stat
+    mode = script.stat().st_mode
+    os.chmod(script, mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    print(c_ok(f"Set the execute permission on {script}"))
+    return os.access(script, os.X_OK)
+
+
 def create_desktop_icon():
 
     try:
@@ -1795,8 +1814,10 @@ Run with --credits at any time to see the full citation details.\
                            "EasyHybrid's 3D visualization will not work until this is resolved."))
             return False
 
+        ensure_easyhybrid_executable()
         create_desktop_icon()
 
+    ensure_easyhybrid_executable()
     print(c_ok("\nEasyHybrid has been installed successfully.\n"))
     print(CREDITS_TEXT)
     return True
