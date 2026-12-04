@@ -435,6 +435,13 @@ def build_pdynamo3_eh():
     pdynamo3_eh = str(PDYNAMO3_EH_PATH)
     if pdynamo3_eh not in sys.path:
         sys.path.insert(0, pdynamo3_eh)
+    # . pDynamo's modules read these at import time (pScientific reads the element
+    #   tables from PDYNAMO3_PARAMETERS, pCore/pMolecule read PDYNAMO3_SCRATCH). The
+    #   user's shell may not define them yet (they come from the environment script
+    #   written by the build above), so point them at this tree for this process only.
+    os.environ["PDYNAMO3_HOME"]       = pdynamo3_eh
+    os.environ["PDYNAMO3_PARAMETERS"] = os.path.join(pdynamo3_eh, "parameters")
+    os.environ.setdefault("PDYNAMO3_SCRATCH", os.path.join(pdynamo3_eh, "scratch"))
     try:
         # pBabel before pMolecule: a known pDynamo3 circular-import quirk
         # (pMolecule.MMModel.MMModel imports pBabel at module load time;
@@ -587,8 +594,8 @@ QC_MODULES = {
         "symbols":  ["_XTBCommand", "QCModelXTB"],
     },
     # add more here later, e.g.:
-    # "SPARROW": {"filename": "QCModelSPARROW.py", "module": "QCModelSPARROW",
-    #             "symbols": ["_SPARROWCommand", "QCModelSPARROW"]},
+    # "ENGINE": {"filename": "QCModelENGINE.py", "module": "QCModelENGINE",
+    #            "symbols": ["_ENGINECommand", "QCModelENGINE"]},
 }
 
 
@@ -635,7 +642,7 @@ def find_qc_engine_candidates(binary_names):
     ~/programs/ and /opt/ (any depth).
 
     Covers every layout actually seen in practice (~/programs/xtb-6.7.1/bin/xtb,
-    ~/programs/orca_6_1_0_.../orca, ~/programs/sparrow/install/bin/sparrow,
+    ~/programs/orca_6_1_0_.../orca,
     ~/programs/dftbplus-24.1.../bin/dftb+, ...) without needing to guess a
     fixed folder convention per engine. Returns a deduplicated list of
     absolute paths to real, executable files, PATH matches first (an explicit
@@ -1097,7 +1104,7 @@ To load them manually, run:
 
 
 # ---------------------------------------------------------------------
-# Check external QC engines (ORCA, xTB, MOPAC, DFTB+, NWChem, Sparrow)
+# Check external QC engines (ORCA, xTB, DFTB+)
 # ---------------------------------------------------------------------
 
 # Each external QC engine that EasyHybrid can drive is configured through a
@@ -1108,10 +1115,7 @@ To load them manually, run:
 QC_ENGINE_ENV_VARS = {
     "ORCA":    "PDYNAMO3_ORCACOMMAND",
     "xTB":     "PDYNAMO3_XTBCOMMAND",
-    "MOPAC":   "PDYNAMO3_MOPACCOMMAND",
     "DFTB+":   "PDYNAMO3_DFTBCOMMAND",
-    "NWChem":  "PDYNAMO3_NWCHEMCOMMAND",
-    "Sparrow": "PDYNAMO3_SPARROWCOMMAND",
 }
 
 # Executable basenames find_qc_engine_candidates() looks for on PATH and
@@ -1119,10 +1123,7 @@ QC_ENGINE_ENV_VARS = {
 QC_ENGINE_BINARY_NAMES = {
     "ORCA":    ("orca",),
     "xTB":     ("xtb",),
-    "MOPAC":   ("mopac", "MOPAC2016.exe", "MOPAC2023.exe"),
     "DFTB+":   ("dftb+",),
-    "NWChem":  ("nwchem",),
-    "Sparrow": ("sparrow",),
 }
 
 # The shared scratch directory every engine writes its temporary files to.
@@ -1130,8 +1131,7 @@ QC_SCRATCH_ENV_VAR = "PDYNAMO3_SCRATCH"
 
 
 def check_qc_engines():
-    """Check that the external QC engines (ORCA, xTB, MOPAC, DFTB+, NWChem,
-    Sparrow) are configured.
+    """Check that the external QC engines (ORCA, xTB, DFTB+) are configured.
 
     This first stage verifies the *environment variables* that pDynamo uses to
     locate each engine executable, plus the shared scratch directory. It does
@@ -1693,7 +1693,7 @@ Run with --credits at any time to see the full citation details.\
         check_dyffdock()
 
     if profile == "full":
-        # External QC engines (ORCA, xTB, MOPAC, DFTB+, NWChem, Sparrow) are
+        # External QC engines (ORCA, xTB, DFTB+) are
         # optional but commonly used; report their environment-variable
         # configuration.
         check_qc_engines()
