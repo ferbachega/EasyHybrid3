@@ -22,7 +22,7 @@ import time
 # . simulation types that may run remotely (a single-point energy stays local)
 REMOTE_TYPES = ("Geometry_Optimization", "Relaxed_Surface_Scan", "Advanced_Relaxed_Surface_Scan",
                 "Molecular_Dynamics", "Nudged_Elastic_Band", "Umbrella_Sampling", "Normal_Modes",
-                "Energy_Refinement", "Conjugate_Peak_Refinement")
+                "Energy_Refinement", "Conjugate_Peak_Refinement", "FENEB")
 POLL_SECONDS = 30
 
 
