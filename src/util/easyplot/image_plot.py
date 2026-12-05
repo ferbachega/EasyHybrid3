@@ -76,6 +76,18 @@ class ImagePlot(Canvas):
         self.data_max  = None
         self.connect("motion-notify-event", self.on_motion)
         
+        # . 2026-11-27: colour scale limits and rectangle selection (WHAM 2D maps). The defaults
+        #   are the lowest/highest finite energy of the map, as before.
+        self.zero_ref  = None      # energy the labels are relative to (None: the map's lowest)
+        self.value_min = None      # absolute energy at the bottom of the colour scale (None: auto)
+        self.value_max = None      # absolute energy at the top (None: auto)
+        self.rect_select = None    # callback(a0, a1, b0, b1) after a drag: cell indices, inclusive
+        self._rect = None          # pixels (x0, y0, x1, y1) of the rubber band while dragging
+        self._rect_start = None
+        self.connect("button-press-event", self._on_rect_press)
+        self.connect("motion-notify-event", self._on_rect_motion)
+        self.connect("button-release-event", self._on_rect_release)
+
         self.RC_label = None
         self.label_mode = 0
         self.is_discrete = True
@@ -105,52 +117,36 @@ class ImagePlot(Canvas):
         
         
     def define_datanorm (self):
-        """ Function doc 
-        When you have a 2D umbrella sampling data, 
-        some points have energy estimated with inf (infinity).
-        
-        In python, "float('inf') is allowed - accepted as a float.
-        
-        When the value in the matrix is ​​given by inf, IMAGEPLOT 
-        should draw a white square (showing that there is no energy 
-        calculated at the point)
-        
-        In this case it is necessary to temporarily replace the inf 
-        values ​​with 0 (so that it is possible to extract the maximum 
-        and minimum values ​​of the matrix)
-        """
-        
-        
-        temp_data = self.data.copy()
-        a = len(temp_data)
-        b = len(temp_data[0])
-        inf = float('inf')
-        
-        #replacing the inf values ​​of the matrix  
-        inf_list = []
-        for i in range(a):
-            for j in range(b):
-                if temp_data[i][j] == inf:
-                    temp_data[i][j] = 0
-                    inf_list.append([i, j])
-        #print(temp_data)
-        self.norm_data = temp_data - np.min(temp_data)
-        #self.norm_data = self.data - np.min(self.data)
+        """ Colour scale of the map (see util/pmf_crop.normalization()).
 
-        self.data_min = np.min(self.norm_data)
-        self.data_max = np.max(self.norm_data)
-        delta = (self.data_max - self.data_min)
-        self.norm_data = self.norm_data/delta
-        
-        #resetting the matrix inf values
-        for inf_item in inf_list:
-            i = inf_item[0]
-            j = inf_item[1]
-            self.norm_data[i][j] = float('inf')
-        
-        return self.data_min, self.data_max, delta , self.norm_data
-        
-        
+        inf values (no energy, e.g. points of an umbrella sampling grid) are drawn white and
+        do not take part in the limits. data_min/data_max are the labels of the two ends of the
+        scale: energy minus zero_ref, where zero_ref defaults to the lowest energy of the map.
+        """
+        from util.pmf_crop import normalization
+        scale = normalization(self.data, zero_ref = self.zero_ref,
+                              value_min = self.value_min, value_max = self.value_max)
+        self.norm_data = scale['norm']
+        self.data_min  = scale['data_min']
+        self.data_max  = scale['data_max']
+        return self.data_min, self.data_max, self.data_max - self.data_min, self.norm_data
+
+    def set_display (self, data, dataRC1, dataRC2, zero_ref = None, value_min = None, value_max = None):
+        """ Shows another map (a crop, or the full one) with its own colour limits.
+        The selection and the marks of the previous map do not apply to it. """
+        import numpy as np
+        # . lists of lists, as the rest of the class expects (its code tests "if self.data")
+        self.data      = np.array(data, dtype=float).tolist()
+        self.dataRC1   = np.array(dataRC1, dtype=float).tolist()
+        self.dataRC2   = np.array(dataRC2, dtype=float).tolist()
+        self.zero_ref  = zero_ref
+        self.value_min = value_min
+        self.value_max = value_max
+        self.points, self.extra_points, self.markers = [], [], []
+        self.selected_dot = None
+        self.define_datanorm()
+        self.queue_draw()
+
     def set_threshold_color (self, _min = 0, _max = None, cmap = 'jet'):
         """ Function doc """
         self.color_map = COLOR_MAPS[self.cmap]
@@ -254,7 +250,7 @@ class ImagePlot(Canvas):
             
             # . text
             cr.set_font_size(font_size)
-            text = '{:<6.3f}'.format(i*factor2)
+            text = '{:<6.3f}'.format(_min + i*factor2)
             x_bearing, y_bearing, width, height, x_advance, y_advance = cr.text_extents(text)
             
             x3 = round(self.size_x * self.factor_x)+self.bx*1.2 + 45 
@@ -1045,6 +1041,11 @@ class ImagePlot(Canvas):
     
         cr.set_source_surface(self.temp_surface, 0, 0)
         cr.paint()
+        if self._rect is not None:
+            x0, y0, x1, y1 = self._rect
+            cr.set_source_rgba(0.1, 0.1, 0.1, 0.9); cr.set_line_width(1.2); cr.set_dash([5, 3])
+            cr.rectangle(min(x0, x1), min(y0, y1), abs(x1 - x0), abs(y1 - y0)); cr.stroke()
+            cr.set_dash([])
     
         #rgb = self.get_pixel_rgb_from_surface(self.temp_surface, 0, 0)
         #print(f"RGB at (0, 0): {rgb}")
@@ -1053,9 +1054,46 @@ class ImagePlot(Canvas):
         #surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
         #surface.write_to_png("mesh_pattern_example.png")
         
+    # ------------------------------------------------------------------ rectangle selection
+    def _cell_of(self, x, y):
+        """ (column, row) of a pixel, clamped to the map. """
+        a = min(max(int((x - self.bx) / self.factor_x), 0), self.size_x - 1)
+        b = min(max(int((y - self.by) / self.factor_y), 0), self.size_y - 1)
+        return a, b
+
+    def _on_rect_press (self, widget, event):
+        if self.rect_select is None or event.button != 1 or self.data is None or not hasattr(self, 'factor_x'):
+            return False
+        self._rect_start = (event.x, event.y)
+        self._rect = (event.x, event.y, event.x, event.y)
+        self.queue_draw()
+        return True
+
+    def _on_rect_motion (self, widget, event):
+        if self._rect_start is None:
+            return False
+        x0, y0 = self._rect_start
+        self._rect = (x0, y0, event.x, event.y)
+        self.queue_draw()
+        return True
+
+    def _on_rect_release (self, widget, event):
+        if self._rect_start is None:
+            return False
+        self._rect_start = None
+        x0, y0 = self._rect[0], self._rect[1]
+        self._rect = None
+        self.queue_draw()
+        if event.button != 1 or self.rect_select is None or self.data is None:
+            return False
+        a0, b0 = self._cell_of(x0, y0)
+        a1, b1 = self._cell_of(event.x, event.y)
+        self.rect_select(min(a0, a1), max(a0, a1), min(b0, b1), max(b0, b1))
+        return True
+
     def on_motion (self, widget, event):
         """ Function doc """
-        if self.norm_data is not None:
+        if self.norm_data is not None and hasattr(self, 'factor_x'):
             pass
         else:
             return False

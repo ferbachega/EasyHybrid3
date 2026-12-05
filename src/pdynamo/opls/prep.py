@@ -141,6 +141,17 @@ def parameter_set_path ( parameter_set = DEFAULT_PARAMETER_SET ):
         return os.path.abspath ( parameter_set )
     return os.path.join ( os.getenv ( "PDYNAMO3_PARAMETERS" ), "forceFields", "opls", parameter_set )
 
+def list_parameter_sets ( ):
+    """ [ ( name, path ) ] of the built-in OPLS parameter sets (see
+        pdynamo.ff_parameter_sets) -- for the "Parameter set:" combobox. """
+    from pdynamo.ff_parameter_sets import list_parameter_sets as _list
+    return _list ( "opls" )
+
+def validate_parameter_set_folder ( path ):
+    """ -> ( ok, message ); see pdynamo.ff_parameter_sets. """
+    from pdynamo.ff_parameter_sets import validate_parameter_set_folder as _validate
+    return _validate ( path )
+
 def type_atoms ( system, parameter_set = DEFAULT_PARAMETER_SET ):
     """ ( types [label or None per atom], charges, untyped [Atom] ) without
         building an MM model. """

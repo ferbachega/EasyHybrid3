@@ -40,6 +40,8 @@ from gi.repository import Gtk
 
 import os
 
+import numpy as np
+
 from gui.widgets.custom_widgets import SystemComboBox
 from gui.widgets.custom_widgets import CoordinatesComboBox
 from gui.widgets.custom_widgets import FolderChooserButton
@@ -95,6 +97,9 @@ class RamachandranAnalysisWindow:
 
         self.plot = RamachandranPlot()
         self.plot.on_hover_callback = self._on_plot_hover
+        self.plot.on_select_callback = self._on_plot_select
+        self.plot.on_center_callback = self._on_plot_center
+        self._selected_text = None
         self.box_plot = self.builder.get_object('box_plot')
         self.box_plot.pack_start(self.plot, True, True, 0)
 
@@ -138,16 +143,46 @@ class RamachandranAnalysisWindow:
         self.window.destroy()
         self.Visible = False
 
+    def _describe(self, point):
+        frame_text = '' if point['frame'] is None else ' (frame {})'.format(point['frame'])
+        return ('Residue {}{} — chain {} — φ = {:.1f}°, ψ = {:.1f}°{} [{}]'.format(
+            point['resname'], point['resnum'], point['chain'] or '-',
+            point['phi'], point['psi'], frame_text,
+            CATEGORY_LABELS.get(point['category'], point['category'])))
+
     def _on_plot_hover(self, point):
         if point is None:
-            self.label_status.set_text(self._default_status_text)
+            self.label_status.set_text(self._selected_text or self._default_status_text)
             return
-        frame_text = '' if point['frame'] is None else ' (frame {})'.format(point['frame'])
-        self.label_status.set_text(
-            'Residue {}{} — chain {} — φ = {:.1f}°, ψ = {:.1f}°{} [{}]'.format(
-                point['resname'], point['resnum'], point['chain'] or '-',
-                point['phi'], point['psi'], frame_text,
-                CATEGORY_LABELS.get(point['category'], point['category'])))
+        self.label_status.set_text(self._describe(point))
+
+    def _on_plot_select(self, point):
+        """ Left click on a point: selects that residue's atoms in the 3D view (clicking empty
+            space clears the 3D selection). The status line keeps the residue after the mouse leaves. """
+        self._selected_text = None if point is None else 'Selected: ' + self._describe(point)
+        self.label_status.set_text(self._selected_text or self._default_status_text)
+        vobject = self._plot_vobject()
+        if vobject is None:
+            return
+        sel = self.vm_session.selections[self.vm_session.current_selection]
+        indexes = [] if point is None else [i for i in point['atom_indices'] if i in vobject.atoms]
+        sel.selecting_by_indexes(vobject, indexes, clear=True)
+
+    def _on_plot_center(self, point):
+        """ Middle button on the selected point: centres the 3D view on that residue (at the
+            frame of the point), on the mean position of its atoms. """
+        vobject = self._plot_vobject()
+        if vobject is None:
+            return
+        frame = point['frame'] if point['frame'] is not None else self.vm_session.frame
+        coords = np.mean([vobject.atoms[i].coords(frame) for i in point['atom_indices']
+                          if i in vobject.atoms], axis=0)
+        self.vm_session.vm_glcore.center_on_coordinates(vobject, coords)
+
+    def _plot_vobject(self):
+        """ The Object chosen in the window -- the one the plot was computed from. """
+        vobject_id = self.coordinates_combobox.get_vobject_id()
+        return self.main.vm_session.vm_objects_dic.get(vobject_id)
 
     def _save_text_to_file(self, text, default_filename):
         folder = self.output_folder_chooser.get_folder()

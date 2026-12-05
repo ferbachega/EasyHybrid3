@@ -374,6 +374,21 @@ class RemoteJobs:
             source = params.get("source_folder")
             if source:
                 params["source_folder"] = "input/" + os.path.basename(os.path.normpath(source))
+            upload = os.path.normpath(source) if source else None
+            resume = params.get("resume_folder")
+            if resume:
+                # . FENEB "Continue a previous run": only its checkpoint and history are needed
+                if source:
+                    raise RemoteError("A job cannot upload two input folders.")
+                name = os.path.basename(os.path.normpath(resume))
+                upload = os.path.join(bundle, "resume_input", name)
+                os.makedirs(upload)
+                for item in ("feneb.restart", "feneb_history.jsonl"):
+                    if os.path.isfile(os.path.join(resume, item)):
+                        shutil.copyfile(os.path.join(resume, item), os.path.join(upload, item))
+                if not os.path.isfile(os.path.join(upload, "feneb.restart")):
+                    raise RemoteError("{} has no feneb.restart: nothing to continue.".format(resume))
+                params["resume_folder"] = "input/" + name
             with open(os.path.join(bundle, "parameters.pkl"), "wb") as f:
                 pickle.dump(params, f, protocol=4)
         except Exception:
@@ -387,7 +402,7 @@ class RemoteJobs:
                "system": {"label": getattr(system, "label", None), "tag": getattr(system, "e_tag", None),
                           "e_id": getattr(system, "e_id", None), "step": getattr(system, "e_step_counter", None)},
                "submitted": time.strftime("%Y-%m-%d %H:%M:%S"), "state": "preparing", "fetched": False,
-               "bundle": bundle}
+               "bundle": bundle, "upload_folder": upload}
         job.update(overrides or {})
         with _lock:
             records = self.jobs()
@@ -420,16 +435,16 @@ class RemoteJobs:
                 f.write(scheduler.script(profile, job, remote_dir, code))
             transport.run("mkdir -p {}".format(_q(root + "/jobs")))
             transport.rsync([bundle], root + "/jobs/", upload=True)
-            if job.get("source_folder"):
+            if job.get("upload_folder"):
                 transport.run("mkdir -p {}".format(_q(remote_dir + "/input")))
-                transport.rsync([job["source_folder"]], remote_dir + "/input/", upload=True)
+                transport.rsync([job["upload_folder"]], remote_dir + "/input/", upload=True)
             scheduler_id = scheduler.submit(transport, remote_dir)
         except Exception as error:
             self._update(job_id, state="error", error="Not submitted: {}".format(error))
             raise
         finally:
             shutil.rmtree(bundle, ignore_errors=True)
-        return self._update(job_id, remote_dir=remote_dir, scheduler_id=scheduler_id, bundle=None,
+        return self._update(job_id, remote_dir=remote_dir, scheduler_id=scheduler_id, bundle=None, upload_folder=None,
                             state="queued" if scheduler.name == "slurm" else "running")
 
     @staticmethod

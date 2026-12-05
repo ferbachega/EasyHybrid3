@@ -515,6 +515,25 @@ def export_special_PDB (vobject = None, frame = -1, output = 'temp.pdb'):
                 chain_name = 'B'
             else:
                 chain_name = 'A'
+        # . the PDB chain-ID column (22) is a SINGLE character -- this
+        #   codebase's own chain labels can be longer (multi-character
+        #   "full entity label", see util/chain_ids.py), which the
+        #   "{:1s}" format below does not truncate (it only sets a
+        #   MINIMUM width): a 2+ character label is written in full,
+        #   shifting every column after it (resSeq, x/y/z, ...). tleap's
+        #   strict, fixed-column PDB reader does not re-synchronise on
+        #   that and silently misreads the shifted columns instead of
+        #   erroring -- confirmed on a real tleap run (1PLC, 2026-11-22):
+        #   a 2-character water chain label ("AW") made every one of its
+        #   110 crystallographic waters parse to the SAME garbled residue
+        #   number, collapsing 109 of them as "duplicate" (first kept,
+        #   rest silently dropped). Clipping to the first character here
+        #   keeps the file within the actual PDB column contract (same
+        #   fallback already used for this exact failure mode by
+        #   fix_malformed_atom_lines(), kept there as a narrower, already
+        #   -applied-elsewhere safety net for lines written before this
+        #   fix existed).
+        chain_name = str(chain_name)[:1] or 'A'
         #resn    = vobject.chain[chain].
         
         #chain   = atom.chain

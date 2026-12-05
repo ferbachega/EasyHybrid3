@@ -36,7 +36,7 @@ from automation import settings as ai_settings
 from automation.api import APIError, AutomationAPI, _jsonable, command_schemas
 
 # . commands whose job the server can wait for and summarize in the same call
-SIMULATIONS = ("optimize", "scan", "md", "neb", "umbrella")
+SIMULATIONS = ("optimize", "scan", "md", "neb", "umbrella", "feneb")
 
 CONTROL_DIR = os.path.join(os.path.expanduser("~"), ".easyhybrid")
 DEFAULT_SOCKET = os.path.join(CONTROL_DIR, "control.sock")

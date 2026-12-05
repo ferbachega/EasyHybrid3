@@ -115,9 +115,27 @@ class USRun:
         self.shape = tuple ( max ( k[d] for k in self.windows ) + 1 for d in range ( self.dims ) )
         self.keys = sorted ( self.windows )
         self.labels = [ "RC{}".format ( d + 1 ) for d in range ( self.dims ) ]
-        self._rc, self._header = { }, { }
+        self._rc, self._header, self._tether = { }, { }, { }
 
     # ------------------------------------------------------------------ restraint data
+    def tether ( self, key ):
+        """ { label: payload } of this window's own "tether_<label>.pkl" companion
+            file(s) (written by addOns.pyFENEB.ImageSampler.SampleImage for any
+            FENEBCoordinate with dimension > 1, e.g. cartesian_tether/MultipleTether
+            -- see its own module docstring for why: the standard ".ptRes" writer
+            only ever stores one scalar per label, discarding the per-axis values a
+            multi-dimensional restraint actually needs). {} when the window has no
+            such coordinate (every ordinary scalar-RC run). """
+        if key not in self._tether:
+            path = self.windows.get ( key, { } ).get ( "res" )
+            data = { }
+            if path:
+                for p in glob.glob ( os.path.join ( path, "tether_*.pkl" ) ):
+                    label = os.path.basename ( p )[len ( "tether_" ):-len ( ".pkl" )]
+                    with open ( p, "rb" ) as handle: data[label] = pickle.load ( handle )
+            self._tether[key] = data
+        return self._tether[key]
+
     def header ( self, key ):
         if key not in self._header:
             path = self.windows.get ( key, { } ).get ( "res" )
@@ -128,18 +146,34 @@ class USRun:
         return self._header[key]
 
     def target ( self, key ):
-        """ ( x0 per dimension ), from the restraint models of the window; None if unknown. """
+        """ ( x0 per flat dimension ), from the restraint models of the window -- a
+            tether label's single native model slot is expanded to its own
+            `dimension` real target components (see tether()); None if unknown. """
         h = self.header ( key )
         if not h: return None
-        return tuple ( float ( m.lowEquilibriumValue ) for m in h["restraintEnergyModels"] )
+        tether = self.tether ( key )
+        labels = h.get ( "labels" ) or self.labels
+        out = [ ]
+        for label, model in zip ( labels, h["restraintEnergyModels"] ):
+            if label in tether: out.extend ( float ( v ) for v in tether[label]["target"] )
+            else:                out.append ( float ( model.lowEquilibriumValue ) )
+        return tuple ( out )
 
     def force ( self, key ):
         h = self.header ( key )
         if not h: return None
-        return tuple ( float ( m.lowForceConstant ) for m in h["restraintEnergyModels"] )
+        tether = self.tether ( key )
+        labels = h.get ( "labels" ) or self.labels
+        out = [ ]
+        for label, model in zip ( labels, h["restraintEnergyModels"] ):
+            if label in tether: out.extend ( [ float ( tether[label]["force_constant"] ) ] * tether[label]["dimension"] )
+            else:                out.append ( float ( model.lowForceConstant ) )
+        return tuple ( out )
 
     def rc ( self, key ):
-        """ ( n, dims ) restraint values, every ptRes step (cached). """
+        """ ( n, flat dims ) restraint values, every ptRes step (cached). A tether
+            label's native (aggregate, not useful) column is replaced by its own
+            `dimension`-wide per-axis values from tether() when present. """
         if key not in self._rc:
             path = self.windows.get ( key, { } ).get ( "res" )
             values = [ ]
@@ -147,18 +181,53 @@ class USRun:
                 blocks = sorted ( glob.glob ( os.path.join ( path, "block*.pkl" ) ), key = lambda f: int ( re.sub ( r"\D", "", os.path.basename ( f ) ) or 0 ) )
                 for b in blocks:
                     with open ( b, "rb" ) as handle: values.extend ( list ( pickle.load ( handle ) ) )
-            nd = len ( ( self.header ( key ) or { } ).get ( "labels" ) or self.labels )
+            labels = ( self.header ( key ) or { } ).get ( "labels" ) or self.labels
+            nd = len ( labels )
             a = np.array ( values, dtype = float )
-            self._rc[key] = a[:len ( a ) // nd * nd].reshape ( -1, nd ) if len ( a ) else np.zeros ( ( 0, self.dims ) )
+            a = a[:len ( a ) // nd * nd].reshape ( -1, nd ) if len ( a ) else np.zeros ( ( 0, nd ) )
+            tether = self.tether ( key )
+            if tether:
+                n = a.shape[0] if a.shape[0] else max ( ( len ( t["values"] ) for t in tether.values ( ) ), default = 0 )
+                columns = [ ]
+                for i, label in enumerate ( labels ):
+                    if label in tether:
+                        tv = np.asarray ( tether[label]["values"], dtype = float )
+                        columns.append ( tv[:n] if n else tv )
+                    else:
+                        columns.append ( a[:, i:i + 1] if a.shape[0] else np.zeros ( ( n, 1 ) ) )
+                a = np.concatenate ( columns, axis = 1 ) if columns else a
+            self._rc[key] = a
         return self._rc[key]
 
+    def periods ( self, key ):
+        """ ( period per flat dimension ), 0.0 when non-periodic: a dihedral
+            restraint's energy model period (360), expanded like target(). """
+        h = self.header ( key )
+        if not h: return None
+        tether = self.tether ( key )
+        labels = h.get ( "labels" ) or self.labels
+        out = [ ]
+        for label, model in zip ( labels, h["restraintEnergyModels"] ):
+            if label in tether: out.extend ( [ 0.0 ] * tether[label]["dimension"] )
+            else:                out.append ( float ( getattr ( model, "period", None ) or 0.0 ) )
+        return tuple ( out )
+
     def stats ( self ):
-        """ { key: { n, mean, std, target, deviation (|mean - x0| / std of the restraint), drift } }. """
+        """ { key: { n, mean, std, target, deviation (|mean - x0| / std of the restraint), drift } }.
+            Periodic components (dihedrals) are unwrapped next to the window's own
+            target sample by sample before averaging: a window at 180 degrees
+            sampling 179 and -179 has mean 180, not 0. """
         out = { }
         for key in self.keys:
             x = self.rc ( key ); t = self.target ( key ); k = self.force ( key )
             if not len ( x ):
                 out[key] = { "n": 0 }; continue
+            periods = self.periods ( key )
+            if t and periods and any ( periods ):
+                x = np.array ( x, dtype = float, copy = True )
+                for d, period in enumerate ( periods ):
+                    if period > 0.0:
+                        x[:, d] = t[d] + ( x[:, d] - t[d] + 0.5 * period ) % period - 0.5 * period
             mean = x.mean ( axis = 0 ); std = x.std ( axis = 0 )
             half = len ( x ) // 2
             drift = ( x[half:].mean ( axis = 0 ) - x[:half].mean ( axis = 0 ) ) if half else np.zeros ( self.dims )
@@ -180,8 +249,52 @@ class USRun:
         pairs = [ ( a, b, float ( np.minimum ( hist[a], hist[b] ).sum ( ) ) ) for a, b in zip ( order, order[1:] ) ]
         return pairs, { "edges": edges, "hist": hist, "order": order }
 
+    def grid_axes ( self, tolerance = None ):
+        """ ( constantRC1, constantRC2 ): groups self.keys by their own target
+            VALUE (not by raw window index) -- constantRC1[t1] is every window
+            sharing that RC1 target (so it varies only in RC2: a "row"),
+            sorted along RC2; constantRC2[t2] the symmetric grouping (a
+            "column"), sorted along RC1. Both dicts are in ascending-value
+            order. Matching windows by actual target value (within
+            `tolerance`) rather than by i±1/j±1 index arithmetic means a
+            window inserted with a fresh, non-contiguous index (Adaptive
+            Umbrella Sampling's own "no renumbering" convention, same as its
+            1D overlap_1d() already relies on) is still correctly recognised
+            as belonging to its row/column -- for a dense, arithmetically-
+            indexed grid (an ordinary 2D scan's own windows), value order and
+            index order coincide, so this changes nothing for non-adaptive
+            runs. Two windows "meant" to share a target are never bit-
+            identical in practice -- even a 2D scan's own windows reach their
+            grid point via a restrained optimisation with a finite
+            convergence tolerance, not an exact assignment -- so `tolerance`
+            defaults (when None) to 1% of the larger axis' own value span: it
+            scales with whatever units/spacing are in play (degrees,
+            Angstrom, a handful of windows or many), comfortably above
+            typical optimisation/short-MD residual noise and comfortably
+            below genuine inter-window spacing. """
+        targets = { k: self.target ( k ) for k in self.keys if self.target ( k ) }
+        if tolerance is None:
+            if targets:
+                v1 = [ t[0] for t in targets.values ( ) ]; v2 = [ t[1] for t in targets.values ( ) ]
+                span = max ( max ( v1 ) - min ( v1 ), max ( v2 ) - min ( v2 ) )
+                tolerance = max ( span * 0.01, 1e-6 )
+            else:
+                tolerance = 1e-6
+        constantRC1, constantRC2 = { }, { }
+        for k, t in targets.items ( ):
+            r = next ( ( r for r in constantRC1 if abs ( r - t[0] ) <= tolerance ), t[0] )
+            constantRC1.setdefault ( r, [ ] ).append ( k )
+            c = next ( ( c for c in constantRC2 if abs ( c - t[1] ) <= tolerance ), t[1] )
+            constantRC2.setdefault ( c, [ ] ).append ( k )
+        for r in constantRC1: constantRC1[r].sort ( key = lambda k: targets[k][1] )
+        for c in constantRC2: constantRC2[c].sort ( key = lambda k: targets[k][0] )
+        return dict ( sorted ( constantRC1.items ( ) ) ), dict ( sorted ( constantRC2.items ( ) ) )
+
     def overlap_2d ( self, bins = 60 ):
-        """ Neighbour pairs along i and along j with their 2D overlap coefficient. """
+        """ Neighbour pairs along i (same column, adjacent row by RC1 VALUE)
+            and along j (same row, adjacent column by RC2 VALUE) with their
+            2D overlap coefficient -- see grid_axes() for why value, not raw
+            index. """
         allx = np.vstack ( [ self.rc ( k ) for k in self.keys if len ( self.rc ( k ) ) ] )
         ex = np.linspace ( allx[:, 0].min ( ), allx[:, 0].max ( ), bins + 1 )
         ey = np.linspace ( allx[:, 1].min ( ), allx[:, 1].max ( ), bins + 1 )
@@ -189,11 +302,16 @@ class USRun:
         for k in self.keys:
             x = self.rc ( k )
             hist[k] = np.histogram2d ( x[:, 0], x[:, 1], bins = [ ex, ey ] )[0] / max ( 1, len ( x ) )
+        constantRC1, constantRC2 = self.grid_axes ( )
         pairs = [ ]
-        for ( i, j ) in self.keys:
-            for nb in ( ( i + 1, j ), ( i, j + 1 ) ):
-                if nb in hist:
-                    pairs.append ( ( ( i, j ), nb, float ( np.minimum ( hist[( i, j )], hist[nb] ).sum ( ) ) ) )
+        for rowKeys in constantRC1.values ( ):
+            for a, b in zip ( rowKeys, rowKeys[1:] ):
+                if a in hist and b in hist:
+                    pairs.append ( ( a, b, float ( np.minimum ( hist[a], hist[b] ).sum ( ) ) ) )
+        for colKeys in constantRC2.values ( ):
+            for a, b in zip ( colKeys, colKeys[1:] ):
+                if a in hist and b in hist:
+                    pairs.append ( ( a, b, float ( np.minimum ( hist[a], hist[b] ).sum ( ) ) ) )
         return pairs
 
     def coverage_2d ( self, bins = 80 ):

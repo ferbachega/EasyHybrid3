@@ -281,14 +281,13 @@ def _apply_manual_atom_type_overrides ( system, overrides ):
     guanidinium_correction() above already reuses -- not a second,
     separate mechanism.
 
-    That hook is Tripos-string-keyed (MMModel.BuildModel() only
+    That hook is Tripos-string-keyed (MMModelDYFFEdited.BuildModel(), pdynamo.dyff_edits, only
     substitutes atomTypes[i] when target.atomType_FromMol2[i] is a KEY
-    in pBabel.MOL2AtomTypesToDYFF.TriposMOL2AtomTypes, mapping to a
+    in pdynamo.mol2_dyff_types.TriposMOL2AtomTypes, mapping to a
     DYFF label as the dict VALUE) -- it was never meant to carry an
-    ARBITRARY DYFF label directly. Rather than reimplementing DYFF's own
-    vendored BuildModel() call sequence just to intercept atomTypes[i]
-    directly (the more "faithful" channel, but touches/duplicates
-    vendored pDynamo3 code), this instead temporarily registers ONE
+    ARBITRARY DYFF label directly. Rather than reimplementing that call
+    sequence just to intercept atomTypes[i] directly (the more "faithful"
+    channel, but duplicates dyff-1.0-eh code), this instead temporarily registers ONE
     throwaway, uniquely-named synthetic Tripos key per overridden atom
     ("__eh3_override_<atom_id>__") into that SAME shared dict, mapping
     to whatever DYFF label the user actually typed -- so the EXISTING,
@@ -309,7 +308,7 @@ def _apply_manual_atom_type_overrides ( system, overrides ):
     if not overrides:
         return [ ]
 
-    from pBabel import MOL2AtomTypesToDYFF
+    from pdynamo import mol2_dyff_types as MOL2AtomTypesToDYFF
     tripos_table = MOL2AtomTypesToDYFF.TriposMOL2AtomTypes
 
     n_atoms = len ( system.connectivity.nodes )
@@ -2249,26 +2248,62 @@ class pDynamoSession (pSimulations, pRemote, pAnalysis, ModifyRepInVismol, LoadA
 
     def prune_system (self, selection = None, name = 'Pruned System', summary = True, tag = "molsys", color = None):
         """ Function doc """
-        p_selection   = Selection.FromIterable ( selection )
-        system        = PruneByAtom ( self.psystem[self.active_id], p_selection )
-        
+        from util import system_remap
+
+        old_system    = self.psystem[self.active_id]
+        # . `kept[i]` is the old atom index that becomes index `i` of the
+        #   pruned system: pMolecule.Atom's AtomContainer.Prune() appends the
+        #   new atoms in the exact iteration order of the selection it is
+        #   given, and pCore's Selection sorts + deduplicates its indices on
+        #   construction (Integer_SortUnique), so sorting `selection` here
+        #   ourselves reproduces that same, final order.
+        kept          = sorted ( set ( selection ) )
+        p_selection   = Selection.FromIterable ( kept )
+        system        = PruneByAtom ( old_system, p_selection )
+
         self.define_NBModel(_type = 1, system = system)
 
-        
-        
-        system.label  = name        
+        # . pDynamo's own System.Prune() only carries over attributes that
+        #   are themselves pDynamo objects with a Prune() method -- it has
+        #   no notion of EasyHybrid's own e_* bookkeeping (QC region, fixed
+        #   atoms, named selections, restraints, custom colors), so those
+        #   would otherwise be silently lost on every prune. Carry over
+        #   whatever of them still has atoms in the pruned system (the QC
+        #   region is very often kept as a named selection too).
+        mapping      = { old_index: new_index for new_index, old_index in enumerate ( kept ) }
+        remap_report = system_remap.remap_session_data ( old_system, system, mapping )
+        qc_table, qc_residue_table, fixed_table = system.e_qc_table, system.e_qc_residue_table, system.e_fixed_table
+
+        system.label  = name
         if summary:
             system.Summary ( )
-        
+
         #print('color', color)
         #print('color', color)
-        system = self.add_new_system_to_psession ( 
+        system = self.add_new_system_to_psession (
                                                         system = system,  name = name, tag = tag, color = color )
-        
+
+        # . add_new_system_to_psession() always resets the QC/fixed tables
+        #   (it is written for a brand-new, unrelated system) -- restore
+        #   what was just carried over, now that the system has its e_id and
+        #   the rest of its e_* defaults. e_selections/e_restraints_dict/
+        #   e_custom_colors are already preserved by that same method (it
+        #   only resets them when they are not already set).
+        if qc_table:
+            system.e_qc_table         = qc_table
+            system.e_qc_residue_table = qc_residue_table
+        if fixed_table:
+            system.e_fixed_table      = fixed_table
+
+        lines = system_remap.remap_summary ( remap_report )
+        if lines:
+            self.main.bottom_notebook.status_teeview_add_new_item (
+                    message = 'Pruned system "{}": {}'.format ( system.label, ' '.join ( lines ) ), system = system )
+
         '''-----------------------------------------------------------------'''
         #system
         self.main.main_treeview.add_new_system_to_treeview (system)
-        
+
         self._add_vismol_object_to_easyhybrid_session (system, True)
         #self.main.refresh_active_system_liststore()
 
@@ -2786,7 +2821,7 @@ class pDynamoSession (pSimulations, pRemote, pAnalysis, ModifyRepInVismol, LoadA
             return False
 
 
-    def define_MMModel (self, force_field = 'DYFF', parameter_set = None, system = None):
+    def define_MMModel (self, force_field = 'DYFF', parameter_set = None, system = None, lj_model = "native"):
         """ Builds and attaches an MM model to `system` -- defaults to
         the currently ACTIVE system (self.psystem[self.active_id]), same
         "operate on the active system unless told otherwise" convention
@@ -2831,6 +2866,19 @@ class pDynamoSession (pSimulations, pRemote, pAnalysis, ModifyRepInVismol, LoadA
         with no NB model can't evaluate a real energy anyway, matching
         how load_a_new_pDynamo_system_from_dict()'s own DYFF-from-mol2
         import path already pairs the two.
+
+        lj_model: "native" (default) -- DYFF-1.0-EH's own UFF-derived per-element
+        LJ, polar hydrogens softened (dyff_edits.soften_polar_hydrogens) -- or
+        "g2lj" -- every covered atom's LJ comes instead from DYFF-G2LJ
+        (pdynamo.dyff_g2lj.apply_dyff_g2lj): sigma from its own GFN2-xTB
+        alpha(0), epsilon from its own C6, no UFF value anywhere. DYFF-G2LJ is
+        a DIFFERENT, independently versioned entity built on top of a DYFF
+        system (see dyff_g2lj.py's own module docstring) -- never a version or
+        a part of DYFF-1.0-EH itself. EXPERIMENTAL: validated on gas-phase
+        interaction energies and protein-ligand binding, but liquid water
+        over-binds ~2.4x with it (unresolved) -- water oxygens keep the TIP3P
+        LJ either way (dyff_edits.water_lj). Has no effect without partial
+        charges already on the object, same as "native"'s polar-H softening.
 
         Returns (True, message) on success, (False, message) on failure
         -- e.g. pDynamo3's own MMAtomTyper.CheckUntypedAtoms() raising
@@ -2943,11 +2991,22 @@ class pDynamoSession (pSimulations, pRemote, pAnalysis, ModifyRepInVismol, LoadA
             # window (atom.mm_charge; DYFF itself has none -- every charge is 0)
             n_charges = _apply_builder_partial_charges ( self.vm_session, system )
             # . with charges, polar H get a small LJ type (dyff_edits.soften_polar_hydrogens)
+            # . or, with lj_model="g2lj" (2026-11-25), every covered atom gets the DYFF-G2LJ
+            #   LJ instead (pdynamo.dyff_g2lj.apply_dyff_g2lj) -- water oxygens keep the TIP3P
+            #   LJ (water_lj) either way, see this method's docstring
             n_polar_h = 0
             n_water = 0
+            n_g2lj = 0
+            g2lj_label = None
             if n_charges:
-                from pdynamo.dyff_edits import soften_polar_hydrogens, water_lj
-                n_polar_h = soften_polar_hydrogens ( system )
+                from pdynamo.dyff_edits import water_lj
+                if lj_model == "g2lj":
+                    from pdynamo.dyff_g2lj import apply_dyff_g2lj, dyff_g2lj_label
+                    n_g2lj = apply_dyff_g2lj ( system )
+                    g2lj_label = dyff_g2lj_label ( )
+                else:
+                    from pdynamo.dyff_edits import soften_polar_hydrogens
+                    n_polar_h = soften_polar_hydrogens ( system )
                 n_water = water_lj ( system )
 
             if getattr ( system, "nbModel", None ) is None:
@@ -2962,6 +3021,7 @@ class pDynamoSession (pSimulations, pRemote, pAnalysis, ModifyRepInVismol, LoadA
             if n_charges:
                 msg += " ({} partial charges from the object: Builder or residue library".format ( n_charges )
                 msg += "; {} polar hydrogens with a small Lennard-Jones radius".format ( n_polar_h ) if n_polar_h else ""
+                msg += "; {} atoms with {} Lennard-Jones (experimental)".format ( n_g2lj, g2lj_label ) if n_g2lj else ""
                 msg += "; {} water oxygens with the TIP3P Lennard-Jones.)".format ( n_water ) if n_water else ".)"
             if stale_term_edits:
                 msg += " (Per-atom bond/angle/torsion edits were NOT applied: the molecule changed after they were made.)"
@@ -2974,13 +3034,13 @@ class pDynamoSession (pSimulations, pRemote, pAnalysis, ModifyRepInVismol, LoadA
         finally:
             # [EN] These synthetic Tripos keys (see _apply_manual_atom_
             # type_overrides()'s own docstring) are THROWAWAY, scoped to
-            # this one call only -- pBabel.MOL2AtomTypesToDYFF.
+            # this one call only -- pdynamo.mol2_dyff_types.
             # TriposMOL2AtomTypes is a SHARED module-level dict, so
             # leaving them in would silently leak into (and could even
             # collide with) a later, unrelated DYFF assignment on some
             # OTHER system.
             if added_override_keys:
-                from pBabel import MOL2AtomTypesToDYFF
+                from pdynamo import mol2_dyff_types as MOL2AtomTypesToDYFF
                 for key in added_override_keys:
                     MOL2AtomTypesToDYFF.TriposMOL2AtomTypes.pop ( key, None )
 
@@ -3058,6 +3118,12 @@ class pDynamoSession (pSimulations, pRemote, pAnalysis, ModifyRepInVismol, LoadA
             5 : 'mol2'                         ,
         
         """
+        # . DYFF parameters still being computed: the system is not exported until they are complete
+        e_id = parameters.get('system_id', self.active_id)
+        if getattr(self.main, 'dyff_preparing', None) and self.main.dyff_preparing(e_id):
+            self.main.dyff_block(e_id, 'export')
+            return False
+
         if 'export_QC_atoms_only' in parameters.keys():
             pass
         else:

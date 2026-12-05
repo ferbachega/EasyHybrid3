@@ -32,7 +32,7 @@ import contextlib
 SIMULATION_TYPES = (
     "Energy", "Geometry_Optimization", "Relaxed_Surface_Scan", "Advanced_Relaxed_Surface_Scan",
     "Molecular_Dynamics", "Nudged_Elastic_Band", "Umbrella_Sampling", "Normal_Modes",
-    "Energy_Refinement",
+    "Energy_Refinement", "FENEB",
 )
 
 _RC_TYPES = {
@@ -974,6 +974,65 @@ class AutomationAPI:
         self._remote_args(parameters, locals())
         return self._start(parameters, v1, system)
 
+    def feneb(self, rc1, rc2=None, obj=None, sys=None, frame=None, images=None,
+              steps_eq=2000, steps_dc=5000, time_step=0.001, temperature=300.0,
+              collision_frequency=25.0, max_iterations=50, force_tolerance=2.0,
+              spring=10.0, write_every_iteration=False, cpus=1, name="feneb", folder=None, wait=None,
+              seed=None, optimizer="fire", tangent=None, force_metric=None, resume_from=None):
+        """ Free-energy nudged elastic band (Simulate > FENEB). Returns the job; see wait, job_summary.
+
+        Builds an initial band from rc1 (+ rc2 for a 2D band): nsteps images,
+        dminimum + dincre*i each, the same windowing scan()/umbrella() already
+        use. The band then relaxes toward the minimum free-energy path: each
+        image resamples with a short restrained MD segment every outer
+        iteration, instead of the energy gradient neb() uses. Feed the job's
+        folder's "image_NN.ptRes" files to wham() for the free-energy profile
+        (the fixed endpoint images are sampled for this too, not just the
+        interior ones that actually move).
+
+        Args:
+          rc1, rc2: reaction coordinates as in scan() (type/atoms/step/nsteps/force_constant)
+          seed: master seed for independent, reproducible MD streams
+          optimizer: fire or paper
+          tangent: improved, bisector or central secant
+          force_metric: atom_rms, atom_max or component_rms (default depends on optimizer)
+          resume_from: checkpoint path; max_iterations additional iterations
+          images: override nsteps on rc1 (and rc2) with a single shared image count
+          obj, frame: starting coordinates (every image samples from this same structure)
+          steps_eq, steps_dc: equilibration/production MD steps per image, per iteration
+          max_iterations: outer band-optimization iterations
+          force_tolerance: convergence threshold on the maximum per-image force using force_metric
+          spring: NEB-style spring force constant between images
+          write_every_iteration: also keep a numbered trajectory copy per iteration (debugging)
+          cpus: images in the same iteration sampled in parallel, one worker process per image
+          wait: wait for the job and return its result in this call (default: the AI settings)
+        """
+        vobject = self._vobject(obj, sys)
+        _, system = self._system(vobject.e_id)
+        f = self._use_coordinates(vobject, frame)
+        folder = self._folder(folder, system)
+        name = self._unique_name(folder, name, suffix="")
+        rc1d = self._rc(rc1, vobject, f, system)
+        if images:
+            rc1d["nsteps"] = int(images)
+        parameters = {
+            "seed": None if seed is None else int(seed), "optimizer": optimizer, "tangent": tangent,
+            "forceMetric": force_metric, "resumeFrom": resume_from,
+            "simulation_type": "FENEB", "RC1": rc1d, "RC2": None, "folder": folder,
+            "trajectory_name": name, "vobject_name": name,
+            "equilibrationSteps": int(steps_eq), "productionSteps": int(steps_dc),
+            "timeStep": float(time_step), "temperature": float(temperature),
+            "collisionFrequency": float(collision_frequency), "maxIterations": int(max_iterations),
+            "forceTolerance": float(force_tolerance), "springForceConstant": float(spring),
+            "writeTrajectoriesEveryIteration": bool(write_every_iteration),
+            "NmaxThreads": int(cpus),
+        }
+        if rc2:
+            rc2d = self._rc(rc2, vobject, f, system)
+            rc2d["nsteps"] = rc1d["nsteps"]
+            parameters["RC2"] = rc2d
+        return self._start(parameters, vobject, system)
+
     def simulate(self, parameters, obj=None, sys=None, frame=None):
         """ Any simulation from its full parameter dictionary (advanced).
 
@@ -1116,6 +1175,67 @@ class AutomationAPI:
             _drop_arrays(out, ("RC1", "RC2", "Z"), keep_short=out.get("type") != "plot2D")
         return out
 
+    def pes_edit(self, obj=None, operation="delete", axis="rc2", lines=None, line=None, count=1,
+                 interpolate_energy=False, name=None):
+        """ Edits a 2D scan matrix into a NEW object: delete lines or interpolate new ones.
+
+        The original object is not changed. Delete: the given lines disappear and the later
+        indices move down. Interpolate: `count` lines are inserted between `line` and `line + 1`
+        (coordinates and RC values interpolated linearly, cell by cell) and the later indices move
+        up. The new cells have no energy (inf) unless interpolate_energy is true, which gives a
+        linear ESTIMATE, not a calculated value (recalculate the new frames before using it).
+
+        Args:
+          obj: object of the 2D scan (default: the last object of the active system)
+          operation: "delete" or "interpolate"
+          axis: "rc2" = lines of constant RC2 step (the columns, horizontal axis of the PES plot) or
+                "rc1" = lines of constant RC1 step (the rows, vertical axis)
+          lines: delete only: line indices (0-based), e.g. [3, 5] or "3, 5-7"
+          line: interpolate only: the new lines go between this line and the next one
+          count: interpolate only: frames to insert (default 1)
+          interpolate_energy: interpolate only: also interpolate the energies (default false)
+          name: name of the new object
+        """
+        from util.pes_matrix_edit import (PESGrid, AXIS_COLUMN, AXIS_ROW, parse_line_list,
+                                          create_edited_object)
+        vobject = self._vobject(obj)
+        data = None
+        for item in self.p_session.psystem[vobject.e_id].e_logfile_data.get(vobject.index, []) or []:
+            if item and item.get("type") == "plot2D":
+                data = item
+                break
+        if data is None or not getattr(vobject, "idx_2D_xy", False):
+            raise APIError("Object {} is not a 2D scan with an energy matrix (see state).".format(vobject.index))
+        axis_key = str(axis).lower()
+        if axis_key not in ("rc1", "rc2"):
+            raise APIError('axis must be "rc1" or "rc2".')
+        axis_id = AXIS_COLUMN if axis_key == "rc2" else AXIS_ROW
+        grid = PESGrid.from_vobject(vobject.frames, vobject.idx_2D_xy, data)
+        try:
+            if operation == "delete":
+                if lines is None:
+                    raise APIError("delete needs lines.")
+                if not isinstance(lines, (list, tuple)):
+                    lines = parse_line_list(str(lines), grid.size(axis_id))
+                out = grid.delete_lines(axis_id, lines)
+                description = "deleted {} lines {}".format(axis_key, sorted(int(i) for i in lines))
+            elif operation == "interpolate":
+                if line is None:
+                    raise APIError("interpolate needs line.")
+                out = grid.interpolate_lines(axis_id, int(line), int(count), bool(interpolate_energy))
+                description = "interpolated {} {} frame(s) after {} line {}{}".format(
+                    count, axis_key, axis_key, line, ", energies interpolated (estimate)" if interpolate_energy else ", no energy")
+            else:
+                raise APIError('operation must be "delete" or "interpolate".')
+        except ValueError as error:
+            raise APIError(str(error))
+        import re
+        name = name or re.sub(r"(_edited)+$", "", vobject.name) + "_edited"
+        new = create_edited_object(self.main, vobject, data, out, name, description)
+        nx, ny = out.shape
+        return {"object": new.index, "name": new.name, "frames": len(new.frames), "description": description,
+                "shape": [ny, nx], "note": "shape = [RC1 steps, RC2 steps]; cells without energy are inf"}
+
     @off_main_thread
     def job_summary(self, sys=None, job=None, logfile=None, detail=None):
         """ What the log of a job says, as numbers: the "Plots" tab of View Log.
@@ -1172,7 +1292,9 @@ class AutomationAPI:
                  integrator="Langevin", temperature=300.0, collision_frequency=25.0, temperature_coupling=0.1,
                  optimize=False, opt_max_iterations=600, opt_rms_gradient=0.1, save_frequency=100,
                  log_frequency=10, name="umbrella", folder=None, seed=None, wait=None,
-                 remote=None, remote_cpus=None):
+                 remote=None, remote_cpus=None, adaptive=False, overlap_tolerance=0.03, d_tolerance=0.5,
+                 alpha=0.5, k_max_factor=1.5, max_adaptive_iterations=5, max_new_windows=20,
+                 insertion_mode="point"):
         """ Umbrella sampling (Simulate > Umbrella Sampling). Returns the job; see wait, us_check, wham.
 
         Two ways to define the windows:
@@ -1198,6 +1320,17 @@ class AutomationAPI:
           name: folder of the run (inside folder)
           remote: run on this remote machine (see remotes); default: Simulate > Run Simulations On
           remote_cpus: CPUs requested from the remote machine (default: its profile)
+          adaptive: after the initial windows, iteratively insert a window wherever
+            neighbours' RC distributions overlap below overlap_tolerance, and raise
+            (then resample) a window's own force constant when its sampled mean drifts
+            more than d_tolerance sigma from its target (k *= 1 + alpha*(D-d_tolerance),
+            capped at k_max_factor per update); stops after max_adaptive_iterations or
+            max_new_windows. Works for both 1D and 2D (rc1+rc2) runs.
+            adaptive_summary.json in the run folder records what was done.
+          insertion_mode: 2D only -- "point" inserts exactly the missing window
+            (cheaper, the grid becomes irregular); "row_column" inserts a whole new
+            row or column (one window per existing value of the other coordinate),
+            keeping the grid rectangular at the cost of more windows per fix.
           wait: wait for the job and return its result in this call (default: the AI settings)
         """
         import random
@@ -1282,12 +1415,24 @@ class AutomationAPI:
                          "rmsGradientTolerance": float(opt_rms_gradient)} if optimize else None,
             "MD_parm": md, "traj_folder_name": name,
         }
+        if adaptive:
+            if insertion_mode not in ("point", "row_column"):
+                raise APIError("insertion_mode must be 'point' or 'row_column'.")
+            parameters["simulation_type"] = "Adaptive_Umbrella_Sampling"
+            parameters["adaptive"] = {
+                "overlap_tolerance": float(overlap_tolerance), "d_tolerance": float(d_tolerance),
+                "alpha": float(alpha), "k_max_factor": float(k_max_factor),
+                "max_iterations": int(max_adaptive_iterations), "max_new_windows": int(max_new_windows),
+                "insertion_mode": insertion_mode,
+            }
         self._remote_args(parameters, locals())
         job_info = self._start(parameters, vobject, system)
         job_info["windows"] = len(frames) if from_trajectory else None
         job_info["us_folder"] = os.path.join(folder, name)
         job_info["hint"] = "wait(sys={0}, job={1}) then us_check(sys={0}, job={1}) and wham(sys={0}, job={1})".format(
             system.e_id, job_info["job"])
+        if adaptive:
+            job_info["hint"] += "; adaptive_summary.json in the run folder records what was added/adjusted"
         return job_info
 
     @off_main_thread
@@ -1626,6 +1771,153 @@ class AutomationAPI:
             rows.append(row)
         return {"sys": e_id, "obj": vobject.index, "frame": f, "receptor_atoms": len(keep), "n_pockets": len(found),
                 "margin": margin, "pockets": rows}
+
+    def interactions(self, sys=None, obj=None, frame=None, ligand=None, atoms=None, options=None, path=None,
+                     detail=None):
+        """ LigPlot-style analysis of a ligand in a complex (Analysis > Ligand Interactions): hydrogen
+        bonds, salt bridges, pi stacking and hydrophobic contacts between the ligand and the protein,
+        with a text report of the findings (saved to `path` when given).
+
+        Args:
+          sys: system of the complex (default: the active system)
+          obj: object with the complex (default: the last object of the system)
+          frame: frame analysed (default: the last)
+          ligand: residue label of the ligand, e.g. "LIG 301 A" (default: the only ligand of the object)
+          atoms: instead of a residue, the ligand as 0-based atom indices, e.g. [120, 121, 130] or
+            "120-130" (the atoms selected in EasyHybrid, see select)
+          options: criteria, all optional: hbond_distance (3.5 A), hbond_angle (120 deg),
+            salt_distance (4.0 A), pi_distance (5.5 A), pi_angle (30 deg), hydrophobic_distance (4.5 A),
+            extended_distance (3.8 A: N-H...Cl, N-H...S, C-H...O), polar_distance (3.5 A: N/O/S contacts),
+            reactive_distance (2.5 A: close approach of a ligand heavy atom to any other heavy atom, solvent
+            included; a reactive contact is one where that bond forms, breaks or changes order), reactive_track
+            (4.0 A: distance followed for those pairs)
+            disabled (list of families to leave out: hbond, hbond_extended, polar, salt_bridge,
+            pi_stacking, hydrophobic, reactive), extended (list of extended H-bond ids to keep, e.g. ["N-H...Cl",
+            "C-H...N"]; default all), custom_rules (list of {id, donors, acceptors, need_h, distance, angle})
+          path: file for the text report (e.g. ~/analysis/ligand.txt)
+          detail: "full" for every contact (default: the first 30)
+        """
+        from util import interactions as IX
+        e_id, system = self._system(sys)
+        vobject = self._vobject(obj, e_id)
+        result, s, mask = IX.analyse_vobject(vobject, frame=frame, ligand=ligand, options=options,
+                                             atoms=parse_indices(atoms))
+        report = IX.report_text(result, {"system": getattr(system, "label", None) or str(e_id),
+                                         "object": vobject.name, "frame": result["frame"]})
+        if path:
+            target = os.path.expanduser(str(path))
+            with open(target, "w") as handle:
+                handle.write(report)
+        contacts = result["contacts"][:30] if self._summary(detail) else result["contacts"]
+        counts = {}
+        for c in result["contacts"]:
+            counts[c["type"]] = counts.get(c["type"], 0) + 1
+        out = {"sys": e_id, "obj": vobject.index, "frame": result["frame"], "ligand": result["ligand"],
+               "counts": counts, "residues": sorted(result["residues"]), "notes": result["notes"],
+               "contacts": [{k: v for k, v in c.items() if k not in ("ligand_index", "receptor_index")}
+                            for c in contacts],
+               "report": report}
+        if path:
+            out["path"] = os.path.expanduser(str(path))
+        return out
+
+    def interactions_trajectory(self, sys=None, obj=None, ligand=None, atoms=None, first=None, last=None,
+                                step=None, options=None, path=None, detail=None):
+        """ Average LigPlot-style interactions of a ligand over the frames of a trajectory: for each
+        contact its frequency (fraction of the frames where it exists) and mean distance; for each
+        residue the fraction of frames with any contact. The report is saved to `path` when given.
+
+        Args:
+          sys: system of the complex (default: the active system)
+          obj: object with the trajectory (default: the last object of the system)
+          ligand: residue label of the ligand, e.g. "LIG 301 A" (default: the only ligand)
+          atoms: instead of a residue, the ligand as 0-based atom indices (e.g. the atoms selected in EasyHybrid)
+          first: first frame (default 0)
+          last: last frame (default: the last one)
+          step: every how many frames (default 1)
+          options: criteria, as in interactions (hbond_distance, hbond_angle, salt_distance,
+            pi_distance, pi_angle, hydrophobic_distance)
+          path: file for the text report
+          detail: "full" for every contact (default: the first 30)
+        """
+        from util import interactions as IX
+        e_id, system = self._system(sys)
+        vobject = self._vobject(obj, e_id)
+        traj = IX.analyse_trajectory(vobject, ligand=ligand, first=0 if first is None else int(first),
+                                     last=None if last is None else int(last),
+                                     step=1 if step is None else int(step), options=options,
+                                     atoms=parse_indices(atoms))
+        report = IX.trajectory_report_text(traj, {"system": getattr(system, "label", None) or str(e_id),
+                                                  "object": vobject.name})
+        if path:
+            target = os.path.expanduser(str(path))
+            with open(target, "w") as handle:
+                handle.write(report)
+        contacts = traj["contacts"][:30] if self._summary(detail) else traj["contacts"]
+        out = {"sys": e_id, "obj": vobject.index, "ligand": traj["ligand"], "n_frames": traj["n_frames"],
+               "first": traj["frames"][0], "last": traj["frames"][-1], "step": traj["frames"][1] - traj["frames"][0]
+               if len(traj["frames"]) > 1 else 1,
+               "contacts": [{k: v for k, v in c.items() if k not in ("ligand_index", "receptor_index", "template")}
+                            for c in contacts],
+               "residues": traj["residues"], "notes": traj["notes"], "report": report,
+               "clusters": [{"id": c["id"], "size": c["size"], "fraction": c["fraction"],
+                             "representative": c["representative"],
+                             "top": [[cid, f] for cid, f in c["top"][:3]]}
+                            for c in IX.cluster_frames(traj, threshold=0.5)["clusters"]]}
+        if path:
+            out["path"] = os.path.expanduser(str(path))
+        return out
+
+    @off_main_thread
+    def interactions_transitions(self, sys=None, obj=None, ligand=None, atoms=None, first=None, last=None,
+                                 step=None, min_frames=None, by=None, options=None, path=None, detail=None):
+        """ Interactions that form or break along a trajectory: for each contact (or residue) the
+        formation and breaking events with their frames and distances, the bound fraction, the mean
+        lifetime of complete episodes and a class (persistent, intermittent, transient). State changes
+        shorter than min_frames are treated as noise (edge episodes are censored). The text section is
+        saved to `path` when given.
+
+        Args:
+          sys: system of the complex (default: the active system)
+          obj: object with the trajectory (default: the last object of the system)
+          ligand: residue label of the ligand, e.g. "LIG 301 A" (default: the only ligand)
+          atoms: instead of a residue, the ligand as 0-based atom indices
+          first: first frame (default 0)
+          last: last frame (default: the last one)
+          step: every how many frames (default 1)
+          min_frames: a change must last this many frames to count (default 2)
+          by: "contact" (default) or "residue"
+          options: criteria, as in interactions
+          path: file for the text section
+          detail: "full" for every event (default: the first 50)
+        """
+        from util import interactions as IX
+        e_id, system = self._system(sys)
+        vobject = self._vobject(obj, e_id)
+        traj = IX.analyse_trajectory(vobject, ligand=ligand, first=0 if first is None else int(first),
+                                     last=None if last is None else int(last),
+                                     step=1 if step is None else int(step), options=options,
+                                     atoms=parse_indices(atoms))
+        m = 2 if min_frames is None else int(min_frames)
+        items = IX.transitions(traj, min_frames=m, by="residue" if by == "residue" else "contact")
+        text = IX.transitions_text(items, traj["n_frames"], m, traj["frames"])
+        if path:
+            with open(os.path.expanduser(str(path)), "w") as handle:
+                handle.write(text)
+        limit = 50 if self._summary(detail) else None
+        rows = []
+        for it in items:
+            rows.append({"label": it["label"], "type": it["type"], "class": it["class"],
+                         "formed": it["formed"], "broken": it["broken"],
+                         "bound_fraction": it["bound_fraction"], "mean_lifetime": it["mean_lifetime"],
+                         "distance_on": it["distance_on"], "distance_off": it["distance_off"],
+                         "events": it["events"][:limit] if limit else it["events"]})
+        out = {"sys": e_id, "obj": vobject.index, "ligand": traj["ligand"], "n_frames": traj["n_frames"],
+               "min_frames": m, "by": "residue" if by == "residue" else "contact", "items": rows,
+               "text": text}
+        if path:
+            out["path"] = os.path.expanduser(str(path))
+        return out
 
     @off_main_thread
     def dock_results(self, folder, show_poses=False, detail=None):
@@ -2211,6 +2503,7 @@ _PY_TYPES = {int: "integer", float: "number", bool: "boolean", str: "string", li
 
 # . arguments whose default is None: type and a default description
 _KNOWN_ARGS = {
+    "tangent": ({"type": "string"}, None), "force_metric": ({"type": "string"}, None), "resume_from": ({"type": "string"}, None),
     "sys":       ({"type": ["integer", "string"]}, "system id (default: the active system)"),
     "obj":       ({"type": "integer"}, "object id (default: the last object of the system)"),
     "frame":     ({"type": "integer"}, "frame of the object (default: the last)"),
@@ -2249,10 +2542,18 @@ _KNOWN_ARGS = {
     "ligands":   ({"type": ["array", "string"]}, None), "ligand_atoms": ({"type": ["array", "string"]}, None),
     "center":    ({"type": "array", "items": {"type": "number"}}, None),
     "size":      ({"type": "array", "items": {"type": "number"}}, None),
+    "lines":     ({"type": ["array", "string"]}, None), "line": ({"type": "integer"}, None),
+    "ligand":    ({"type": "string"}, "residue label of the ligand, e.g. \"LIG 301 A\" (default: the only ligand)"),
+    "first":     ({"type": "integer"}, "first frame of the trajectory (default 0)"),
+    "last":      ({"type": "integer"}, "last frame of the trajectory (default: the last one)"),
+    "step":      ({"type": "integer"}, "every how many frames (default 1)"),
+    "min_frames": ({"type": "integer"}, "a change must last this many frames to count (default 2)"),
+    "by":        ({"type": "string"}, "\"contact\" (default) or \"residue\""),
     "runs":      ({"type": "integer"}, None), "processes": ({"type": "integer"}, None),
     "options":   ({"type": "object"}, None),
     "pocket":    ({"type": ["array", "integer", "string"]}, None), "pocket_margin": ({"type": "number"}, None),
     "seed_mol2": ({"type": "string"}, None), "seed_atoms": ({"type": ["array", "string"]}, None),
+    "images":    ({"type": "integer"}, "override nsteps on rc1 (and rc2) with a single shared image count"),
 }
 
 

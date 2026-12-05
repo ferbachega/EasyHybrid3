@@ -21,8 +21,8 @@ import time
 
 # . simulation types that may run remotely (a single-point energy stays local)
 REMOTE_TYPES = ("Geometry_Optimization", "Relaxed_Surface_Scan", "Advanced_Relaxed_Surface_Scan",
-                "Molecular_Dynamics", "Nudged_Elastic_Band", "Umbrella_Sampling", "Normal_Modes",
-                "Energy_Refinement", "Conjugate_Peak_Refinement", "FENEB")
+                "Molecular_Dynamics", "Nudged_Elastic_Band", "Umbrella_Sampling", "Adaptive_Umbrella_Sampling",
+                "Normal_Modes", "Energy_Refinement", "Conjugate_Peak_Refinement", "FENEB")
 POLL_SECONDS = 30
 
 
@@ -353,9 +353,40 @@ class pRemote:
         state = record.get("state")
         if state not in FINAL_STATES:
             self._remote_start_polling()
-        elif state in ("finished", "error") and not record.get("fetched"):
+        elif state in ("finished", "error") and not record.get("fetched") and record.get("scheduler_id"):
             # . ended between the last poll and the app closing: fetch now
             #   instead of waiting for a poll tick that will never come
             #   (_remote_is_final() already treats it as final).
             threading.Thread(target=self._remote_poll_work, args=([job_id],), daemon=True).start()
+        elif self._remote_session_waiting(e_id, step):
+            # . the registry knows the end of the job (fetched, failed or cancelled), but
+            #   this session was saved before that: apply it now, after the load is over.
+            GLib.idle_add(self._remote_apply_ended, job_id)
         return True
+
+    def _remote_session_waiting(self, e_id, step):
+        """ True when the job history of the session still expects this job to end. """
+        system = self.psystem.get(e_id) if getattr(self, "psystem", None) else None
+        if system is None:
+            return False
+        return (system.e_job_history.get(step) or {}).get("status") in ("Queued", "Running")
+
+    def _remote_apply_ended(self, job_id):
+        """ What the live poll would have done for a job that ended after the last save
+            of the session: results and "Finished!", or the failure report. """
+        row = self._remote_row(job_id)
+        if row is None or not self._remote_session_waiting(row[0], row[1]):
+            return False
+        try:
+            record = self._remote_manager().get(job_id)
+        except Exception as error:
+            dprint("remote reattach:", error)
+            return False
+        state = record.get("state")
+        if state in ("finished", "error") and record.get("fetched"):
+            self._remote_done(record)
+        else:
+            message = "Cancelled." if state == "cancelled" else record.get("error") or \
+                "The job ended without results ({}).".format(record.get("scheduler_state") or state)
+            self._remote_failed(job_id, message)
+        return False

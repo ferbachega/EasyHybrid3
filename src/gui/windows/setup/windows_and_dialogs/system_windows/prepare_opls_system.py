@@ -47,6 +47,7 @@ import traceback
 from gui.widgets.custom_widgets import SystemComboBox
 from gui.widgets.custom_widgets import CoordinatesComboBox
 from gui.widgets.custom_widgets import FolderChooserButton
+from gui.widgets.custom_widgets import ParameterSetComboBox
 
 
 _VARIANT_TEXT = { None                 : "default",
@@ -125,6 +126,10 @@ class PrepareOPLSSystemWindow:
         get ( 'box_coordinates' ).pack_start ( self.coordinates_combobox, False, False, 0 )
         self.work_folder_chooser = FolderChooserButton ( self.main, 'folder', self.home )
         get ( 'box_work_folder' ).pack_start ( self.work_folder_chooser.btn, False, False, 0 )
+        from pdynamo.opls import prep as opls_prep
+        self.parameter_set_box = ParameterSetComboBox ( self.window, opls_prep.list_parameter_sets,
+                                                         opls_prep.validate_parameter_set_folder, default = opls_prep.DEFAULT_PARAMETER_SET )
+        get ( 'box_parameter_set' ).pack_start ( self.parameter_set_box, True, True, 0 )
 
         # . residue and ligand tables
         self._build_residue_table ( )
@@ -173,7 +178,7 @@ class PrepareOPLSSystemWindow:
         for k, widget in enumerate ( widgets ):
             bar.pack_start ( widget, False, False, 0 )
             bar.reorder_child ( widget, position + k )
-        self.label_name = self.builder.get_object ( 'grid_output' ).get_child_at ( 0, 0 )
+        self.label_name = self.builder.get_object ( 'grid_output' ).get_child_at ( 0, 1 )
         self.radio_replace.connect ( "toggled", self._on_target_toggled )
 
     def _update_target ( self, system_id ):
@@ -647,11 +652,13 @@ class PrepareOPLSSystemWindow:
                           "cation"       : self.combo_cation.get_active_id ( ) or "Na+",
                           "anion"        : self.combo_anion.get_active_id ( ) or "Cl-",
                           "closeness"    : self.spin_closeness.get_value ( ) }
+        from pdynamo.opls import prep
         return { "solvation"               : solvation,
                  "parametrize_unsupported" : self.checkbox_parametrize.get_active ( ),
                  "ligand_ph"               : self.spin_ph.get_value ( ),
                  "cm5_scale"               : self.spin_cm5_scale.get_value ( ),
-                 "xtb"                     : self.entry_xtb.get_text ( ).strip ( ) or None }
+                 "xtb"                     : self.entry_xtb.get_text ( ).strip ( ) or None,
+                 "parameter_set"           : self.parameter_set_box.get_parameter_set ( ) or prep.DEFAULT_PARAMETER_SET }
 
     def on_button_run_clicked ( self, widget ):
         from pdynamo.opls import prep

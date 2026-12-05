@@ -157,18 +157,24 @@ class RamachandranPlot(Gtk.DrawingArea):
         self.data = []
         self._hit_test_cache = []  # [(canvas_x, canvas_y, point_dict), ...], rebuilt on_draw
         self.on_hover_callback = None
+        self.selected = None               # the point dict picked with the left button
+        self.on_select_callback = None     # called with the selected point, or None (empty space)
+        self.on_center_callback = None     # called with the selected point on the middle button
 
         self.add_events(Gdk.EventMask.POINTER_MOTION_MASK |
-                         Gdk.EventMask.LEAVE_NOTIFY_MASK)
+                         Gdk.EventMask.LEAVE_NOTIFY_MASK |
+                         Gdk.EventMask.BUTTON_PRESS_MASK)
         self.connect("draw", self.on_draw)
         self.connect("motion-notify-event", self._on_motion)
         self.connect("leave-notify-event", self._on_leave)
+        self.connect("button-press-event", self._on_button)
 
     def set_data(self, points):
         """ points: list of dicts as returned by
             util.ramachandran.compute_phi_psi().
         """
         self.data = points
+        self.selected = None
         self.queue_draw()
 
     def _layout(self, width, height):
@@ -309,6 +315,15 @@ class RamachandranPlot(Gtk.DrawingArea):
                 cr.fill()
                 self._hit_test_cache.append((x, y, point))
 
+        # . the selected residue: a ring around its point
+        for x, y, point in self._hit_test_cache:
+            if point is self.selected:
+                cr.set_source_rgb(0.0, 0.0, 0.0)
+                cr.set_line_width(1.6)
+                cr.new_path()
+                cr.arc(x, y, _POINT_RADIUS + 4, 0, 2 * math.pi)
+                cr.stroke()
+
         cr.restore()  # end clip to the plot square
 
         # . Frame around the square.
@@ -382,20 +397,40 @@ class RamachandranPlot(Gtk.DrawingArea):
             cr.move_to(box_x + 22, cy + 3.5)
             cr.show_text(CATEGORY_LABELS[category])
 
-    def _on_motion(self, widget, event):
-        if not self._hit_test_cache:
-            return False
+    def _nearest(self, x, y):
+        """ The plotted point under (x, y) within _HOVER_PICK_RADIUS_PX pixels, or None. """
         nearest = None
         nearest_dist2 = (_HOVER_PICK_RADIUS_PX * _HOVER_PICK_RADIUS_PX)
-        for x, y, point in self._hit_test_cache:
-            dx = x - event.x
-            dy = y - event.y
+        for px, py, point in self._hit_test_cache:
+            dx = px - x
+            dy = py - y
             dist2 = dx * dx + dy * dy
             if dist2 <= nearest_dist2:
                 nearest_dist2 = dist2
                 nearest = point
+        return nearest
+
+    def _on_motion(self, widget, event):
+        if not self._hit_test_cache:
+            return False
         if self.on_hover_callback is not None:
-            self.on_hover_callback(nearest)
+            self.on_hover_callback(self._nearest(event.x, event.y))
+        return False
+
+    def _on_button(self, widget, event):
+        """ Left button: selects the residue under the mouse (empty space clears it).
+            Middle button: asks the window to centre the 3D view on the selected residue. """
+        if event.type != Gdk.EventType.BUTTON_PRESS:
+            return False
+        if event.button == 1:
+            self.selected = self._nearest(event.x, event.y)
+            self.queue_draw()
+            if self.on_select_callback is not None:
+                self.on_select_callback(self.selected)
+            return True
+        if event.button == 2 and self.selected is not None and self.on_center_callback is not None:
+            self.on_center_callback(self.selected)
+            return True
         return False
 
     def _on_leave(self, widget, event):

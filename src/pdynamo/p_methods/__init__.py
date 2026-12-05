@@ -51,6 +51,9 @@
 #      +-- wham.py                 WHAMAnalysis
 #      +-- chain_of_states.py      ChainOfStatesOptimizePath
 #      +-- normal_modes.py         NormalModes
+#      +-- feneb.py                 FENEBRun (addOns.pyFENEB wrapper)
+#      +-- adaptive_umbrella_sampling.py  AdaptiveUmbrellaSampling (orchestrates
+#                                    UmbrellaSampling.run() iteratively)
 # -----------------------------------------------------------------------------
 
 from pdynamo.p_methods.energy import LogFile
@@ -66,3 +69,4 @@ from pdynamo.p_methods.chain_of_states import ChainOfStatesOptimizePath
 from pdynamo.p_methods.normal_modes import NormalModes
 from pdynamo.p_methods.conjugate_peak_refinement import ConjugatePeakRefinementRun
 from pdynamo.p_methods.feneb import FENEBRun
+from pdynamo.p_methods.adaptive_umbrella_sampling import AdaptiveUmbrellaSampling

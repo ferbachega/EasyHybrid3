@@ -86,7 +86,7 @@ def build_dyff_system ( vismol_object, parameter_set = "dyff-1.0", edits = _AS_O
         return system, str ( error ).split ( "\n" )[0]
     finally:
         if added:
-            from pBabel import MOL2AtomTypesToDYFF
+            from pdynamo import mol2_dyff_types as MOL2AtomTypesToDYFF
             for key in added: MOL2AtomTypesToDYFF.TriposMOL2AtomTypes.pop ( key, None )
     return system, None
 
@@ -519,17 +519,19 @@ def carry_builder_customizations ( source, target ):
             target.atoms[i].formal_charge = int ( getattr ( atom, "formal_charge", 0 ) or 0 )
             target.atoms[i].mm_charge = getattr ( atom, "mm_charge", None )
 
-def incorporate_with_dyff ( main, vismol_object ):
+def incorporate_with_dyff ( main, vismol_object, lj_model = "native" ):
     """ Assigns DYFF, with the Builder customizations of vismol_object, to its
         pDynamo system (session.define_MMModel picks the edits, overrides and
-        partial charges up from the vobject by e_id). ( ok, message ). """
+        partial charges up from the vobject by e_id). lj_model: "native" (default)
+        or "g2lj" (DYFF-G2LJ, experimental) -- see session.define_MMModel.
+        ( ok, message ). """
     p_session = main.p_session
     system = p_session.psystem.get ( getattr ( vismol_object, "e_id", None ) )
     if system is None:
         return False, "No pDynamo system for '{}'.".format ( vismol_object.name )
     if getattr ( system, "qcModel", None ) is not None:
         return False, "'{}' has a QC model: DYFF was not assigned.".format ( system.label )
-    ok, message = p_session.define_MMModel ( force_field = "DYFF", system = system )
+    ok, message = p_session.define_MMModel ( force_field = "DYFF", system = system, lj_model = lj_model )
     if ok and getattr ( vismol_object, "dyff_parameter_edits", None ):
         n = sum ( len ( t ) for t in vismol_object.dyff_parameter_edits.values ( ) )
         if n: message += " ({} edited DYFF parameter(s).)".format ( n )
@@ -838,7 +840,7 @@ def subsystem_factory ( vismol_object, sub ):
                 system.DefineMMModel ( dyff_model ( "dyff-1.0", edits ), log = None )
             finally:
                 if added:
-                    from pBabel import MOL2AtomTypesToDYFF
+                    from pdynamo import mol2_dyff_types as MOL2AtomTypesToDYFF
                     for key in added: MOL2AtomTypesToDYFF.TriposMOL2AtomTypes.pop ( key, None )
             if has_charges:
                 for k, p in enumerate ( sub["parent_index"] ):

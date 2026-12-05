@@ -18,6 +18,7 @@
 #  Energies in kJ/mol unless said otherwise.
 
 import glob
+import json
 import math
 import os
 import re
@@ -266,6 +267,29 @@ def _analyze_neb(lines, out):
     return True
 
 
+_FENEB_ITERATION_RE = re.compile(r"FENEB iteration (\d+): (?:max RMS perpendicular force|max image force) = ([-+0-9.eE]+)")
+
+
+def _analyze_feneb(lines, out):
+    iterations, rms = [], []
+    for line in lines:
+        m = _FENEB_ITERATION_RE.match(line)
+        if m:
+            iterations.append(int(m.group(1)))
+            rms.append(float(m.group(2)))
+    if not iterations:
+        return False
+    out["kind"] = "feneb"
+    converged = any("converged after" in l for l in lines)
+    out["summary"] += [("iterations", str(len(iterations))),
+                       ("final maximum image force", _fmt(rms[-1], "kJ/mol/unit", 4)),
+                       ("converged", "yes" if converged else "no")]
+    out["panels"].append(_lines_panel("Maximum image force per iteration",
+                         [_series(iterations, rms, "force")],
+                         "iteration", "max image force"))
+    return True
+
+
 def _analyze_normal_modes(lines, out):
     def block(title):
         for i, line in enumerate(lines):
@@ -304,6 +328,31 @@ def _analyze_umbrella(logfile, out):
     from pdynamo.us_data import USRun
     run = USRun(folder)
     out["kind"] = "umbrella"
+    # . Adaptive Umbrella Sampling runs (Simulate > Umbrella Sampling,
+    # . "Adaptive Sampling" option) write this structured manifest next to
+    # . output.log -- reading it directly is more robust than re-parsing
+    # . free-text log lines, and it is the one place the run's own
+    # . iteration-by-iteration history (windows added, force constants
+    # . raised) lives; everything else below (USRun-based) already reflects
+    # . the FINAL window set regardless, adaptive or not.
+    adaptivePath = os.path.join(folder, "adaptive_summary.json")
+    if os.path.exists(adaptivePath):
+        try:
+            with open(adaptivePath) as handle:
+                adaptive = json.load(handle)
+            out["summary"] += [
+                ("adaptive sampling", "{} -> {} windows over {} iteration(s)".format(
+                    adaptive.get("initial_windows"), adaptive.get("final_windows"),
+                    len(adaptive.get("iterations") or []))),
+                ("windows added", str(len(adaptive.get("windows_added") or []))),
+                ("force constants raised", str(len(adaptive.get("k_adjustments") or []))),
+                ("adaptive verdict", "converged" if adaptive.get("converged")
+                 else "stopped ({})".format(adaptive.get("stop_reason"))),
+            ]
+            for message in (adaptive.get("warnings") or []):
+                out["summary"].append(("WARNING", message))
+        except (OSError, ValueError):
+            pass
     stats = run.stats()
     keys = [k for k in run.keys if (stats.get(k) or {}).get("n")]
     dev = [stats[k]["deviation"] for k in keys]
@@ -451,12 +500,15 @@ def analyze(logfile, simulation_type=None):
     st = simulation_type or ""
     folder = os.path.dirname(logfile)
     try:
-        if st == "Umbrella_Sampling" or (not st and os.path.isdir(os.path.join(folder, "data_collection"))):
+        if st in ("Umbrella_Sampling", "Adaptive_Umbrella_Sampling") or \
+                (not st and os.path.isdir(os.path.join(folder, "data_collection"))):
             _analyze_umbrella(logfile, out)
         elif st == "Molecular_Dynamics" or (not st and md_table(lines)):
             _analyze_md(lines, out)
         elif st == "Nudged_Elastic_Band" or any("Path Summary" in l for l in lines[-400:]):
             _analyze_neb(lines, out)
+        elif st == "FENEB" or any(l.startswith("FENEB iteration") for l in lines[-2000:]):
+            _analyze_feneb(lines, out)
         elif st == "Normal_Modes" or (not st and any("Harmonic Frequencies" in l for l in lines)):
             _analyze_normal_modes(lines, out)
         elif st in ("Relaxed_Surface_Scan", "Advanced_Relaxed_Surface_Scan", "Energy_Refinement") or \

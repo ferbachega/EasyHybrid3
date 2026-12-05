@@ -189,6 +189,142 @@ class pAnalysis:
 
 
 
+    def _show_pmf_2d (self, pmf_path, title = None):
+        """ WHAM 2D free energy map in its own window (2026-11-27):
+
+        - crop: a rectangle dragged on the map (fills the RC limits) or the RC limits typed; the
+          cropped map replaces the one in the window. The energy zero stays that of the full map.
+        - colour scale: starts at the lowest/highest energy of the shown map; Scale min/max take
+          values (relative to the zero, as the labels), Auto goes back to the shown map.
+        - Full map: back to the whole PMF. Each crop is made on the map on screen.
+
+        Cells without energy are drawn white and are not used in the limits.
+        """
+        from util.pmf_crop import read_pmf_2d, axis_labels, cells_in_range, crop_cells, finite_extent
+        from util.easyplot import ImagePlot
+        full = read_pmf_2d(pmf_path)
+        zero = finite_extent(full[0])[0]
+
+        plot = ImagePlot()
+        plot.set_label_mode(mode = 1)
+        plot.rect_select = lambda a0, a1, b0, b1: self._pmf_select_cells(state, a0, a1, b0, b1)
+        self.imgPlot = plot
+        state = {'view': full, 'plot': plot, 'zero': zero, 'full': full}
+
+        window = Gtk.Window()
+        window.set_default_size(900, 680)
+        window.move(900, 300)
+        window.set_title(title or pmf_path)
+        window.set_tooltip_text(pmf_path)
+        box = Gtk.Box(orientation = Gtk.Orientation.VERTICAL, spacing = 4, margin = 6)
+        window.add(box)
+
+        def entry (width = 9):
+            e = Gtk.Entry(width_chars = width)
+            return e
+
+        row_region = Gtk.Box(spacing = 6)
+        row_region.pack_start(Gtk.Label(label = 'RC2 (x):'), False, False, 0)
+        state['x0'], state['x1'] = entry(), entry()
+        row_region.pack_start(state['x0'], False, False, 0)
+        row_region.pack_start(Gtk.Label(label = 'to'), False, False, 0)
+        row_region.pack_start(state['x1'], False, False, 0)
+        row_region.pack_start(Gtk.Label(label = '  RC1 (y):'), False, False, 0)
+        state['y0'], state['y1'] = entry(), entry()
+        row_region.pack_start(state['y0'], False, False, 0)
+        row_region.pack_start(Gtk.Label(label = 'to'), False, False, 0)
+        row_region.pack_start(state['y1'], False, False, 0)
+        button_crop = Gtk.Button(label = 'Crop')
+        button_crop.set_tooltip_text('Keep only the RC limits typed (or the rectangle dragged on the map).')
+        button_full = Gtk.Button(label = 'Full map')
+        row_region.pack_start(button_crop, False, False, 0)
+        row_region.pack_start(button_full, False, False, 0)
+        box.pack_start(row_region, False, False, 0)
+
+        row_scale = Gtk.Box(spacing = 6)
+        row_scale.pack_start(Gtk.Label(label = 'Colour scale, min:'), False, False, 0)
+        state['smin'] = entry()
+        row_scale.pack_start(state['smin'], False, False, 0)
+        row_scale.pack_start(Gtk.Label(label = 'max:'), False, False, 0)
+        state['smax'] = entry()
+        row_scale.pack_start(state['smax'], False, False, 0)
+        button_auto = Gtk.Button(label = 'Auto')
+        button_auto.set_tooltip_text('Colour scale from the map on screen (enter values, then Enter)')
+        row_scale.pack_start(button_auto, False, False, 0)
+        box.pack_start(row_scale, False, False, 0)
+
+        box.pack_start(plot, True, True, 0)
+        statusbar = Gtk.Statusbar()
+        box.pack_start(statusbar, False, False, 0)
+        plot.RC_label = _StatusbarHoverLabel(statusbar)
+
+        def fmt (value):
+            return '{:.3f}'.format(value)
+
+        def show (Z, R1, R2, scale_min = None, scale_max = None):
+            """ Shows a map; the colour limits are absolute energies (None: from the map). """
+            state['view'] = (Z, R1, R2)
+            plot.set_display(Z, R1, R2, zero_ref = zero, value_min = scale_min, value_max = scale_max)
+            xs, ys = axis_labels(R1, R2)
+            state['x0'].set_text(fmt(xs.min())); state['x1'].set_text(fmt(xs.max()))
+            state['y0'].set_text(fmt(ys.min())); state['y1'].set_text(fmt(ys.max()))
+            state['smin'].set_text(fmt(plot.data_min)); state['smax'].set_text(fmt(plot.data_max))
+
+        def on_crop (*_):
+            try:
+                Z, R1, R2 = state['view']
+                xs, ys = axis_labels(R1, R2)
+                x0, x1 = float(state['x0'].get_text()), float(state['x1'].get_text())
+                y0, y1 = float(state['y0'].get_text()), float(state['y1'].get_text())
+                a0, a1 = cells_in_range(xs, x0, x1)
+                b0, b1 = cells_in_range(ys, y0, y1)
+                show(*crop_cells(Z, R1, R2, a0, a1, b0, b1))
+            except ValueError as error:
+                self.main.simple_dialog.error(msg = 'Crop: {}'.format(error))
+            except Exception:
+                self.main.simple_dialog.error(msg = 'Type the RC limits as numbers (e.g. 1.25).')
+
+        def on_full (*_):
+            show(*state['full'])
+
+        def on_scale (*_):
+            try:
+                low = float(state['smin'].get_text()); high = float(state['smax'].get_text())
+                if not high > low:
+                    raise ValueError
+            except ValueError:
+                self.main.simple_dialog.error(msg = 'Colour scale: min must be lower than max (numbers).')
+                state['smin'].set_text(fmt(plot.data_min)); state['smax'].set_text(fmt(plot.data_max))
+                return
+            Z, R1, R2 = state['view']
+            plot.value_min, plot.value_max = low + zero, high + zero
+            plot.define_datanorm()
+            plot.queue_draw()
+
+        def on_auto (*_):
+            Z, R1, R2 = state['view']
+            show(Z, R1, R2)
+
+        button_crop.connect('clicked', on_crop)
+        button_full.connect('clicked', on_full)
+        button_auto.connect('clicked', on_auto)
+        state['smin'].connect('activate', on_scale)
+        state['smax'].connect('activate', on_scale)
+        state['smin'].connect('focus-out-event', lambda *_: on_scale() or False)
+        state['smax'].connect('focus-out-event', lambda *_: on_scale() or False)
+        state['show'] = show
+        window.show_all()
+        show(*full)
+        return window
+
+    def _pmf_select_cells (self, state, a0, a1, b0, b1):
+        """ Rectangle dragged on the map: fills the RC limits with the region (Crop applies it). """
+        from util.pmf_crop import axis_labels
+        Z, R1, R2 = state['view']
+        xs, ys = axis_labels(R1, R2)
+        state['x0'].set_text('{:.3f}'.format(xs[a0])); state['x1'].set_text('{:.3f}'.format(xs[a1]))
+        state['y0'].set_text('{:.3f}'.format(ys[b0])); state['y1'].set_text('{:.3f}'.format(ys[b1]))
+
     def run_analysis (self, parameters):
         """ Function doc """
         if parameters['analysis_type'] == 'wham':
@@ -330,76 +466,7 @@ class pAnalysis:
                     GLib.idle_add ( _export_plot_or_warn, self.plot2, pmf_png )
                     
                 if results['type'] == 1:
-                    from util.easyplot import ImagePlot, XYPlot
-                    data = open(results['pmf'], 'r')
-                    self.imgPlot = ImagePlot()
-                    self.imgPlot.connect("button_press_event", self.on_mouse_button_press)
-                    # [EN] No external motion-notify-event connect needed --
-                    # ImagePlot.__init__() already self-connects its OWN
-                    # on_motion() (image_plot.py), which already pushes a
-                    # live "i | j | rc1 | rc2 | E" readout into self.
-                    # RC_label whenever it's set (see _pack_plot_with_
-                    # statusbar() below) -- this used to ALSO connect
-                    # pAnalysis.on_motion() here, a near-duplicate of that
-                    # same logic that only ever dprint()'d it (RC_label was
-                    # never set), so both handlers fired on every motion
-                    # event for no visible benefit. Removed instead of kept
-                    # alongside, per the user's own request to make this
-                    # live readout actually visible in the UI.
-                    X =[]
-                    Y =[]
-                    Z =[]
-                    for line in data:
-                        line2 = line.split()
-
-                        X.append(float(line2[0]) )
-                        Y.append(float(line2[1]))
-                        Z.append(float(line2[2]))
-
-
-                    sizex = X.count(X[0])
-                    sizey = Y.count(Y[0])
-
-                    RC1 = []
-                    RC2 = []
-                    _Z  = []
-                    for i in range(sizex):
-                        RC1.append(X[sizey*i:sizey*(i+1)])
-                        _Z.append( Z[sizey*i:sizey*(i+1)] )
-                            #print(i,j, X[sizey*i:sizey*(i+1)])
-
-                    for j in range(len(RC1)):
-                        RC2.append(  Y[sizey*j:sizey*(j+1)]  )
-
-                    #print(len(RC1),len(RC1[1]) )
-                    #print(len(RC2),len(RC2[1]) )
-                    #
-                    #print(RC1[1])
-                    #print(RC2[1])
-                    #print(_Z )
-                    data = {
-                            'name': 'output.log', 
-                            'type': 'self.imgPlot2D', 
-                            'RC1': RC1,
-                            'RC2': RC2,
-                            'Z'  : _Z,
-                           }
-
-                    self.imgPlot.show()
-                    self.imgPlot.data    =  data['Z']
-                    self.imgPlot.dataRC1 =  data['RC1']
-                    self.imgPlot.dataRC2 =  data['RC2']
-                    self.imgPlot.set_label_mode(mode = 1)
-
-                    #self.imgPlot.set_threshold_color ( _min = 0, _max = 100, cmap = 'jet')
-                    window =  Gtk.Window()
-                    window.set_default_size(800, 300)
-                    window.move(900, 300)
-                    window.set_title(results['pmf'])
-                    _pack_plot_with_statusbar ( window, self.imgPlot )
-                    window.show_all()
-                    
-                    
+                    self._show_pmf_2d(results['pmf'], results['pmf'])
 
             else:
                 self.main.simple_dialog.error(msg = results['msg'] )

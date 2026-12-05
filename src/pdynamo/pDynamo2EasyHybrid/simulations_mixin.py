@@ -112,6 +112,7 @@ from pdynamo.p_methods import UmbrellaSampling
 from pdynamo.p_methods import WHAMAnalysis
 from pdynamo.p_methods import ConjugatePeakRefinementRun
 from pdynamo.p_methods import FENEBRun
+from pdynamo.p_methods import AdaptiveUmbrellaSampling
 from pdynamo.LogFileWriter import LogFileReader
 
 from gui.windows.setup.windows_and_dialogs import call_message_dialog
@@ -178,25 +179,14 @@ def _simulation_target_process(parameters):
         'Normal_Modes': NormalModes,
         'Conjugate_Peak_Refinement': ConjugatePeakRefinementRun,
         'FENEB': FENEBRun,
+        'Adaptive_Umbrella_Sampling': AdaptiveUmbrellaSampling,
         }
 
     sim_type = parameters['simulation_type']
     cls = simulation_classes.get(sim_type)
 
     if not cls:
-        # . Unknown simulation type: report it to the parent, so the job is marked
-        #   as an error instead of staying "Running" with no output.
-        error = ValueError("Simulation type '{}' is not available in this version of EasyHybrid.".format(sim_type))
-        queue.put((_MSG_ERROR, {
-            'new_vobject': False,
-            'energy': False,
-            'coords': None,
-            'e_id': parameters['system'].e_id,
-            'simulation_type': sim_type,
-            'logfile': parameters.get('logfile'),
-            'error': error,
-            'step_counter': parameters['system'].e_step_counter,
-        }))
+        # Unknown simulation type → exit silently
         return
 
     # Instantiate simulation class (a plain local variable now -- the
@@ -590,6 +580,11 @@ class pSimulations:
         self.MSG_DONE    = _MSG_DONE
         self.MSG_RUNNING = _MSG_RUNNING
         
+        # . DYFF parameters still being computed: no simulation on this system until they are complete
+        if getattr(self.main, 'dyff_preparing', None) and self.main.dyff_preparing(self.active_id):
+            self.main.dyff_block(self.active_id, 'simulation')
+            return False
+
         # . 2026-10-28: remote machine (Simulate > Run Simulations On, or parameters["remote"])
         from pdynamo.pDynamo2EasyHybrid.remote_mixin import REMOTE_TYPES
         remote = parameters.pop('remote', None)

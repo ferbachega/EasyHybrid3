@@ -42,6 +42,7 @@ from gui.widgets.custom_widgets import ReactionCoordinateBox
 from gui.widgets.custom_widgets import AdvancedReactionCoordinateBox
 
 from gui.windows.setup.windows_and_dialogs import ExportScriptDialog
+from gui.windows.simulation.adaptive_sampling_setup_dialog import AdaptiveSamplingSetupDialog
 
 from pdynamo.LogFileWriter import detect_reaction_coordinates_from_log
 
@@ -71,6 +72,17 @@ class UmbrellaSamplingWindow(Gtk.Window):
         self.vm_session = main.vm_session 
         self.Visible    =  False        
         self.sym_tag    = "umb_sam"
+        # . Adaptive Umbrella Sampling's own settings -- kept as a plain
+        # . dict (not GUI state) since the fields themselves live in a
+        # . separate dialog (AdaptiveSamplingSetupDialog, opened by
+        # . "Setup..." next to the "Adaptive Sampling" checkbox) that is
+        # . only built while actually open; get_parameters() reads this
+        # . dict directly, not any widget.
+        self.adaptive_settings = {
+            'overlap_tolerance': 0.03, 'd_tolerance': 0.5, 'alpha': 0.5,
+            'k_max_factor': 1.5, 'max_iterations': 5, 'max_new_windows': 20,
+            'insertion_mode': 'point',
+        }
         self.input_types  = {
                             0 : 'From Coordinates (sequential)',
                             1 : 'From Trajectory (parallel)'   ,
@@ -262,6 +274,7 @@ class UmbrellaSamplingWindow(Gtk.Window):
             #---------------------------------------------------------------------------------------------
             self.builder.get_object('checkbox_reaction_coordinate2').connect("clicked", self.on_checkbox_reaction_coordinate2)
             self.builder.get_object('checkbox_geometry_optimization').connect("clicked", self.on_checkbox_geometry_optimization)
+            self.builder.get_object('button_adaptive_setup').connect("clicked", self.on_button_adaptive_setup)
             self.builder.get_object('checkbtn_advanced_mode').connect("toggled", self.on_advanced_mode_toggled)
 
             self.RC_box2.set_sensitive(False)
@@ -726,7 +739,19 @@ class UmbrellaSamplingWindow(Gtk.Window):
         else:
             self.builder.get_object('frame_geometry_optimization').set_sensitive(False)
 
-   
+    def on_button_adaptive_setup (self, widget):
+        """ Opens Adaptive Umbrella Sampling's own settings dialog (overlap
+        tolerance, D tolerance, alpha, k factor cap, max iterations, max
+        new windows, 2D insertion mode -- the "2D insertion" field only
+        matters for a 2D/RC1+RC2 run, ignored for 1D). Moved out of this
+        window's own layout (it was getting too busy) -- see
+        AdaptiveSamplingSetupDialog. self.adaptive_settings is updated only
+        on OK; Cancel/close leaves it untouched. """
+        dialog = AdaptiveSamplingSetupDialog(self.main, self.adaptive_settings)
+        if dialog.ok:
+            self.adaptive_settings = dialog.settings
+
+
     def get_input_setup_box_info (self, parameters):
         """ Function doc """
         parameters['input_type'] = self.builder.get_object('combobox_input_type').get_active()
@@ -815,6 +840,14 @@ class UmbrellaSamplingWindow(Gtk.Window):
         
         
         parameters['traj_folder_name'] = self.builder.get_object('entry_traj_name').get_text()
+
+        #----------------------------------------------------------------------
+        #                     ADAPTIVE SAMPLING
+        #----------------------------------------------------------------------
+        if self.builder.get_object('checkbox_adaptive_sampling').get_active():
+            parameters['simulation_type'] = 'Adaptive_Umbrella_Sampling'
+            parameters['adaptive'] = dict(self.adaptive_settings)
+        #----------------------------------------------------------------------
         
         return parameters
     

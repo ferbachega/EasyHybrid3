@@ -370,7 +370,11 @@ Sugere-se incluir uma figura molecular tridimensional detalhada dos sítios cata
 
 To assess FENEB on a macromolecular biocatalyst, we investigated the carbon–halogen bond cleavage in haloalkane dehalogenase LinB catalyzed by nucleophilic attack of Asp108 on 1-chlorobutane (**Figure 1** and **Figure 2a**).[36] The simulation system was constructed from the crystal structure (PDB ID: 1CV2) solvated in a periodic water box (4,629 atoms total). The hybrid QC/MM Hamiltonian treated 15 atoms quantum-mechanically using the AM1 semi-empirical model (the carboxylate group of nucleophile Asp108, the 1-chlorobutane substrate, and boundary link atoms; net charge $-1$), while the remainder of the protein and solvent were modelled with the AMBER99SB force field.
 
+![](/home/fernando/.var/app/com.github.marktext.marktext/config/marktext/images/2026-12-04-14-13-59-image.png)
+
 The reaction coordinate space comprised the Cartesian coordinates of 13 key active-site atoms ($D = 39$): the side-chain atoms of Asp108 (CB, HB2, HB3, CG, OD1, OD2) and the substrate atoms involved in nucleophilic substitution (CL1, C2, H3, H4, C5, H6, H7), tethered with $k = 1046\text{ kJ mol}^{-1}\text{ Å}^{-2}$. Simulations were carried out at 300 K using FIRE, improved tangents, Kabsch alignment, and 50 optimization iterations (5 ps production per image/iteration). Two independent runs were conducted: a 30-image band on a 32-core workstation and a 60-image band on a high-performance computing cluster.
+
+![](/home/fernando/.var/app/com.github.marktext.marktext/config/marktext/images/2026-12-04-14-13-36-image.png)
 
 The resulting free-energy profiles are depicted in **Figure 2a**. The 30-image and 60-image simulations yield free-energy barriers of $15.91 \pm 0.19\text{ kcal mol}^{-1}$ and $16.81 \pm 0.10\text{ kcal mol}^{-1}$, respectively, with identical reaction free energies of $\Delta A = -6.28 \pm 0.08\text{ kcal mol}^{-1}$. For comparison, an umbrella sampling calculation conducted on the same system along an antisymmetric multiple-distance coordinate $\xi = d(\mathrm{C2}-\mathrm{CL1}) - d(\mathrm{C2}-\mathrm{OD1})$ (30 windows, $k = 2000\text{ kJ mol}^{-1}\text{ Å}^{-2}$, 50 ps per window, WHAM analysis) yielded a barrier of $19.6\text{ kcal mol}^{-1}$ ($82\text{ kJ mol}^{-1}$).[32]
 
@@ -380,6 +384,12 @@ As shown in **Figure 1**, both LinB runs exhibited stable barrier values over it
 
 We further applied FENEB to β-phosphoglucomutase (β-PGM), an enzyme that catalyzes the interconversion of β-D-glucose 1-phosphate to D-glucose 6-phosphate via a β-D-glucose 1,6-bisphosphate (G16P) intermediate.[37,38] This reaction involves simultaneous or sequential phosphoryl transfer from G16P to nucleophile Asp8 and general-acid proton transfer from Asp10 to the leaving oxygen O1 of G16P.
 
+
+
+![](/home/fernando/.var/app/com.github.marktext.marktext/config/marktext/images/2026-12-04-14-14-59-image.png)
+
+
+
 The QC/MM model contained 9,395 atoms (2,806 mobile atoms in a 25 Å active-site sphere). The quantum region comprised 64 atoms (G16P, the protonated Asp10 side chain, catalytic Asp8, Asp170, Lys145, the catalytic $\mathrm{Mg}^{2+}$ ion, two coordinating water molecules, and 6 boundary link atoms; net charge $-1$), described with the AM1/d-PhoT semi-empirical Hamiltonian reparametrized specifically for pentacoordinate phosphorus chemistry,[39,40] embedded in the AMBER force field.
 
 The RCS was defined by the Cartesian coordinates of all 64 QC atoms ($D = 192$ dimensions), restrained with $k = 1046\text{ kJ mol}^{-1}\text{ Å}^{-2}$. The simulation employed 60 images and was propagated for 50 iterations on an HPC cluster using FIRE. The averaged free-energy profile over the final 20 iterations is shown in **Figure 2b**, and convergence diagnostics appear in **Figure 1**.
@@ -387,6 +397,8 @@ The RCS was defined by the Cartesian coordinates of all 64 QC atoms ($D = 192$ d
 The calculated free-energy barrier is $4.84 \pm 0.95\text{ kcal mol}^{-1}$ (95% bootstrap confidence interval: $[3.37, 7.08]\text{ kcal mol}^{-1}$), located at image 30. A two-dimensional relaxed potential-energy scan of the same system along the two transferred distances (300 grid points) yielded an electronic barrier of $5.4\text{ kcal mol}^{-1}$ along the minimum-energy pathway.[32] Thus, the FENEB barrier is consistent with the relaxed surface saddle point. However, the end of the FENEB profile reaches $-1.14 \pm 0.83\text{ kcal mol}^{-1}$ rather than the scan product minimum of $-8.8\text{ kcal mol}^{-1}$, reflecting that the high-dimensional Cartesian linear interpolation between end points required more than 50 iterations to fully relax the extensive hydrogen-bonding network of the glucose ring and magnesium coordination shell.
 
 **Figure 1.** Numerical convergence of FENEB for the QC/MM enzyme simulations. (a) Window-averaged perpendicular force compared against the nominal tolerance threshold ($0.48\text{ kcal mol}^{-1}\text{ Å}^{-1} = 2.0\text{ kJ mol}^{-1}\text{ Å}^{-1}$, dashed line). (b) Instantaneous RMS perpendicular force per iteration. (c) Free-energy barrier height per iteration. Blue: LinB with 30 images; orange: LinB with 60 images; grey: β-PGMase with 60 images.
+
+![](/home/fernando/.var/app/com.github.marktext.marktext/config/marktext/images/2026-12-04-14-15-26-image.png)
 
 ![Figure 1](../figures/paper/Fig1_convergence.png)
 

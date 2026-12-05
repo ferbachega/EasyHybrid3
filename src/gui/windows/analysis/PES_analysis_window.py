@@ -35,16 +35,18 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
 import gc
 import os
-from util.easyplot import ImagePlot, XYPlot, export_plot_to_png
+from util.easyplot import ImagePlot, export_plot_to_png
+from util.analysis_plot import AnalysisPlot
 from util.colormaps import COLOR_MAPS  
 
 #import math
-from gi.repository import Gtk, Pango
+from gi.repository import GLib, Gtk, Pango
 from gi.repository import Gdk
 from gi.repository import GdkPixbuf
 from gui.widgets.custom_widgets import CoordinatesComboBox
 from gui.windows.setup.windows_and_dialogs import InfoWindow
 from gui.widgets.custom_widgets import FolderChooserButton
+from gui.windows.analysis.pes_matrix_edit_window import PESMatrixEditWindow
 
 from pprint import pprint
 import numpy as np
@@ -65,7 +67,7 @@ class PotentialEnergyAnalysisWindow:
         #   (self.plot2) shows on its x-axis. Without this, the plot used
         #   to get one tick per data point (one per frame/picked state),
         #   which overlapped into unreadable clutter whenever many frames
-        #   were involved. See _set_plot2_x_ticks().
+        #   were involved.
         self.max_x_labels = 15
         
         self.vobject_liststore = Gtk.ListStore(str,              # name
@@ -124,6 +126,7 @@ class PotentialEnergyAnalysisWindow:
                           'Optimize Pathway'        : self._menu_opt_pathway           ,
                           'Save Path Table (CSV)...': lambda w: self._safe(self.save_path_table),
                           'Export Incomplete Matrix': self._menu_call_incomplete_matrix_window,
+                          'Edit Matrix (Delete / Interpolate Lines)...': lambda w: self._safe(self.matrix_edit_window.open),
                           #'Reduce Resolution'       : self._menu_change_data_resolution,
 
                           
@@ -135,6 +138,7 @@ class PotentialEnergyAnalysisWindow:
                           }
             
         self.incomplete_matrix_window = False
+        self.matrix_edit_window = PESMatrixEditWindow(self)
 
 
     def open_window (self, vobject = None):
@@ -210,17 +214,20 @@ class PotentialEnergyAnalysisWindow:
 
 
             '''-------------------------------------------------------------'''
-            self.plot2 = XYPlot(bg_color  = [1,1,1],
-                                pl_color  = [0,0,0],
-                                sel_color = [1,0,0],
-                                bl_color  = [0.7,0.7,0.7],
-                                )
-
-            self.plot2.x_minor_ticks = 1
-            self.plot2.x_major_ticks = 5
-            self.plot2.y_minor_ticks = 6
-            self.plot2.y_major_ticks = 5
-            self.plot2.decimal = 0
+            # . 2026-11-26: AnalysisPlot (axis titles, hover readout, click, A/B energy difference)
+            self.plot2 = AnalysisPlot()
+            self.plot2.set_size_request(240, 160)
+            self.plot2.x_tick_target = self.max_x_labels
+            self.plot2.fit_x_ticks = True
+            self.plot2.hover_color = (0.55, 0.55, 0.55)
+            self.plot2.hover_at_point = True
+            self.plot2.on_click = lambda info: self._safe(lambda: self._on_profile_click(info))
+            self.plot2.on_context = lambda: self._safe(self.clear_pair)
+            self.profile_line_color = (0.0, 0.0, 0.0)
+            self._pair = []                 # . indices of the profile points A and B
+            self._profile_key = None
+            self._ymax_unit = 'kJ/mol'
+            self._seen_frame = None
             self.plot1d_pane.pack_start(self.plot2, True, True, 0)
             # mesmo motivo do reorder_child do plot2d_pane acima: o
             # plot1d_pane ja' tem a legenda "1D energy profile" (posicao 0)
@@ -289,7 +296,8 @@ class PotentialEnergyAnalysisWindow:
 
             #------------------------------------------------------------------------------------
             self.scale_traj = self.builder.get_object('scale_trajectory_from_PES')
-            self.scale_traj.connect('change-value', self.on_scaler_frame_value_changed )
+            # . 'value-changed' (not 'change-value', emitted before the value moves): the red dot is exact
+            self.scale_traj.connect('value-changed', self.on_scaler_frame_value_changed )
             self.adjustment     = Gtk.Adjustment(value         = 0,
                                                  lower         = 0,
                                                  upper         = 100,
@@ -310,6 +318,7 @@ class PotentialEnergyAnalysisWindow:
 
             self.window.show_all()
             self.Visible  = True
+            GLib.timeout_add(150, self._follow_frame)
             if not self._select_vobject(vobject):
                 self.coordinates_combobox.set_active(0)
         else:
@@ -340,6 +349,7 @@ class PotentialEnergyAnalysisWindow:
         self.window.destroy()
         self.Visible    =  False
         
+        self.matrix_edit_window.close()
         if self.incomplete_matrix_window:
             self.close_window_exp_matrix(None)
             
@@ -400,15 +410,8 @@ class PotentialEnergyAnalysisWindow:
     def on_spinbtn_max_x_labels_changed (self, widget):
         """ Function doc """
         self.max_x_labels = widget.get_value_as_int()
-        # . Re-apply immediately to whatever is currently plotted, instead
-        #   of only taking effect the next time points are picked/optimized.
-        #   self.plot2.data[0] is always the actual energy profile -- data
-        #   added after it (see on_scaler_frame_value_changed) is just a
-        #   1-point marker for the currently selected frame, and must not
-        #   be used to compute the number of labels.
-        if self.plot2.data:
-            self._set_plot2_x_ticks (len(self.plot2.data[0]['X']))
-            self.plot2.queue_draw()
+        self.plot2.x_tick_target = self.max_x_labels
+        self.plot2.queue_draw()
 
     def on_RC_type_combobox (self, widget):
         self.RC_type = widget.get_active()
@@ -509,11 +512,21 @@ class PotentialEnergyAnalysisWindow:
         filter_png.add_pattern("*.png")
         dialog.add_filter(filter_png)
 
+        is_profile = isinstance(plot_widget, AnalysisPlot)
+        if is_profile:
+            filter_svg = Gtk.FileFilter()
+            filter_svg.set_name("SVG image (*.svg)")
+            filter_svg.add_pattern("*.svg")
+            dialog.add_filter(filter_svg)
+
         response = dialog.run()
         filepath = None
         if response == Gtk.ResponseType.OK:
             filepath = dialog.get_filename()
-            if not filepath.lower().endswith('.png'):
+            if is_profile and dialog.get_filter() is not None and dialog.get_filter().get_name().startswith('SVG') \
+                    and not filepath.lower().endswith('.svg'):
+                filepath = os.path.splitext(filepath)[0] + '.svg'
+            elif not filepath.lower().endswith('.png') and not (is_profile and filepath.lower().endswith('.svg')):
                 filepath += '.png'
         dialog.destroy()
 
@@ -521,7 +534,11 @@ class PotentialEnergyAnalysisWindow:
             return
 
         try:
-            export_plot_to_png(plot_widget, filepath, scale=scale)
+            if is_profile:
+                plot_widget.export(filepath, width=plot_widget.get_allocated_width(),
+                                   height=plot_widget.get_allocated_height(), scale=scale)
+            else:
+                export_plot_to_png(plot_widget, filepath, scale=scale)
         except Exception as e:
             error_dialog = Gtk.MessageDialog(
                 transient_for=self.window,
@@ -562,11 +579,11 @@ class PotentialEnergyAnalysisWindow:
             rgba.red, rgba.green, rgba.blue, rgba.alpha = rgb[0], rgb[1], rgb[2], 1.0
             return Gtk.ColorButton.new_with_rgba(rgba)
 
-        # [displayed name, current color, attribute in self.plot2 it controls]
+        # [displayed name, current color, (object, attribute) it controls]
         rows = [
-            ("Background", self.plot2.bg_color,       "bg_color"),
-            ("Grid lines", self.plot2.bglines_color,   "bglines_color"),
-            ("Plot line",  self.plot2.line_color,      "line_color"),
+            ("Background", self.plot2.bg_color,       (self.plot2, "bg_color")),
+            ("Grid lines", self.plot2.grid_color,     (self.plot2, "grid_color")),
+            ("Plot line",  self.profile_line_color,   (self, "profile_line_color")),
         ]
         color_buttons = []
         for row_index, (label_text, current_rgb, _attr) in enumerate(rows):
@@ -580,19 +597,11 @@ class PotentialEnergyAnalysisWindow:
         response = dialog.run()
 
         if response == Gtk.ResponseType.OK:
-            for (_label, _current_rgb, attr), btn in zip(rows, color_buttons):
+            for (_label, _current_rgb, (target, attr)), btn in zip(rows, color_buttons):
                 rgba = btn.get_rgba()
-                setattr(self.plot2, attr, [rgba.red, rgba.green, rgba.blue])
-
-            # Se ja' existe um perfil desenhado (usuario ja' selecionou
-            # points in the 2D matrix), also updates the line color of the
-            # serie(s) ja' adicionadas -- senao a mudanca so' valeria
-            # for the NEXT profile, not for the one already on screen.
-            new_line_color = self.plot2.line_color
-            for series in self.plot2.data:
-                series['line_color'] = new_line_color
-
-            self.plot2.queue_draw()
+                setattr(target, attr, (rgba.red, rgba.green, rgba.blue))
+            # . redraw the profile on screen with the new line colour
+            self._update_profile()
 
         dialog.destroy()
 
@@ -685,13 +694,6 @@ class PotentialEnergyAnalysisWindow:
         if self.data['type'] == 'plot1D':
             self.builder.get_object('checkbox_2d_tools_enable').set_active(False)
             pass
-            self.plot2.data = []
-
-            self.plot2.Xmin_list = []
-            self.plot2.Ymin_list = []
-            self.plot2.Xmax_list = []
-            self.plot2.Ymax_list = []
-           
             _min = None  
             for value in self.data['Z']:
                 if _min == None:
@@ -704,6 +706,7 @@ class PotentialEnergyAnalysisWindow:
             
             for index, value in enumerate(self.data['Z']):
                 self.data['Z'][index] = value-_min
+            self._update_sidebar_for_data(False)
             self.plot.hide()
             self.plot.points = []
             self.plot.markers = []
@@ -721,6 +724,7 @@ class PotentialEnergyAnalysisWindow:
                 for j in range(0, len(self.data['Z'][i])):
                     self.data['Z'][i][j] = self.data['Z'][i][j]-_min 
             #print('\n\n\n', self.data,'\n\n\n')
+            self._update_sidebar_for_data(True)
             self.plot.show()
             self.plot.points = []
             self.plot.selected_dot = None
@@ -729,8 +733,9 @@ class PotentialEnergyAnalysisWindow:
             self._apply_units_to_plot()
             self._update_stationary_markers()
             self._update_profile()
-        
+
         self.plot.queue_draw()
+        self.matrix_edit_window.refresh()
 
 
     def on_mouse_button_press (self, widget, event):
@@ -797,106 +802,138 @@ class PotentialEnergyAnalysisWindow:
             # problemas de uma vez.
             self.menu.popup_at_pointer(event)
             
-    def _set_plot2_x_ticks (self, num_points):
-        """ Limits the number of major x-axis ticks/labels shown on the 1D
-        energy profile plot (self.plot2) to at most self.max_x_labels,
-        evenly spaced across the data range -- instead of one tick per
-        data point (num_points - 1), which is unreadable once there are
-        more than a handful of frames/picked states. """
-        if num_points <= 1:
-            self.plot2.x_major_ticks = 1
-        else:
-            self.plot2.x_major_ticks = min ( num_points - 1, max ( 1, self.max_x_labels ) )
-
     def scale_traj_new_definitions(self, set_range = None ):
         #self.scale_traj
         # . 2026-10-24: the last value is the last point (len - 1): len(points) indexed past the end
-        if set_range:
-            self.scale_traj.set_range(0, set_range)
-        else:    
-            self.scale_traj.set_range(0, max(0, len(self.plot.points) - 1))
+        # . a new range may clamp the value: that is not the user choosing a frame
+        self.scale_traj.handler_block_by_func(self.on_scaler_frame_value_changed)
+        try:
+            if set_range:
+                self.scale_traj.set_range(0, set_range)
+            else:
+                self.scale_traj.set_range(0, max(0, len(self.plot.points) - 1))
+        finally:
+            self.scale_traj.handler_unblock_by_func(self.on_scaler_frame_value_changed)
         #self.scale_traj.set_value(self.vm_session.get_frame())
     
     def on_scaler_frame_value_changed (self, hscale, text= None,  data=None):
-        """ Function doc """
-        value = self.scale_traj.get_value()
-        pos   = self.scale_traj.get_value_pos ()
-        
-        #self.plot.points
-        
-        if self.data['type'] == 'plot2D':
-            #print(self.plot.data)
-            #print(self.xy_traj[int(value)])
-            
-            if len(self.plot.points) >1:
-                xy = self.plot.points[int(value)]
-                
-                self.plot.selected_dot = [xy[0],xy[1]]
+        """ Shows the profile point of the slider: frame in 3D, red dot on the profile and on the map. """
+        points = self._profile_points()
+        if not points:
+            return
+        n = min(max(int(round(self.scale_traj.get_value())), 0), len(points) - 1)
+        energy, rc1, rc2, frame, cell = points[n]
+        if cell is not None:
+            self.plot.selected_dot = [cell[0], cell[1]]
+            if frame is None and not getattr(self.vobject, 'idx_2D_xy', False):
+                frame = n                       # . object without a 2D grid: linear index
+        self._set_current_point(n, energy)
+        self.plot.queue_draw()
+        if self.vobject and frame is not None:
+            self.main.vm_session.set_frame(int(frame))
+            self.main.vm_session.vm_glcore.updated_coords = True
+            self.main.vm_session.vm_widget.queue_draw()
 
-                #print(xy, self.plot.data[xy[0]][xy[1]])
-                x = [self._profile_x[int(value)]] if int(value) < len(self._profile_x) else [value]
-                y = [  self.plot.data[xy[0]][xy[1]]   ]
-                text = 'E = {:.2f} {}'.format(y[0], self._unit()[1])
-                self.builder.get_object('label_energy').set_text(text)
-
-                #frame = self.vobject.idx_2D_xy[( xy[0],xy[1])]
-                if getattr(self.vobject, 'idx_2D_xy', False):
-                    frame = self.vobject.idx_2D_xy[( xy[1],xy[0])]
-                else:
-                    # vobject did not come from a 2D scan (no x,y grid):
-                    # cai no indice linear do ponto selecionado.
-                    frame = int(value)
-            else:
-                pass
-        else:
-            n = min(int(value), len(self.data['Z']) - 1)
-            x = [self._profile_x[n]] if n < len(self._profile_x) else [n]
-            y = [self.data['Z'][n] * self._unit()[0]]
-            dprint(x,y)
-            text = 'E = {:.2f} {}'.format(y[0], self._unit()[1])
-            self.builder.get_object('label_energy').set_text(text)
-            frame = n
-        
-        
-        
-        
-        if len(self.plot2.data) > 1:
-            self.plot2.data.pop(-1)
-        
-        
+    def _follow_frame (self):
+        """ Timer: the red dot follows the frame shown in 3D, whoever changed it (this slider,
+            a click, the main trajectory bar, the player). """
+        if not self.Visible:
+            return False
         try:
-            self.plot2.add( X = x, Y = y, symbol = 'dot', sym_fill = True, sym_color = [1,0,0], line = 'solid', line_color = self.plot2.line_color )
-            self.plot2.queue_draw()
+            if int(self.vm_session.get_frame()) != self._seen_frame:
+                self._sync_current_point(self._profile_points())
+                self.plot.queue_draw()
         except Exception:
             pass
-            
-        self.plot.queue_draw()
-        #print('E = {}'.format( y[0]) )
-        #v = y[0]
-        #text = 'E = {6.3f}'.format(v)
-        #self.scale_trajectory_energy_label.set_text( 'E = {:6.3f}'.format( y[0])  )
-        if self.vobject:
-            self.main.vm_session.set_frame(int(frame))
-            #self.main.vm_session.frame = int(frame)set_frame
-            self.main.vm_session.vm_glcore.updated_coords = True
-            self.main.vm_session.vm_widget.queue_draw()
-        
-        '''
-        self.ax2.cla()
-        self.ax3.cla()
-        self.ax2.plot(range(0, len(self.zdata)), self.zdata, '-ob')
-        self.ax3.plot( [int(value)], [self.zdata[int(value)]], '-or')
-        
-        if getattr(self.vobject, 'idx_2D_xy', False):
-            frame = self.vobject.idx_2D_xy[(xy[0], xy[1])]
-            self.main.vm_session.frame = int(frame)
-            #self.main.vm_session.set_frame(int(frame)) 
-            self.main.vm_session.vm_glcore.updated_coords = True
-            self.main.vm_session.vm_widget.queue_draw()
-        self.canvas2.draw()
-        #self.scale_traj.set_value(int(value))
-        '''
+        return True
 
+    def _sync_current_point (self, points):
+        """ Puts the red dot on the profile point of the current 3D frame (none if the frame is
+            not on the profile). """
+        try:
+            frame = int(self.vm_session.get_frame())
+        except Exception:
+            return
+        self._seen_frame = frame
+        matches = [n for n, p in enumerate(points) if p[3] == frame and n < len(self._profile_x)]
+        if not matches:
+            self.plot2.current = None
+            self.plot2.queue_draw()
+            return
+        slider = int(round(self.scale_traj.get_value()))
+        n = slider if slider in matches else matches[0]
+        if points[n][4] is not None:
+            self.plot.selected_dot = [points[n][4][0], points[n][4][1]]
+        self._set_current_point(n, points[n][0])
+
+    def _set_current_point (self, n, energy):
+        """ The red dot of the profile (None for a point without energy). """
+        if n < len(self._profile_x) and np.isfinite(energy):
+            self.plot2.current = (float(self._profile_x[n]), float(energy))
+        else:
+            self.plot2.current = None
+        self.plot2.queue_draw()
+
+    def _on_profile_ymax_changed (self):
+        """ Applied while typing; an empty or unfinished number means automatic. """
+        try:
+            value = float(self.entry_profile_ymax.get_text().strip().replace(',', '.'))
+        except ValueError:
+            value = None
+        self.plot2.y_max = value if value is not None and np.isfinite(value) else None
+        self.plot2.queue_draw()
+
+    # ------------------------------------------------------------ A/B energy difference
+    def _on_profile_click (self, info):
+        """ First click: point A; second: point B and E(B) - E(A); third: starts again.
+            The clicked frame is shown in 3D. """
+        n = info["index"]
+        if len(self._pair) >= 2:
+            self._pair = [n]
+        elif self._pair != [n]:
+            self._pair.append(n)
+        self.scale_traj.set_value(n)
+        self.on_scaler_frame_value_changed(self.scale_traj)    # . also when the value did not change
+        self._show_pair()
+
+    def clear_pair (self):
+        self._pair = []
+        self._show_pair()
+
+    def _point_text (self, n, point):
+        """ "point 3 · RC1 1.800 · RC2 2.100 · frame 12" """
+        energy, rc1, rc2, frame, cell = point
+        parts = ['point {}'.format(n)]
+        if rc2 is not None:
+            parts += ['RC1 {:.3f}'.format(rc1), 'RC2 {:.3f}'.format(rc2)]
+        elif rc1 is not None:
+            parts.append('RC {:.3f}'.format(rc1))
+        if frame is not None:
+            parts.append('frame {}'.format(frame))
+        return ' · '.join(parts)
+
+    def _show_pair (self):
+        """ Marks A and B on the profile and writes the difference under the slider (the barrier
+            summary when nothing is marked). """
+        points = self._profile_points()
+        unit = self._unit()[1]
+        marked = [n for n in self._pair if n < len(points) and np.isfinite(points[n][0])]
+        self.plot2.pair = [(float(self._profile_x[n]), float(points[n][0])) for n in marked]
+        self.plot2.pair_text = ''
+        if len(marked) == 2:
+            a, b = marked
+            delta = points[b][0] - points[a][0]
+            self.plot2.pair_text = 'ΔE = {:+.2f} {}'.format(delta, unit)
+            self._readout('ΔE (B − A) = {:+.2f} {u}\nA: {} · E = {:.2f}\nB: {} · E = {:.2f}'.format(
+                delta, self._point_text(a, points[a]), points[a][0],
+                self._point_text(b, points[b]), points[b][0], u = unit))
+        elif len(marked) == 1:
+            a = marked[0]
+            self._readout('A: {} · E = {:.2f} {}\nClick a second point for ΔE (right click clears).'.format(
+                self._point_text(a, points[a]), points[a][0], unit))
+        else:
+            self._update_barrier_readout(points)
+        self.plot2.queue_draw()
 
     def on_button_actions_clicked (self, widget):
         """ Shows the same "Optimize Pathway / Export Incomplete Matrix /
@@ -970,7 +1007,13 @@ class PotentialEnergyAnalysisWindow:
         except Exception as error:
             import traceback
             traceback.print_exc()
-            self._readout(str(error))
+            self._message(str(error), Gtk.MessageType.WARNING)
+
+    def _message (self, text, message_type = Gtk.MessageType.INFO):
+        dialog = Gtk.MessageDialog(transient_for = self.window, modal = True, message_type = message_type,
+                                   buttons = Gtk.ButtonsType.OK, text = text)
+        dialog.connect('response', lambda d, *_: d.destroy())
+        dialog.show()
 
     def _unit (self):
         """ ( factor from kJ/mol, label ). """
@@ -979,14 +1022,20 @@ class PotentialEnergyAnalysisWindow:
         return 1.0, 'kJ/mol'
 
     def _build_path_tools (self):
-        """ A "Path and energy" frame in the sidebar (between the 2D and 1D tools), the
-            readout line under the plots, and a scroller around the sidebar so it never
-            forces the window taller. """
+        """ Builds the "Path" and "Energy" frames and rearranges the sidebar by priority of use
+            (see _reorganize_sidebar), puts the sidebar in a scroller (so it never forces the window
+            taller) and adds the readout line under the plots. """
         self._profile_x = []
-        frame = Gtk.Frame(label = ' Path and energy ')
-        box = Gtk.Box(orientation = Gtk.Orientation.VERTICAL, spacing = 4)
-        box.set_margin_start(4); box.set_margin_end(4); box.set_margin_top(4); box.set_margin_bottom(4)
-        frame.add(box)
+
+        def make_frame (title):
+            frame = Gtk.Frame(label = title)
+            box = Gtk.Box(orientation = Gtk.Orientation.VERTICAL, spacing = 4)
+            box.set_margin_start(4); box.set_margin_end(4); box.set_margin_top(4); box.set_margin_bottom(4)
+            frame.add(box)
+            return frame, box
+
+        path_frame, path_box = make_frame(' Path ')
+        energy_frame, energy_box = make_frame(' Energy ')
 
         def row (label, widget, tip):
             h = Gtk.Box(spacing = 8)
@@ -995,7 +1044,7 @@ class PotentialEnergyAnalysisWindow:
             h.pack_start(l, False, False, 0)
             h.pack_start(widget, True, True, 0)
             widget.set_tooltip_text(tip)
-            box.pack_start(h, False, False, 0)
+            energy_box.pack_start(h, False, False, 0)
 
         self.combo_units = Gtk.ComboBoxText()
         self.combo_units.append('kJ', 'kJ/mol'); self.combo_units.append('kcal', 'kcal/mol')
@@ -1011,17 +1060,16 @@ class PotentialEnergyAnalysisWindow:
             'x axis of the 1D profile: the point number, or the reaction coordinate '
             '(1D scans: the RC value; 2D paths: the length of the path in RC units)')
 
-        b = Gtk.Button(label = 'Lowest-barrier path')
-        b.set_tooltip_text('2D: the path whose highest point is as low as possible (the route through the lowest '
+        # . Path frame: the "Interpolate clicks" check (moved from the old 2D tools frame) comes first
+        self.button_lowest_path = Gtk.Button(label = 'Lowest-barrier path')
+        self.button_lowest_path.set_tooltip_text('2D: the path whose highest point is as low as possible (the route through the lowest '
                            'saddle point), between the first and the last picked points, or between the two lowest '
                            'minima when fewer than two points are picked')
-        b.connect('clicked', lambda *_: self._safe(self.find_lowest_barrier_path))
-        box.pack_start(b, False, False, 0)
+        self.button_lowest_path.connect('clicked', lambda *_: self._safe(self.find_lowest_barrier_path))
 
         self.check_stationary = Gtk.CheckButton(label = 'Mark minima and saddle points')
         self.check_stationary.set_tooltip_text('2D: circles on the local minima of the grid, diamonds on its saddle points')
         self.check_stationary.connect('toggled', lambda *_: self._safe(self._update_stationary_markers))
-        box.pack_start(self.check_stationary, False, False, 0)
 
         h = Gtk.Box(spacing = 4, homogeneous = True)
         b = Gtk.Button(label = 'Clear path')
@@ -1032,13 +1080,11 @@ class PotentialEnergyAnalysisWindow:
         b.set_tooltip_text('The points of the profile (i, j, RC1, RC2, energy, frame) as CSV')
         b.connect('clicked', lambda *_: self._safe(self.save_path_table))
         h.pack_start(b, True, True, 0)
-        box.pack_start(h, False, False, 0)
 
-        sidebar = self.builder.get_object('sidebar_box')
-        sidebar.pack_start(frame, False, False, 0)
-        sidebar.reorder_child(frame, sidebar.get_children().index(self.builder.get_object('frame_1d_tools')))
+        self._reorganize_sidebar(path_frame, path_box, energy_frame, h)
 
         # . the sidebar in a scroller (it is now taller than small screens)
+        sidebar = self.builder.get_object('sidebar_box')
         parent = sidebar.get_parent()
         position = parent.get_children().index(sidebar)
         parent.remove(sidebar)
@@ -1051,13 +1097,122 @@ class PotentialEnergyAnalysisWindow:
 
         # . readout line under the plots: visible with the tools hidden too
         slider_row = self.scale_traj.get_parent()
+        label_energy = self.builder.get_object('label_energy')
+        label_energy.set_no_show_all(True)
+        label_energy.hide()
         self.label_readout = Gtk.Label(xalign = 0)
-        self.label_readout.set_ellipsize(Pango.EllipsizeMode.END)
+        self.label_readout.set_line_wrap(True)
+        self.label_readout.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        self.label_readout.set_width_chars(30)
+        self.label_readout.set_max_width_chars(30)
         self.label_readout.set_selectable(True)
         self.label_readout.set_margin_start(6)
+        # . hidden (2026-11-26): its height changed with the clicks and resized the plot. The
+        #   text is still kept in it; errors are shown in a dialog (see _safe).
+        self.label_readout.set_no_show_all(True)
         column = slider_row.get_parent()
         column.pack_start(self.label_readout, False, False, 0)
         column.reorder_child(self.label_readout, column.get_children().index(slider_row) + 1)
+
+    def _reorganize_sidebar (self, path_frame, path_box, energy_frame, clear_save_row):
+        """ Sidebar by priority of use (2026-11-25), keeping every existing widget, id and handler:
+
+            Data (coordinates, dataset)
+            Path      : fill between clicks, lowest-barrier path, minima/saddles, clear/save, export
+            Energy    : unit, profile x axis
+            Matrix tools (collapsed, 2D only): edit matrix, export incomplete matrix, optimize pathway
+            Appearance (collapsed): plots shown, 2D map and 1D profile settings
+
+            The widgets that make no sense for a 1D profile are hidden (not greyed out) by
+            _update_sidebar_for_data(). """
+        get = self.builder.get_object
+        sidebar = get('sidebar_box')
+        content2d, content1d = get('box_2d_tools_content'), get('box_1d_tools_content')
+        chk2d, chk1d = get('checkbox_2d_tools_enable'), get('checkbox_1d_tools_enable')
+        interpolate, export = get('checkbox_interpolate'), get('button_export')
+
+        # . take the widgets out of the old frames, then drop the (now empty) frames
+        interpolate.get_parent().remove(interpolate)
+        export.get_parent().remove(export)
+        for frame_id, content, check in (('frame_2d_tools', content2d, chk2d), ('frame_1d_tools', content1d, chk1d)):
+            frame = get(frame_id)
+            frame.set_label_widget(None)
+            frame.remove(content)
+            sidebar.remove(frame)
+
+        # . Path
+        for widget in (interpolate, self.button_lowest_path, self.check_stationary, clear_save_row, export):
+            path_box.pack_start(widget, False, False, 0)
+        export.set_tooltip_text('Export the picked path as a new trajectory object')
+
+        # . Matrix tools
+        matrix_box = Gtk.Box(orientation = Gtk.Orientation.VERTICAL, spacing = 4)
+        matrix_box.set_margin_start(4); matrix_box.set_margin_end(4); matrix_box.set_margin_bottom(4)
+        for label, tip, callback in (
+                ('Edit matrix...', 'Delete lines/columns or insert interpolated ones (creates a new object)',
+                 lambda *_: self._safe(self.matrix_edit_window.open)),
+                ('Export incomplete matrix...', 'Export the picked points (and their neighbours) as a folder of frames',
+                 lambda *_: self._safe(self.call_export_incomplete_matrix_window)),
+                ('Optimize pathway', 'Optimize the picked path on the surface (surface NEB)',
+                 lambda *_: self._safe(lambda: self._menu_opt_pathway(None)))):
+            button = Gtk.Button(label = label)
+            button.set_tooltip_text(tip)
+            button.connect('clicked', callback)
+            matrix_box.pack_start(button, False, False, 0)
+        self.expander_matrix = Gtk.Expander(label = 'Matrix tools')
+        self.expander_matrix.add(matrix_box)
+
+        # . Appearance
+        def heading (text):
+            label = Gtk.Label(xalign = 0)
+            label.set_markup('<b>{}</b>'.format(text))
+            label.set_margin_top(4)
+            return label
+
+        chk2d.set_label('2D map'); chk1d.set_label('1D profile')
+        shown = Gtk.Box(spacing = 8)
+        shown.pack_start(Gtk.Label(label = 'Plots shown:', xalign = 0), False, False, 0)
+        shown.pack_start(chk2d, False, False, 0)
+        shown.pack_start(chk1d, False, False, 0)
+        self.label_heading_2d = heading('2D map')
+        appearance_box = Gtk.Box(orientation = Gtk.Orientation.VERTICAL, spacing = 4)
+        appearance_box.set_margin_start(4); appearance_box.set_margin_end(4); appearance_box.set_margin_bottom(4)
+        for widget in (shown, self.label_heading_2d, content2d, heading('1D profile'), content1d):
+            appearance_box.pack_start(widget, False, False, 0)
+        expander_appearance = Gtk.Expander(label = 'Appearance')
+        expander_appearance.add(appearance_box)
+
+        # . top of the y axis of the 1D profile, in the unit on screen; empty = automatic
+        row = Gtk.Box(spacing = 8)
+        label = Gtk.Label(label = 'Y max:', xalign = 0)
+        label.get_style_context().add_class('dim-label')
+        row.pack_start(label, False, False, 0)
+        self.entry_profile_ymax = Gtk.Entry(placeholder_text = 'automatic')
+        self.entry_profile_ymax.set_width_chars(8)
+        self.entry_profile_ymax.set_tooltip_text('Highest energy shown on the 1D profile, in the unit chosen under Energy. '
+                                                 'Empty: from the data. Points above it are not drawn.')
+        self.entry_profile_ymax.connect('changed', lambda *_: self._safe(self._on_profile_ymax_changed))
+        row.pack_start(self.entry_profile_ymax, True, True, 0)
+        content1d.pack_start(row, False, False, 0)
+        content1d.reorder_child(row, 1)
+
+        # . order of the sidebar: Data (already there), Path, Energy, Matrix tools, Appearance
+        for widget in (path_frame, energy_frame, self.expander_matrix, expander_appearance):
+            sidebar.pack_start(widget, False, False, 0)
+        sidebar.show_all()
+
+        # . hidden for 1D data (show_all must not bring them back)
+        self._only_2d_widgets = [interpolate, self.button_lowest_path, self.check_stationary,
+                                 self.expander_matrix, self.label_heading_2d, content2d, chk2d]
+        for widget in self._only_2d_widgets:
+            widget.show_all()
+            widget.set_no_show_all(True)
+
+    def _update_sidebar_for_data (self, is_2d):
+        """ Shows the 2D-only controls (path picking, minima/saddles, matrix tools, 2D appearance)
+            for a 2D surface, and hides them for a 1D profile. """
+        for widget in getattr(self, '_only_2d_widgets', []):
+            widget.set_visible(is_2d)
 
     def _readout (self, text):
         if getattr(self, 'label_readout', None) is not None:
@@ -1086,6 +1241,11 @@ class PotentialEnergyAnalysisWindow:
                 for child in widget.get_children():
                     relabel(child)
         relabel(self.builder.get_object('box_2d_tools_content'))
+        # . the typed y maximum is converted to the new unit, so the axis stays where it was
+        previous, self._ymax_unit = getattr(self, '_ymax_unit', 'kJ/mol'), unit
+        if previous != unit and self.plot2.y_max is not None:
+            factor = 1.0 / self.KCAL if unit == 'kcal/mol' else self.KCAL
+            self.entry_profile_ymax.set_text('{:.6g}'.format(self.plot2.y_max * factor))
         if getattr(self, 'data', None) is None:
             return
         if self._is_2d():
@@ -1127,20 +1287,37 @@ class PotentialEnergyAnalysisWindow:
         else:
             x = list(range(len(pts)))
         self._profile_x = x
-        self.plot2.data = []
-        self.plot2.Xmin_list = []; self.plot2.Ymin_list = []
-        self.plot2.Xmax_list = []; self.plot2.Ymax_list = []
-        finite = [(xx, p[0]) for xx, p in zip(x, pts) if np.isfinite(p[0])]
-        if finite:
-            self.plot2.decimal = 2 if use_rc else 0
-            self.plot2.add(X = [a for a, _ in finite], Y = [b for _, b in finite], symbol = 'dot', sym_fill = False,
-                           sym_color = [0,0,1], line = 'solid', line_color = self.plot2.line_color)
-            self._set_plot2_x_ticks(len(finite))
-            if use_rc:
-                self.plot2.x_major_ticks = min(self.plot2.x_major_ticks, 6)
-        self.plot2.queue_draw()
+
+        # . another profile (object, data set or path): the marks and the red dot are gone.
+        #   A change of units or of the x axis keeps them.
+        key = (getattr(self.vobject, 'index', None), id(getattr(self, 'data', None)),
+               tuple(p[4] if p[4] is not None else n for n, p in enumerate(pts)))
+        if key != self._profile_key:
+            self._profile_key = key
+            self._pair = []
+            self.plot2.current = None
+
+        unit = self._unit()[1]
+        # . cells without energy (inf) become gaps; the indices stay those of the points
+        y = [float(p[0]) if np.isfinite(p[0]) else float('nan') for p in pts]
+        if any(v == v for v in y):
+            if not use_rc:
+                xlabel = 'Point'
+            elif self._is_2d():
+                xlabel = 'Path length (RC units)'
+            else:
+                xlabel = 'Reaction coordinate'
+            texts = ['E = {:.2f} {}\n{}'.format(v, unit, self._point_text(n, p)) for n, (v, p) in enumerate(zip(y, pts))]
+            self.plot2.x_integer = not use_rc
+            self.plot2.set_lines([{"x": x, "y": y, "color": tuple(self.profile_line_color), "symbols": True,
+                                   "texts": texts}], xlabel = xlabel, ylabel = 'Energy ({})'.format(unit))
+        else:
+            self.plot2.clear()
         self.scale_traj_new_definitions(set_range = max(0, len(pts) - 1))
-        self._update_barrier_readout(pts)
+        self.plot2.current = None
+        self._seen_frame = None
+        self._sync_current_point(pts)
+        self._show_pair()
 
     def _update_barrier_readout (self, pts):
         unit = self._unit()[1]
@@ -1247,6 +1424,7 @@ class PotentialEnergyAnalysisWindow:
         if response != Gtk.ResponseType.OK or not path:
             return
         self.write_path_table(path)
+        self._message('Path table written to {}'.format(path))
 
     def write_path_table (self, path):
         pts = self._profile_points()

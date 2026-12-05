@@ -180,6 +180,22 @@ Each job gets its own folder `<remote folder>/jobs/<job id>/` with:
 The logs are also copied to `<output folder>/.easyhybrid_remote/<job id>/`. For umbrella sampling
 from a trajectory or from a multi-frame object, the frames are sent with the job.
 
+### Closing EasyHybrid while a job runs
+
+**Save the session after submitting.** The `.easy` file keeps the job id; the registry
+`~/.easyhybrid/remote_jobs.json` keeps the machine, folder and state. When the session is opened
+again, the Process Manager row is reconnected to the job:
+
+- still queued or running: the checks every 30 s start again;
+- finished: the results are fetched (if they were not yet), the final structure becomes an
+  object and *Finished!* is shown;
+- failed or cancelled: the row shows the error (a failure also opens its report).
+
+This also applies when the job ended while EasyHybrid was open, but the session was not saved
+afterwards. It needs the same computer and user (the registry), ssh access to the machine, and
+the job folder still there if the results were not fetched. A job sent after the last save is
+not in the session: follow it with `remote_jobs` / `remote_fetch`.
+
 ### When a job fails
 
 A job that fails (not submitted, an error of the simulation, or ended by SLURM: memory, time
@@ -256,7 +272,7 @@ with the energy here.
 - **pDynamo:** it must already be installed on the machine; an installer is planned. Changes
   made to pDynamo here travel with *Use this computer's pDynamo* only when they are Python
   files or parameters. Changes to compiled modules would need a rebuild there.
-- **Jobs from an earlier session:** jobs sent in a session that was closed are followed with
-  `remote_jobs` / `remote_fetch` (registry), not yet in the Process Manager.
+- **Closed EasyHybrid:** nothing watches the job while the program is closed (no e-mail, no
+  background service); see [Closing EasyHybrid while a job runs](#closing-easyhybrid-while-a-job-runs).
 - **Umbrella windows:** a run uses one node. Array jobs, with one SLURM task per window, are the
   next step for runs larger than a node.

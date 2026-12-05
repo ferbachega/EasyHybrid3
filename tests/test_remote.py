@@ -321,6 +321,52 @@ def test_remote_reattach_unknown_job(tmp_path, monkeypatch):
     assert getattr(session, "_remote_poll_source", None) is None
 
 
+@pytest.mark.parametrize("state, fetched, expected", [("finished", True, "Finished"), ("failed", False, "Error!"),
+                                                      ("cancelled", False, "Error!"), ("error", True, "Error!")])
+def test_remote_reattach_ended_after_last_save(tmp_path, monkeypatch, state, fetched, expected):
+    """ The registry already knows the end of the job, but the reopened session was saved
+        before that ("Queued"): reattach applies it, once. No ssh involved. """
+    gi = pytest.importorskip("gi")
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import GLib
+    from remote import jobs
+    from pdynamo.pDynamo2EasyHybrid.remote_mixin import pRemote
+    monkeypatch.setattr(jobs, "CONTROL_DIR", str(tmp_path / "control"))
+    monkeypatch.setattr(jobs, "REGISTRY_FILE", str(tmp_path / "jobs.json"))
+    jobs.RemoteJobs()._save({"j1": {"id": "j1", "state": state, "fetched": fetched, "remote": "here",
+                                    "scheduler_id": None, "local_folder": str(tmp_path), "logfile": None}})
+    shown = []
+
+    class Recorder:
+        def __getattr__(self, name):
+            return lambda *a, **k: shown.append((name, a))
+
+    class Main:
+        process_manager_window = bottom_notebook = simple_dialog = Recorder()
+
+    system = type("S", (), {})()
+    system.e_job_history = {0: {"status": "Queued", "simulation_type": "Geometry_Optimization", "remote_job": "j1"}}
+
+    class Session(pRemote):
+        def __init__(self):
+            self.main, self.psystem = Main(), {0: system}
+
+    def run_idle():
+        while GLib.MainContext.default().iteration(False):
+            pass
+
+    session = Session()
+    assert session.remote_reattach(0, 0, "j1", 0)
+    run_idle()
+    assert system.e_job_history[0]["status"] == expected
+    assert [a[1] for n, a in shown if n == "set_status"] == [expected]
+
+    shown.clear()                       # . loading the saved result again says nothing
+    assert session.remote_reattach(0, 0, "j1", 0)
+    run_idle()
+    assert not [n for n, a in shown if n == "set_status"]
+
+
 def test_qc_requirements_and_orca_mpi_script():
     from remote.jobs import qc_requirements
 
