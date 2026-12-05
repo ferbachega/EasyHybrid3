@@ -347,6 +347,13 @@ class FENEBWindow(Gtk.Window):
         except Exception:
             self.folder_chooser_button.set_folder(folder=self.home)
 
+    def update(self, parameters=None):
+        """ Called by MainWindow.uptade_interface_windows_and_dialogs() whenever
+            the system or its working folder changes, like the other simulation
+            windows. Without it that loop stops at this window. """
+        if self.Visible:
+            self.update_working_folder_chooser()
+
     def on_checkbox_reaction_coordinate2(self, button):
         """ Function doc """
         active = button.get_active()
