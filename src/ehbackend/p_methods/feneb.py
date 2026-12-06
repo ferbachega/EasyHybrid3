@@ -166,7 +166,14 @@ class FENEBRun:
         read directly off that frame's own geometry -- same convention as
         umbrella_sampling.py's "From Trajectory"/"From Multi-frame Object"
         windows ("restrain AT this window's own already-generated value"). """
-        trajectory = ImportTrajectory(path, system)
+        # . The folder holds frame<i>.pkl files (the layout of the "ptGeo" trajectory). Its
+        # . name does not matter: the format is given, not read from the extension (the
+        # . "From Multi-frame Object" folder is "<name>_input_frames", with no ".ptGeo").
+        path = str(path).rstrip("/\\")
+        if not os.path.isfile(os.path.join(path, "frame0.pkl")):
+            raise ValueError("\"{}\" is not a folder of trajectory frames (no frame0.pkl inside).".format(
+                os.path.basename(path)))
+        trajectory = ImportTrajectory(path, system, format="ptGeo")
         images, initialCoordinates = [], []
         for i in range(len(trajectory)):
             frame = trajectory.ReadFrame(frame=i)
