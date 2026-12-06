@@ -98,7 +98,6 @@ class RMSDToolWindow:
             self.box_coordinates.pack_start  (self.combobox_coordinates, False, False, 0)
             
             self.build_treeview()
-            '''
             #------------------------------------------------------------------------
             # define_measurement
             #------------------------------------------------------------------------
@@ -123,8 +122,6 @@ class RMSDToolWindow:
             system_id      = self.p_session.active_id
 
             
-            self.build_treeview()
-            '''
             
             self.window.show_all()
             #self.column_type.set_spacing(40)
@@ -260,6 +257,11 @@ class RMSDToolWindow:
         self.treeview.set_model(self.liststore)
         self.treeview.connect('button-release-event', self.on_treeview_mouse_button_release_event )
         self.treeview.connect("key-press-event", self.on_key_press)
+
+
+    def CloseWindow (self, widget, event = None):
+        """ Window signal (delete-event in RMSD_tool.glade): same as the Close button. """
+        self.close_window(widget, event)
 
 
     def close_window (self, button, data  = None):
