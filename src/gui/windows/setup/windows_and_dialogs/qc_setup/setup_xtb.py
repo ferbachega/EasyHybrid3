@@ -70,7 +70,7 @@ from util.geometric_analysis            import get_distance
 from util.geometric_analysis            import get_dihedral 
 from util.geometric_analysis            import get_angle 
 
-from pdynamo.p_methods import LogFile
+from ehbackend.p_methods import LogFile
 
 
 import util.orca_qc_keywords as orca_keys
@@ -117,7 +117,7 @@ class SetupXTBWindow:
                           # . Which xTB job files to keep a copy of whenever
                           #   xTB is used to calculate the energy (see
                           #   "Backup Files" in this window, and
-                          #   pdynamo.p_methods._common.backup_xtb_files).
+                          #   ehbackend.p_methods._common.backup_xtb_files).
                           'backup_files' : [ 'log' ],
                           }
         

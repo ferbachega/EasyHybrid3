@@ -78,7 +78,7 @@ For cyclohexane (section 3), the search takes 123 steps with N = 0, 86 with N = 
 
 ### Two pDynamo3 problems fixed in EasyHybrid
 
-EasyHybrid runs its own copy of pDynamo's Baker optimizer (`src/pdynamo/p_methods/baker_saddle.py`),
+EasyHybrid runs its own copy of pDynamo's Baker optimizer (`src/ehbackend/p_methods/baker_saddle.py`),
 because pDynamo3's version has two problems in these options:
 - with Follow mode > 0 the search stops after 3 steps with an internal error
   (`AbsoluteMaximumIndex`);

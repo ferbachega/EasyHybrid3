@@ -24,10 +24,10 @@ for p in (os.path.join(_REPO, "src"), os.path.join(_REPO, "src", "dyff-1.0eh"), 
 # is that module's own, already-correct (relative to its own __file__) path to it.
 # dyff_residue_library_calibrated.json is NOT part of that package (superseded by
 # the force-matched "_fm" library, kept only for this regression check) -- it
-# stayed behind in this repo's own src/pdynamo/data/.
+# stayed behind in this repo's own src/ehbackend/data/.
 from pdynamo.residue_library import DEFAULT_PATH as _RESIDUE_LIBRARY_PATH
 DATA = os.path.dirname(_RESIDUE_LIBRARY_PATH)
-OLD_DATA = os.path.join(_REPO, "src", "pdynamo", "data")
+OLD_DATA = os.path.join(_REPO, "src", "ehbackend", "data")
 
 
 def _even_profile(pairs):

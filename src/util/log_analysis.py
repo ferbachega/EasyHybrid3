@@ -179,7 +179,7 @@ def _profile_panels(out, rc, z, xlabel, title):
 
 
 def _analyze_scan(logfile, lines, out):
-    from pdynamo.LogFileWriter import LogFileReader
+    from ehbackend.LogFileWriter import LogFileReader
     try:
         data = LogFileReader(logfile).get_data()
     except Exception:
@@ -325,7 +325,7 @@ def _analyze_umbrella(logfile, out):
     folder = os.path.dirname(logfile)
     if not os.path.isdir(os.path.join(folder, "data_collection")):
         return False
-    from pdynamo.us_data import USRun
+    from ehbackend.us_data import USRun
     run = USRun(folder)
     out["kind"] = "umbrella"
     # . Adaptive Umbrella Sampling runs (Simulate > Umbrella Sampling,

@@ -37,7 +37,7 @@ import subprocess
 
 def write_ligand_pdb(vobject, residue_name, output_path, frame=-1):
     """ Writes a single-residue PDB from a vismol object, for use as
-        antechamber input -- NOT pdynamo.pDynamo2EasyHybrid.helpers'
+        antechamber input -- NOT ehbackend.pDynamo2EasyHybrid.helpers'
         export_special_PDB(), even though this window also has access
         to a loaded system's vobject the same way the tLeap window does.
 

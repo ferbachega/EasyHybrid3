@@ -124,8 +124,8 @@ def test_session_remote_flow(tmp_path, monkeypatch):
     from pMolecule.MMModel import MMModelOPLS
     from pMolecule.NBModel import NBModelFull
     from remote import jobs
-    from pdynamo.pDynamo2EasyHybrid import remote_mixin
-    from pdynamo.pDynamo2EasyHybrid.remote_mixin import pRemote
+    from ehbackend.pDynamo2EasyHybrid import remote_mixin
+    from ehbackend.pDynamo2EasyHybrid.remote_mixin import pRemote
     monkeypatch.setattr(jobs, "CONTROL_DIR", str(tmp_path / "control"))
     monkeypatch.setattr(jobs, "REGISTRY_FILE", str(tmp_path / "jobs.json"))
     monkeypatch.setattr(profiles, "PROFILES_FILE", str(tmp_path / "remotes.json"))
@@ -212,8 +212,8 @@ def test_remote_reattach_after_restart(tmp_path, monkeypatch):
     from pMolecule.MMModel import MMModelOPLS
     from pMolecule.NBModel import NBModelFull
     from remote import jobs
-    from pdynamo.pDynamo2EasyHybrid import remote_mixin
-    from pdynamo.pDynamo2EasyHybrid.remote_mixin import pRemote
+    from ehbackend.pDynamo2EasyHybrid import remote_mixin
+    from ehbackend.pDynamo2EasyHybrid.remote_mixin import pRemote
     monkeypatch.setattr(jobs, "CONTROL_DIR", str(tmp_path / "control"))
     monkeypatch.setattr(jobs, "REGISTRY_FILE", str(tmp_path / "jobs.json"))
     monkeypatch.setattr(profiles, "PROFILES_FILE", str(tmp_path / "remotes.json"))
@@ -307,7 +307,7 @@ def test_remote_reattach_unknown_job(tmp_path, monkeypatch):
         submission never actually reached it) is left as a static row:
         no crash, no polling started. """
     from remote import jobs
-    from pdynamo.pDynamo2EasyHybrid.remote_mixin import pRemote
+    from ehbackend.pDynamo2EasyHybrid.remote_mixin import pRemote
     monkeypatch.setattr(jobs, "CONTROL_DIR", str(tmp_path / "control"))
     monkeypatch.setattr(jobs, "REGISTRY_FILE", str(tmp_path / "jobs.json"))
 
@@ -330,7 +330,7 @@ def test_remote_reattach_ended_after_last_save(tmp_path, monkeypatch, state, fet
     gi.require_version("Gtk", "3.0")
     from gi.repository import GLib
     from remote import jobs
-    from pdynamo.pDynamo2EasyHybrid.remote_mixin import pRemote
+    from ehbackend.pDynamo2EasyHybrid.remote_mixin import pRemote
     monkeypatch.setattr(jobs, "CONTROL_DIR", str(tmp_path / "control"))
     monkeypatch.setattr(jobs, "REGISTRY_FILE", str(tmp_path / "jobs.json"))
     jobs.RemoteJobs()._save({"j1": {"id": "j1", "state": state, "fetched": fetched, "remote": "here",

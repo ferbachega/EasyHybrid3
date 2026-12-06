@@ -90,7 +90,7 @@ class OPLSBackend:
               ( "outofplane", "Impropers" ), ( "lj", "Lennard-Jones" ) )
 
     def __init__ ( self, system ):
-        from pdynamo.opls import editor
+        from ehbackend.opls import editor
         self.system  = system
         self.tables  = editor.build_tables ( system )
         self.pending = { }
@@ -98,7 +98,7 @@ class OPLSBackend:
 
     @staticmethod
     def available ( system ):
-        from pdynamo.opls import editor
+        from ehbackend.opls import editor
         return system is not None and getattr ( system, "mmModel", None ) is not None and editor.parameter_folder ( system ) is not None
 
     def _read_quality ( self ):
@@ -221,13 +221,13 @@ class OPLSBackend:
         return sum ( charges )
 
     def apply ( self ):
-        from pdynamo.opls import editor
+        from ehbackend.opls import editor
         summary = editor.apply_edits ( self.system, self.pending )
         return "{} charge(s), {} parameter(s){}".format ( summary["charges"], summary["terms"],
                                                          ", MM model rebuilt" if summary["rebuilt"] else "" )
 
     def measure_text ( self, term, row, points ):
-        from pdynamo.opls import editor
+        from ehbackend.opls import editor
         value = editor.measure ( term, points )
         v = self._value ( term, row )
         if term == "bond" and value is not None:
@@ -246,7 +246,7 @@ class OPLSBackend:
         return term == "dihedral"
 
     def torsion_target ( self, row, instance, coordinates ):
-        from pdynamo.opls.torsion_fit import OPLSTorsionTarget
+        from ehbackend.opls.torsion_fit import OPLSTorsionTarget
         return OPLSTorsionTarget ( self.system, row, instance, coordinates = coordinates )
 
     # . report
@@ -306,7 +306,7 @@ class MMInspectBackend:
     editable = False
 
     def __init__ ( self, system ):
-        from pdynamo import mm_inspect
+        from ehbackend import mm_inspect
         self.system      = system
         self.tables      = mm_inspect.build_tables ( system )
         self.force_field = self.tables["force_field"]
@@ -350,7 +350,7 @@ class MMInspectBackend:
     def apply ( self ): return ""
 
     def measure_text ( self, term, row, points ):
-        from pdynamo import mm_inspect
+        from ehbackend import mm_inspect
         kind = self.tables["measure"].get ( term )
         value = mm_inspect.measure ( kind, points ) if kind else None
         if value is None:

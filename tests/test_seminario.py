@@ -1,5 +1,5 @@
 """
-Metodo de Seminario modificado (src/pdynamo/seminario.py) e edicoes por
+Metodo de Seminario modificado (src/ehbackend/seminario.py) e edicoes por
 termo de ligacao/angulo do DYFF (dyff_edits "bond_terms"/"angle_terms").
 
   1) unidades: frequencias recalculadas da Hessiana do xtb == as do xtb;
@@ -38,7 +38,7 @@ def _mapped(smiles):
 
 
 def test_frequencies_from_xtb_hessian():
-    from pdynamo.opls.ligand import find_xtb
+    from ehbackend.opls.ligand import find_xtb
     if find_xtb() is None:
         pytest.skip("xtb not found")
     sym = ["O", "H", "H"]
@@ -95,7 +95,7 @@ def test_refine_torsions_with_xtb(make_vismol_object):
         not make the profile worse than DYFF, and the edits are stored with the
         topology signature (dropped when the molecule changes). """
     pytest.importorskip("pBabel")
-    from pdynamo.opls.ligand import find_xtb
+    from ehbackend.opls.ligand import find_xtb
     if find_xtb() is None:
         pytest.skip("xtb not found")
     import pBabel  # noqa: F401
@@ -129,7 +129,7 @@ def test_refine_torsions_with_xtb(make_vismol_object):
 
 
 def test_subsystem_rules():
-    """ Capped subsystem around a selection (src/pdynamo/subsystem.py): rings
+    """ Capped subsystem around a selection (src/ehbackend/subsystem.py): rings
         enter whole, multiple bonds are never cut, a metal bonded to the region
         is pulled in with its ligands, cuts are capped with H along the bond,
         and per-term edits map back only for terms fully inside the selection. """

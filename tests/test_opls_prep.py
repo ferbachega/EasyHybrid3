@@ -1,5 +1,5 @@
 """
-Testes da fase 0 da preparacao OPLS (src/pdynamo/opls/):
+Testes da fase 0 da preparacao OPLS (src/ehbackend/opls/):
 
   1) hydrogen_builder: prolina dentro da cadeia NAO recebe H amida
      (bug: o template da biblioteca e' o aminoacido livre, com H no N).
@@ -32,7 +32,7 @@ if not os.getenv("PDYNAMO3_PARAMETERS"):
     os.environ["PDYNAMO3_PARAMETERS"] = os.path.join(_PDYNAMO, "parameters")
 
 from pBabel import ImportSystem                       # noqa: E402
-from pdynamo.opls import prep, parameters             # noqa: E402
+from ehbackend.opls import prep, parameters             # noqa: E402
 
 CRAMBIN = os.path.join(_TESTS_DIR, "data", "crambin_heavy_atoms.pdb")
 
@@ -126,7 +126,7 @@ def test_solvated_cube_is_neutral_and_periodic(crambin, tmp_path):
 
 def _have(tool):
     import shutil
-    from pdynamo.opls import ligand
+    from ehbackend.opls import ligand
     return (ligand.find_xtb() if tool == "xtb" else shutil.which(tool)) is not None
 
 
@@ -237,7 +237,7 @@ def test_quality_report_flags_phosphate_torsions(tmp_path):
 def test_imidazole_classes_match_opls():
     import subprocess, tempfile
     from pdynamo import ligand_chemistry
-    from pdynamo.opls import ligand
+    from ehbackend.opls import ligand
     scratch = tempfile.mkdtemp()
     subprocess.run(["obabel", "-:[nH]1cncc1", "--gen3d", "-h", "-O", os.path.join(scratch, "i.mol2")], capture_output=True)
     atoms, bonds = ligand_chemistry._parse_mol2(os.path.join(scratch, "i.mol2"))
@@ -265,7 +265,7 @@ def test_ligand_charge_and_multiplicity_set_by_the_user(tmp_path):
 
 def test_incompatible_multiplicity_is_rejected():
     import numpy as np
-    from pdynamo.opls import ligand
+    from ehbackend.opls import ligand
     lig = ligand.LigandParameters("MET")
     lig.atoms = [("C1", 6, np.zeros(3))] + [("H%d" % k, 1, np.zeros(3)) for k in range(1, 5)]
     lig.formal_charges = [0] * 5                                                # methane: 10 electrons
@@ -280,7 +280,7 @@ def test_incompatible_multiplicity_is_rejected():
 # ---------------------------------------------------------------------------
 @pytest.mark.skipif(not (_have("xtb") and _have("obabel")), reason="xtb and obabel needed")
 def test_parameter_tables_and_editing(tmp_path):
-    from pdynamo.opls import editor
+    from ehbackend.opls import editor
     system = ImportSystem(os.path.join(_TESTS_DIR, "data", "atp.mol2"), log=None)
     new_system, report = prep.prepare_opls_system(system, work_dir=str(tmp_path / "w"))
     new_system.e_input_files = {"opls_parameters": report["parameter_folder"]}
@@ -299,7 +299,7 @@ def test_parameter_tables_and_editing(tmp_path):
 
 
 def test_term_geometry_measures():
-    from pdynamo.opls import editor
+    from ehbackend.opls import editor
     assert editor.measure("bond", [(0, 0, 0), (1.5, 0, 0)]) == pytest.approx(1.5)
     assert editor.measure("angle", [(1, 0, 0), (0, 0, 0), (0, 1, 0)]) == pytest.approx(90.0)
     assert abs(editor.measure("dihedral", [(1, 0, 0), (0, 0, 0), (0, 1, 0), (0, 1, 1)])) == pytest.approx(90.0)
@@ -307,7 +307,7 @@ def test_term_geometry_measures():
 
 
 def test_parameter_rows_carry_every_instance(crambin, tmp_path):
-    from pdynamo.opls import editor
+    from ehbackend.opls import editor
     system, report = prep.prepare_opls_system(crambin, work_dir=str(tmp_path / "w"))
     system.e_input_files = {"opls_parameters": report["parameter_folder"]}
     tables = editor.build_tables(system)

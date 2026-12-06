@@ -1,5 +1,5 @@
 """
-Preparo direto para DYFF + biblioteca de residuos, sem OPLS (src/pdynamo/dyff_prep.py),
+Preparo direto para DYFF + biblioteca de residuos, sem OPLS (src/ehbackend/dyff_prep.py),
 com a base de metaloproteinas (tests/data/metalloproteins).
 
   1) 1ZNF (Zn Cys2His2): sitio detectado com os 4 doadores; as capas ACE/NH2,

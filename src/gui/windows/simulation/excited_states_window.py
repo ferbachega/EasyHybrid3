@@ -20,7 +20,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib
 
 from pdynamo import esp_charges as EC
-from pdynamo import excited_states as XS
+from ehbackend import excited_states as XS
 from util.analysis_plot import AnalysisPlot, PALETTE
 
 
@@ -229,7 +229,7 @@ class ExcitedStatesWindow:
         src = os.path.dirname(os.path.dirname(os.path.abspath(XS.__file__)))
         env = dict(os.environ)
         env["PYTHONPATH"] = src + os.pathsep + env.get("PYTHONPATH", "")
-        self.process = subprocess.Popen([sys.executable, "-m", "pdynamo.excited_states", job_path, self.result_path],
+        self.process = subprocess.Popen([sys.executable, "-m", "ehbackend.excited_states", job_path, self.result_path],
                                         cwd=self.workdir, env=env, stdout=open(os.path.join(self.workdir, "pdynamo.log"), "w"),
                                         stderr=subprocess.STDOUT)
         self._t0 = time.time()

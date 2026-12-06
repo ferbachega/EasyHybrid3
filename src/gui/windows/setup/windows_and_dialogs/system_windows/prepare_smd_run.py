@@ -78,7 +78,7 @@ from gui.widgets.custom_widgets import FolderChooserButton
 from gui.widgets.custom_widgets import SystemComboBox
 from gui.widgets.custom_widgets import CoordinatesComboBox
 from gui.windows.setup.process_manager_window import _terminate_process_tree, _force_kill_pids, _pid_alive
-from pdynamo.pDynamo2EasyHybrid.helpers import export_special_PDB
+from ehbackend.pDynamo2EasyHybrid.helpers import export_special_PDB
 from util import namd_runner
 
 

@@ -34,7 +34,7 @@ import os
 
 from gui.widgets.custom_widgets import FolderChooserButton
 from gui.widgets.custom_widgets import CoordinatesComboBox
-from pdynamo.pDynamo2EasyHybrid.helpers import export_special_PDB
+from ehbackend.pDynamo2EasyHybrid.helpers import export_special_PDB
 from pBabel import ImportSystem
 
 # . Same order as the glade file's combo_constraint_type <items> list --

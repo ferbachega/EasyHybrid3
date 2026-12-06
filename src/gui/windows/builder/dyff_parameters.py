@@ -69,7 +69,7 @@ def build_dyff_system ( vismol_object, parameter_set = "dyff-1.0", edits = _AS_O
     """ ( system or None, error text ). Same typing as define_MMModel('DYFF');
         the parameter edits are the object's unless given. """
     from gui.windows.builder.empty_object import _build_pdynamo_system_from_vismol_object
-    from pdynamo.pDynamo2EasyHybrid.session import ( _apply_dyff_guanidinium_correction,
+    from ehbackend.pDynamo2EasyHybrid.session import ( _apply_dyff_guanidinium_correction,
                                                      _apply_manual_atom_type_overrides )
     from pdynamo.dyff_edits import dyff_model
     system = _build_pdynamo_system_from_vismol_object ( vismol_object, label = vismol_object.name )
@@ -339,7 +339,7 @@ def compute_cm5_charges ( vismol_object, total_charge = None, multiplicity = 1, 
         protocol as the OPLS ligands: symmetrized, exact total) stored on
         atom.mm_charge. total_charge defaults to the sum of the formal
         charges. Returns the list of charges. """
-    from pdynamo.opls import ligand as L
+    from ehbackend.opls import ligand as L
     from gui.windows.builder.atom_ops import push_undo_snapshot
     ids = sorted ( vismol_object.atoms )
     lig = L.LigandParameters ( "MOL" )
@@ -352,7 +352,7 @@ def compute_cm5_charges ( vismol_object, total_charge = None, multiplicity = 1, 
     orders = getattr ( vismol_object, "manual_bond_orders", None ) or { }
     lig.bonds = [ ( position[a], position[b], int ( orders.get ( ( a, b ), 1 ) ) )
                   for ( a, b ) in ( getattr ( vismol_object, "manual_bonds", None ) or set ( ) ) if a in position and b in position ]
-    from pdynamo.opls.ligand import equivalence_classes, _neighbors, Z_ELEMENT
+    from ehbackend.opls.ligand import equivalence_classes, _neighbors, Z_ELEMENT
     lig.equivalence = equivalence_classes ( [ Z_ELEMENT[z] for ( _, z, _ ) in lig.atoms ], _neighbors ( len ( lig.atoms ), lig.bonds ) )
     L.apply_user_charge ( lig, total_charge, multiplicity )
     charges = L.cm5_charges ( lig, xtb = xtb, scale = scale )
@@ -821,7 +821,7 @@ def subsystem_factory ( vismol_object, sub ):
     from pMolecule.NBModel import NBModelFull
     from pdynamo import subsystem as SS
     from pdynamo.dyff_edits import dyff_model
-    from pdynamo.pDynamo2EasyHybrid.session import _apply_dyff_guanidinium_correction, _apply_manual_atom_type_overrides
+    from ehbackend.pDynamo2EasyHybrid.session import _apply_dyff_guanidinium_correction, _apply_manual_atom_type_overrides
     ids = sorted ( vismol_object.atoms )
     local = { p: k for k, p in enumerate ( sub["parent_index"] ) if p >= 0 }
     overrides = { local[ids.index ( aid )]: label for aid, label in

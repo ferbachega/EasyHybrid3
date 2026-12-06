@@ -23,7 +23,7 @@ The code is in `src/remote/` and has no GTK dependency:
   terminal (`ssh <alias>`) to accept the host key. If the machine is behind a VPN, the VPN must
   be on.
 - **pDynamo**, importable by a Python that has numpy, after the setup lines of the profile.
-  EasyHybrid copies its own code (`src/pdynamo`, `src/util`, `src/remote`, about 17 MB the first
+  EasyHybrid copies its own code (`src/ehbackend`, `src/util`, `src/remote`, about 17 MB the first
   time) to `<remote folder>/easyhybrid/src` at each submission; `rsync` sends only what changed.
 - **rsync** on both machines.
 

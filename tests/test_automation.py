@@ -349,10 +349,10 @@ def test_ai_control_dialog_presets():
 
 
 def test_neighbour_overlaps_from_files(tmp_path):
-    """ The overlap the WHAM tool now checks (pdynamo.us_data.neighbour_overlaps)
+    """ The overlap the WHAM tool now checks (ehbackend.us_data.neighbour_overlaps)
         matches the Browser's, and k = 4000 with 0.05 A spacing gives gaps. """
     import glob
-    from pdynamo.us_data import USRun, neighbour_overlaps
+    from ehbackend.us_data import USRun, neighbour_overlaps
     good, stiff = tmp_path / "good", tmp_path / "stiff"
     good.mkdir(), stiff.mkdir()
     _synthetic_us(good)                          # . k = 500: sigma 0.050, spacing 0.05

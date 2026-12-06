@@ -70,7 +70,7 @@ from util.geometric_analysis            import get_distance
 from util.geometric_analysis            import get_dihedral 
 from util.geometric_analysis            import get_angle 
 
-from pdynamo.p_methods import LogFile
+from ehbackend.p_methods import LogFile
 
 
 import util.orca_qc_keywords as orca_keys
@@ -202,7 +202,7 @@ import sys
 sys.path.insert(1, '{}')
 #--------------------------------------------------------------------------
 
-from pdynamo import p_methods as pMethods
+from ehbackend import p_methods as pMethods
 
 # Importing system
 system = ImportSystem ('{}')

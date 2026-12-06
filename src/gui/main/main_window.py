@@ -128,7 +128,7 @@ from gui.windows.builder.solvate_window import SolvateWindow
 from gui.windows.builder.dihedral_angle_window import DihedralAngleWindow
 
 
-from pdynamo.pDynamo2EasyHybrid import pDynamoSession
+from ehbackend.pDynamo2EasyHybrid import pDynamoSession
 import numpy as np
 
 
@@ -2333,7 +2333,7 @@ class MainWindow:
 
     def _dyff_residue_library_dialog(self, as_new=False):
         """ [EN] 2026-10-07: System > Add > Force Field > DYFF + residue library.
-        Residues are matched to the precomputed xTB library (src/pdynamo/residue_library.py);
+        Residues are matched to the precomputed xTB library (src/ehbackend/residue_library.py);
         the rest gets CM5 charges on a capped subsystem (worker thread); then DYFF is
         defined with the library edits and the charges on the system's object.
         as_new (2026-10-21): applied to a copy of the system (_dyff_copy_system). """
@@ -2581,7 +2581,7 @@ class MainWindow:
         output folder) to the active system -- the same atoms, elements and bonds -- with the
         residue library and the stored parameters of the atoms outside it, no xTB/ORCA. """
         from pdynamo import residue_library as RL
-        from pdynamo import param_report as PR
+        from ehbackend import param_report as PR
         data = PR.load(folder)
         if system is None:
             system = self.p_session.psystem[self.p_session.active_id]
@@ -2844,10 +2844,10 @@ class MainWindow:
         applied instead of computing them again. """
         import threading
         import time
-        from pdynamo import param_report as PR
+        from ehbackend import param_report as PR
         from pdynamo import residue_library as RL
         from pdynamo import dyff_prep as DP
-        from pdynamo import dyff_eh_toolkit as DT
+        from ehbackend import dyff_eh_toolkit as DT
         from pdynamo.dyff_edits import EH_DYFF_SET
         s = p["summary"]
         if method == "dft": method = "gfn2"

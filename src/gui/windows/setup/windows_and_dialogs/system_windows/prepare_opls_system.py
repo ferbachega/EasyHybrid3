@@ -126,7 +126,7 @@ class PrepareOPLSSystemWindow:
         get ( 'box_coordinates' ).pack_start ( self.coordinates_combobox, False, False, 0 )
         self.work_folder_chooser = FolderChooserButton ( self.main, 'folder', self.home )
         get ( 'box_work_folder' ).pack_start ( self.work_folder_chooser.btn, False, False, 0 )
-        from pdynamo.opls import prep as opls_prep
+        from ehbackend.opls import prep as opls_prep
         self.parameter_set_box = ParameterSetComboBox ( self.window, opls_prep.list_parameter_sets,
                                                          opls_prep.validate_parameter_set_folder, default = opls_prep.DEFAULT_PARAMETER_SET )
         get ( 'box_parameter_set' ).pack_start ( self.parameter_set_box, True, True, 0 )
@@ -142,7 +142,7 @@ class PrepareOPLSSystemWindow:
 
         # . xtb
         try:
-            from pdynamo.opls import ligand
+            from ehbackend.opls import ligand
             xtb = self.vm_session.vm_config.gl_parameters.get ( 'xtb_command' ) or ligand.find_xtb ( ) or ''
         except Exception:
             xtb = ''
@@ -256,7 +256,7 @@ class PrepareOPLSSystemWindow:
 
     def _replace_system ( self, e_id, new_system, analysis, name, folder, input_files ):
         """ -> "replaced" | "new" (add it as a new system instead) | "cancel" """
-        from pdynamo.opls import prep
+        from ehbackend.opls import prep
         from util import system_remap
         old_system = self.p_session.psystem.get ( e_id )
         vobjects = self._system_vobjects ( e_id )
@@ -399,7 +399,7 @@ class PrepareOPLSSystemWindow:
             bar.show_all ( )
 
     def _review_ligand_protonation ( self ):
-        from pdynamo.opls import prep
+        from ehbackend.opls import prep
         from gui.windows.setup.windows_and_dialogs.system_windows.ligand_protonation_dialog import LigandProtonationDialog
         model, tree_iter = self.treeview_ligands.get_selection ( ).get_selected ( )
         if tree_iter is None or self.analysis is None: return
@@ -452,7 +452,7 @@ class PrepareOPLSSystemWindow:
         return text
 
     def _fill_ligand_table ( self ):
-        from pdynamo.opls import prep
+        from ehbackend.opls import prep
         if not hasattr ( self, "ligand_store" ): return
         self.ligand_store.clear ( )
         if self.analysis is None or not self.analysis.unsupported: return
@@ -492,7 +492,7 @@ class PrepareOPLSSystemWindow:
         return options, invalid
 
     def _variant_model ( self, residue_name ):
-        from pdynamo.opls import prep
+        from ehbackend.opls import prep
         model = self._variant_models.get ( residue_name )
         if model is None:
             model = Gtk.ListStore ( str )
@@ -507,7 +507,7 @@ class PrepareOPLSSystemWindow:
             renderer.set_property ( "model", self._variant_model ( self.analysis.residues[index].library_name ) )
 
     def on_variant_edited ( self, renderer, path, text ):
-        from pdynamo.opls import prep
+        from ehbackend.opls import prep
         child_path = self.filter_model.convert_path_to_child_path ( Gtk.TreePath ( path ) )
         row = self.liststore[child_path]
         residue = self.analysis.residues[row[_COL_INDEX]]
@@ -524,7 +524,7 @@ class PrepareOPLSSystemWindow:
         residue = self.analysis.residues[model[tree_iter][_COL_INDEX]]
         if key == "attention":  return model[tree_iter][_COL_ATTENTION]
         if key == "titratable":
-            from pdynamo.opls import prep
+            from ehbackend.opls import prep
             return residue.library_name in prep.PROTONATION_CHOICES
         if key == "ligands":    return residue.kind in ( "unsupported", "ligand", "other", "ion" )
         return True
@@ -538,7 +538,7 @@ class PrepareOPLSSystemWindow:
         self.label_count.set_text ( "{} of {} shown".format ( len ( self.filter_model ), len ( self.liststore ) ) )
 
     def _fill_table ( self ):
-        from pdynamo.opls import prep
+        from ehbackend.opls import prep
         self.liststore.clear ( )
         a = self.analysis
         breaks = { j for ( i, j, d ) in a.chain_breaks }
@@ -620,7 +620,7 @@ class PrepareOPLSSystemWindow:
         return system_id, system, coordinates3
 
     def on_button_analyze_clicked ( self, widget = None ):
-        from pdynamo.opls import prep
+        from ehbackend.opls import prep
         system_id, system, coordinates3 = self._selected_system_and_coordinates ( )
         if system is None:
             self.main.simple_dialog.info ( msg = 'Please select a system.' )
@@ -652,7 +652,7 @@ class PrepareOPLSSystemWindow:
                           "cation"       : self.combo_cation.get_active_id ( ) or "Na+",
                           "anion"        : self.combo_anion.get_active_id ( ) or "Cl-",
                           "closeness"    : self.spin_closeness.get_value ( ) }
-        from pdynamo.opls import prep
+        from ehbackend.opls import prep
         return { "solvation"               : solvation,
                  "parametrize_unsupported" : self.checkbox_parametrize.get_active ( ),
                  "ligand_ph"               : self.spin_ph.get_value ( ),
@@ -661,7 +661,7 @@ class PrepareOPLSSystemWindow:
                  "parameter_set"           : self.parameter_set_box.get_parameter_set ( ) or prep.DEFAULT_PARAMETER_SET }
 
     def on_button_run_clicked ( self, widget ):
-        from pdynamo.opls import prep
+        from ehbackend.opls import prep
         if self.running: return
         if self.analysis is None and not self.on_button_analyze_clicked ( ):
             return
@@ -706,7 +706,7 @@ class PrepareOPLSSystemWindow:
         self._start_worker ( system, a, work_dir, name, folder, options, trust_connectivity = False )
 
     def _start_worker ( self, system, a, work_dir, name, folder, options, trust_connectivity ):
-        from pdynamo.opls import prep
+        from ehbackend.opls import prep
         def progress ( text ):
             GLib.idle_add ( self.label_status.set_text, text )
 
@@ -741,7 +741,7 @@ class PrepareOPLSSystemWindow:
         return False
 
     def _finish ( self, new_system, report, error, name, folder, work_dir ):
-        from pdynamo.opls import prep
+        from ehbackend.opls import prep
         self.running = False
         self.spinner.stop ( ); self.spinner.hide ( )
         self.button_run.set_sensitive ( True )

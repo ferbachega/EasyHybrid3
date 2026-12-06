@@ -1,5 +1,5 @@
 """
-Biblioteca de torcoes DFT por ambiente quimico (src/pdynamo/bond_library.py).
+Biblioteca de torcoes DFT por ambiente quimico (src/ehbackend/bond_library.py).
 
   1) os codigos de ambiente (r1, r2, exato) sao IDENTICOS aos do fraglib
      (fraglib/fraglib/environment.py), com a molecula montada como o EasyHybrid

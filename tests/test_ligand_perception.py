@@ -1,5 +1,5 @@
 """
-Percepcao quimica nativa de ligantes (src/pdynamo/ligand_perception.py), que
+Percepcao quimica nativa de ligantes (src/ehbackend/ligand_perception.py), que
 substitui o "obabel -p pH" na preparacao de sistemas (2026-10-14).
 
   1) a partir SO dos atomos pesados (coordenadas 3D geradas pelo RDKit, como
@@ -103,7 +103,7 @@ def test_ph_controls_protonation():
 
 
 def test_ligand_chemistry_is_native_by_default(monkeypatch):
-    from pdynamo.opls import ligand as L
+    from ehbackend.opls import ligand as L
     monkeypatch.delenv("EASYHYBRID_LIGAND_CHEMISTRY", raising=False)
     monkeypatch.setenv("PATH", "")                  # . no obabel reachable
     _, sym, xyz = _heavy_geometry("NC(=N)c1ccccc1")

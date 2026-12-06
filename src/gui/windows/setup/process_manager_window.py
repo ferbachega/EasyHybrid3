@@ -609,7 +609,7 @@ class ProcessManagerWindow(Gtk.Window):
         #   imported with the frames; a molecular dynamics log gave "Could not parse log file"
         if logfile:
             try:
-                from pdynamo.LogFileWriter import LogFileReader
+                from ehbackend.LogFileWriter import LogFileReader
                 if LogFileReader(logfile).type is None:
                     logfile = None
             except Exception:

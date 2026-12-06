@@ -50,7 +50,7 @@ import numpy as np
 from gui.widgets.custom_widgets import SystemComboBox
 from gui.widgets.custom_widgets import CoordinatesComboBox
 from gui.widgets.custom_widgets import FolderChooserButton
-from pdynamo.pDynamo2EasyHybrid.helpers import export_special_PDB
+from ehbackend.pDynamo2EasyHybrid.helpers import export_special_PDB
 from util import vina_runner
 from util import pdbqt_parser
 from util import vismol_pdbqt_builder

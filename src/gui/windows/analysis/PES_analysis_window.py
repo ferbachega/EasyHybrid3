@@ -1345,7 +1345,7 @@ class PotentialEnergyAnalysisWindow:
     def find_lowest_barrier_path (self):
         if not self._is_2d():
             raise ValueError('The lowest-barrier path needs a 2D scan.')
-        from pdynamo.us_data import lowest_barrier_path, default_endpoints
+        from ehbackend.us_data import lowest_barrier_path, default_endpoints
         F = np.array(self.data['Z'], dtype = float)
         F[~np.isfinite(F)] = np.nan
         if len(self.plot.points) >= 2:

@@ -31,7 +31,7 @@ from remote import transport as remote_transport
 CONTROL_DIR = os.path.join(os.path.expanduser("~"), ".easyhybrid")
 REGISTRY_FILE = os.path.join(CONTROL_DIR, "remote_jobs.json")
 SRC_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CODE_TREES = ("pdynamo", "util", "remote")
+CODE_TREES = ("ehbackend", "util", "remote")
 CODE_EXCLUDES = ("__pycache__", "*.pyc", "old", "*.png")
 FINAL_STATES = ("finished", "error", "failed", "cancelled")
 
@@ -159,7 +159,7 @@ class RemoteJobs:
         return out.strip().splitlines()[-1]
 
     def sync_code(self, profile, transport=None, root=None):
-        """ Copies src/pdynamo, src/util and src/remote to <workdir>/easyhybrid/src. """
+        """ Copies src/ehbackend, src/util and src/remote to <workdir>/easyhybrid/src. """
         transport = transport or self.transport(profile)
         root = root or self._remote_root(profile, transport)
         code = root + "/easyhybrid/src"
@@ -245,7 +245,7 @@ class RemoteJobs:
                   "export PYTHONPATH={0}${{PYTHONPATH:+:$PYTHONPATH}}\n".format(_q(pdynamo_dir))) if pdynamo_dir else ""
         env_pd = env_pd.replace("{", "{{").replace("}", "}}")         # . formatted again below
         probe = ("{setup}\n" + env_pd + "export PYTHONPATH={code}${{PYTHONPATH:+:$PYTHONPATH}}\n"
-                 "{py} -c 'import sys, numpy, pBabel, pMolecule, pdynamo.p_methods; "
+                 "{py} -c 'import sys, numpy, pBabel, pMolecule, ehbackend.p_methods; "
                  "print(sys.version.split()[0], numpy.__version__)'").format(
             setup=profile.get("setup") or "", code=_q(code), py=profile.get("python") or "python3")
         rc, out, err = transport.run("bash -lc {}".format(_q(probe)), timeout=180)
@@ -618,7 +618,8 @@ class RemoteJobs:
     @staticmethod
     def _read_status(transport, dirs):
         marker = "@@EASYHYBRID@@"
-        cmd = "; ".join("echo {m} {d}; cat {d}/status.json 2>/dev/null".format(m=marker, d=_q(d)) for d in dirs)
+        # . the trailing echo ends the line: status.json has no final newline, and the next marker must start a line
+        cmd = "; ".join("echo {m} {d}; cat {d}/status.json 2>/dev/null; echo".format(m=marker, d=_q(d)) for d in dirs)
         _, out, _ = transport.run(cmd)
         result, current, buf = {}, None, []
         for line in out.splitlines() + [marker + " END"]:

@@ -1434,7 +1434,7 @@ class Command:
         Examples:
           systems
         """
-        from pdynamo import mm_inspect
+        from ehbackend import mm_inspect
         main = self._main()
         if main is None:
             return "Session unavailable."
@@ -1613,7 +1613,7 @@ class Command:
           opls contacts=ignore
         """
         import threading
-        from pdynamo.opls import prep, ligand
+        from ehbackend.opls import prep, ligand
         e_id, system = self._system(sys)
         main = self._main()
         name = name or "{}_OPLS".format(system.label or "system")
@@ -1797,7 +1797,7 @@ class Command:
           solvate shape=sphere padding=15
         """
         import threading
-        from pdynamo import solvate_system as SS
+        from ehbackend import solvate_system as SS
         from gui.windows.setup.windows_and_dialogs.system_windows.solvate_ready_system import SolvateReadySystemWindow
         e_id, system = self._system(sys)
         SS.check(system)

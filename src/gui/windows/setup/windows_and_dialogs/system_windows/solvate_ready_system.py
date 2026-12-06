@@ -88,7 +88,7 @@ class SolvateReadySystemWindow:
         return self.p_session.psystem.get ( e_id ) if e_id is not None else None
 
     def on_system_changed ( self, *args ):
-        from pdynamo import solvate_system as SS
+        from ehbackend import solvate_system as SS
         system = self._system ( )
         if system is None:
             self.label_system_info.set_text ( "" ); return
@@ -146,7 +146,7 @@ class SolvateReadySystemWindow:
         self._preview_id = GLib.timeout_add ( 300, self._update_preview )
 
     def _update_preview ( self ):
-        from pdynamo import solvate_system as SS
+        from ehbackend import solvate_system as SS
         self._preview_id = None
         if not self.Visible: return False
         system = self._system ( )
@@ -171,7 +171,7 @@ class SolvateReadySystemWindow:
 
     # ------------------------------------------------------------------
     def on_button_solvate_clicked ( self, button ):
-        from pdynamo import solvate_system as SS
+        from ehbackend import solvate_system as SS
         if self._busy: return
         system = self._system ( )
         try:
@@ -201,7 +201,7 @@ class SolvateReadySystemWindow:
         threading.Thread ( target = work, daemon = True ).start ( )
 
     def _done ( self, source, new, report, name, error ):
-        from pdynamo import solvate_system as SS
+        from ehbackend import solvate_system as SS
         self._busy = False
         if self.Visible:
             self.button_solvate.set_sensitive ( True )

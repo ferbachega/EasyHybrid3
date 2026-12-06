@@ -150,6 +150,40 @@ class Slurm:
     def cancel(self, transport, job_id):
         transport.run("scancel {}".format(_q(job_id)), check=False)
 
+    def nodes(self, transport):
+        """ One record per node and partition (sinfo -N): [{node, partition, state,
+            cpus_idle, cpus_total, mem_free_mb, mem_total_mb, gres}]. A node that
+            belongs to several partitions appears once for each. """
+        rc, out, err = transport.run("sinfo -N -h -o '%N|%P|%T|%C|%m|%e|%G'")
+        if rc != 0:
+            raise RuntimeError("sinfo -N failed: {}".format((err or out).strip()))
+        rows = []
+        for line in out.splitlines():
+            parts = line.strip().split("|")
+            if len(parts) < 7:
+                continue
+            node, partition, state, cpus, mem_total, mem_free, gres = parts[:7]
+            try:
+                _alloc, idle, _other, total = (int(v) for v in cpus.split("/"))
+            except ValueError:
+                idle = total = None
+            rows.append({"node": node, "partition": partition.rstrip("*"), "state": state,
+                         "cpus_idle": idle, "cpus_total": total,
+                         "mem_total_mb": int(mem_total) if mem_total.isdigit() else None,
+                         "mem_free_mb": int(mem_free) if mem_free.isdigit() else None,
+                         "gres": None if gres in ("(null)", "") else gres})
+        return rows
+
+    def pending_by_partition(self, transport):
+        """ {partition: number of PENDING jobs that may run there} (squeue). """
+        _, out, _ = transport.run("squeue -h -t PD -o '%P' 2>/dev/null")
+        counts = {}
+        for line in out.splitlines():
+            for name in line.strip().split(","):
+                if name:
+                    counts[name] = counts.get(name, 0) + 1
+        return counts
+
     def partitions(self, transport):
         """ The partitions of the cluster (sinfo): [{name, default, available,
             time_limit, nodes, cpus_idle, cpus_total, gres}], default first. """

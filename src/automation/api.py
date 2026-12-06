@@ -164,7 +164,7 @@ def _surface_2d(F, rc1_of, rc2_of, path_from=None, path_to=None):
     """ Summary of a 2D surface F[i, j]: lowest/highest cells and the
         lowest-barrier path between two cells (default: the two minima). """
     import numpy as np
-    from pdynamo.us_data import default_endpoints, lowest_barrier_path
+    from ehbackend.us_data import default_endpoints, lowest_barrier_path
     F = np.asarray(F, dtype=float)
     cell = lambda c: {"cell": [int(c[0]), int(c[1])], "rc1": round(float(rc1_of(*c)), 4),
                       "rc2": round(float(rc2_of(*c)), 4), "energy": round(float(F[c]), 3)}
@@ -405,7 +405,7 @@ class AutomationAPI:
         """ run_simulation() with the active system = vobject's system;
             returns the job record. """
         e_id = system.e_id
-        from pdynamo.pDynamo2EasyHybrid.remote_mixin import REMOTE_TYPES
+        from ehbackend.pDynamo2EasyHybrid.remote_mixin import REMOTE_TYPES
         remote = parameters.get("remote")
         if remote is None and parameters["simulation_type"] in REMOTE_TYPES:
             remote = getattr(self.p_session, "remote_target", None)
@@ -444,7 +444,7 @@ class AutomationAPI:
         Start here: the ids returned are the sys= and obj= of the other
         commands.
         """
-        from pdynamo import mm_inspect
+        from ehbackend import mm_inspect
         systems = []
         for e_id, s in self.p_session.psystem.items():
             if s is None:
@@ -1110,7 +1110,7 @@ class AutomationAPI:
         if any(re.match(r"frame\d+_\d+\.pkl$", f) for f in os.listdir(folder)):
             data_type = "pklfolder2D"
         try:
-            from pdynamo.LogFileWriter import LogFileReader
+            from ehbackend.LogFileWriter import LogFileReader
             if LogFileReader(logfile).type is None:
                 logfile = None
         except Exception:
@@ -1142,7 +1142,7 @@ class AutomationAPI:
           path_from, path_to: 2D only, end cells [i, j] of the path (default: the two minima)
           detail: "summary" (no data arrays) or "full" (default: the AI settings)
         """
-        from pdynamo.LogFileWriter import LogFileReader
+        from ehbackend.LogFileWriter import LogFileReader
         if logfile is None:
             _, system = self._system(sys)
             _, job_record = self._job(system, job)
@@ -1370,7 +1370,7 @@ class AutomationAPI:
 
         detected = {}
         if from_trajectory and (rc1 is None or (rc2 is None and any("_" in fr[5:] for fr in frames))):
-            from pdynamo.LogFileWriter import detect_reaction_coordinates_from_log
+            from ehbackend.LogFileWriter import detect_reaction_coordinates_from_log
             detected = detect_reaction_coordinates_from_log(os.path.join(source, "output.log")) or {}
 
         def coordinate(spec, key):
@@ -1451,7 +1451,7 @@ class AutomationAPI:
           detail: "summary" (only the windows and pairs with problems) or "full" (default: the AI settings)
         """
         import numpy as np
-        from pdynamo.us_data import USRun
+        from ehbackend.us_data import USRun
         folder = self._us_folder(folder, sys, job)
         run = USRun(folder)
         stats = run.stats()
@@ -1528,8 +1528,8 @@ class AutomationAPI:
         """
         import glob
         import numpy as np
-        from pdynamo.p_methods import WHAMAnalysis
-        from pdynamo.us_data import USRun, read_pmf
+        from ehbackend.p_methods import WHAMAnalysis
+        from ehbackend.us_data import USRun, read_pmf
         folder = self._us_folder(folder, sys, job)
         run = USRun(folder)
         files = sorted(glob.glob(os.path.join(folder, "data_collection", "window*.ptRes")))

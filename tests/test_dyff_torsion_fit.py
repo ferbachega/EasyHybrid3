@@ -1,6 +1,6 @@
 """
 Testes do ajuste de diedros DYFF contra uma varredura xTB
-(src/pdynamo/torsion_fit.py):
+(src/ehbackend/torsion_fit.py):
 
   1) o ajuste linear recupera coeficientes conhecidos (dados sinteticos);
   2) periodos que se cancelam (rotor simetrico) sao deixados de fora;
@@ -84,7 +84,7 @@ def flavone(make_vismol_object):
 
 
 def test_flavone_inter_ring_torsion_fit(flavone):
-    from pdynamo.opls.ligand import find_xtb
+    from ehbackend.opls.ligand import find_xtb
     if find_xtb() is None:
         pytest.skip("xtb not found")
     from gui.windows.builder import dyff_parameters as D
@@ -110,7 +110,7 @@ def test_flavone_rigid_and_two_direction_scans(flavone):
     """ rigid scan: the xTB-optimized molecule is only rotated (bond lengths
         kept); the two-direction relaxed scan keeps, at every angle, the lower
         energy; relaxing lowers the barrier. """
-    from pdynamo.opls.ligand import find_xtb
+    from ehbackend.opls.ligand import find_xtb
     if find_xtb() is None:
         pytest.skip("xtb not found")
     from gui.windows.builder import dyff_parameters as D

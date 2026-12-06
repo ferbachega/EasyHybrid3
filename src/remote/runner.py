@@ -7,7 +7,7 @@
 #  exactly as a local run writes them to its folder, and status.json says
 #  how it ended: {"state": "finished" | "error", "logfile": <relative to
 #  output/>, "warning", "error", "traceback", "final_coordinates"}.
-#  No GTK: only pDynamo and src/pdynamo.
+#  No GTK: only pDynamo and src/ehbackend.
 
 import json
 import os
@@ -28,7 +28,7 @@ def _write_status(job_dir, **data):
 
 
 def _simulation_classes():
-    from pdynamo import p_methods as pm
+    from ehbackend import p_methods as pm
     return {
         "Energy_Single_Point": pm.EnergyCalculation,
         "Energy_Refinement": pm.EnergyRefinement,

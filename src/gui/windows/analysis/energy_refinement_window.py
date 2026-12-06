@@ -39,7 +39,7 @@ from gui.widgets.custom_widgets import FolderChooserButton
 from gui.widgets.custom_widgets import CoordinatesComboBox
 from gui.widgets.custom_widgets import ReactionCoordinateBox
 from gui.widgets.custom_widgets import AdvancedReactionCoordinateBox
-from pdynamo.LogFileWriter import detect_reaction_coordinates_from_log
+from ehbackend.LogFileWriter import detect_reaction_coordinates_from_log
 from pprint import pprint
 
 class EnergyRefinementWindow():

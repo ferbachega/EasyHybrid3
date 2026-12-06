@@ -1,7 +1,7 @@
 """
 Benchmark: coverage of the OPLS parameter database for small molecules.
 
-Runs the full preparation (src/pdynamo/opls/prep.py, ligand parametrization with
+Runs the full preparation (src/ehbackend/opls/prep.py, ligand parametrization with
 CM5) on the .mol2 files of selected Structure Library categories and counts, per
 term type, how many bonded parameters came from the database and how many were
 estimated or set to zero.
@@ -20,7 +20,7 @@ sys.path += [os.environ.get("PDYNAMO3_HOME", os.path.expanduser("~/programs/pDyn
 
 import pBabel                                    # noqa: E402,F401  (pDynamo import order)
 from pBabel import ImportSystem                  # noqa: E402
-from pdynamo.opls import prep, mol2_import       # noqa: E402
+from ehbackend.opls import prep, mol2_import       # noqa: E402
 
 LIBRARY = os.path.join(REPO, "src", "gui", "windows", "builder", "structures")
 DEFAULT = ["13_medicinal_chemistry_scaffolds_and_drugs", "04_carbonyl_and_sulfonamide_scaffolds",

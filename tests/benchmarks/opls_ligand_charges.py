@@ -1,6 +1,6 @@
 """
 Benchmark: OPLS classes and CM5 charges of the simplified ligand parametrization
-(src/pdynamo/opls/ligand.py) against the OPLS-AA 2008 reference types.
+(src/ehbackend/opls/ligand.py) against the OPLS-AA 2008 reference types.
 
 14 small molecules with explicit OPLS-AA 2008 types are built from SMILES (Open
 Babel --gen3d), parametrized with GFN1-xTB CM5 charges, and compared atom by atom
@@ -20,9 +20,9 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 sys.path += [os.environ.get("PDYNAMO3_HOME", os.path.expanduser("~/programs/pDynamo3")),
              os.path.join(REPO, "src"), os.path.join(REPO, "src", "graphics_engine", "src")]
 
-from pdynamo.opls import ligand as L                    # noqa: E402
-from pdynamo.opls.parameters import TINKER_FILES        # noqa: E402
-from pdynamo.opls.tinker_prm import TinkerPRM           # noqa: E402
+from ehbackend.opls import ligand as L                    # noqa: E402
+from ehbackend.opls.parameters import TINKER_FILES        # noqa: E402
+from ehbackend.opls.tinker_prm import TinkerPRM           # noqa: E402
 
 # name: ( SMILES, reference types of the heavy atoms in SMILES order,
 #         { heavy atom index: type of its hydrogens }, default hydrogen type )

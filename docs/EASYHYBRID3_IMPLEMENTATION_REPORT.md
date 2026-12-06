@@ -52,7 +52,7 @@ real molecules rather than synthetic test cases alone.
 
 EasyHybrid3 is organised around three cooperating layers:
 
-- **pDynamo3 session layer** (`src/pdynamo/pDynamo2EasyHybrid/`) — wraps pDynamo3's
+- **pDynamo3 session layer** (`src/ehbackend/pDynamo2EasyHybrid/`) — wraps pDynamo3's
   `System` objects in a `pDynamoSession`, adding EasyHybrid-specific bookkeeping
   (`e_`-prefixed attributes: working folder, colour palette, restraint tables, QC/MM
   region tables, job history, and so on) alongside the numerical model itself.

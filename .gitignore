@@ -64,7 +64,7 @@ src/gui/windows/setup/setup_interface.glade~
 src/gui/windows/simulation/#PES_scan_window.glade#
 src/gui/windows/simulation/__pycache__/
 src/gui/windows/simulation/chain_of_states_opt_window.glade~
-src/pdynamo/__pycache__/
+src/ehbackend/__pycache__/
 src/util/__pycache__/
 src/util/topol.py
 src/util/traj.xyz
@@ -99,7 +99,7 @@ src/gui/windows/analysis/PES_analysis_window.glade~
 src/gui/windows/analysis/old/
 src/gui/windows/setup/old/
 src/gui/windows/simulation/old/
-src/pdynamo/p_methods/old/
+src/ehbackend/p_methods/old/
 src/util/0-UNK_DYFF_ORCA QC MODEL_QC37_single_point_TDDFT.orca_spectrum.dat
 src/util/0-UNK_DYFF_ORCA QC MODEL_QC37_single_point_TDDFT.orca_spectrum_sticks.dat
 src/util/0-UNK_DYFF_ORCA QC MODEL_QC37_single_point_TDDFT.orca_states.dat
@@ -123,7 +123,7 @@ src/gui/windows/builder/solvents/.cache/
 # Editor backups (any folder)
 *~
 *.glade~
-# Research data, not needed at runtime (src/pdynamo/data holds what the program uses)
+# Research data, not needed at runtime (src/ehbackend/data holds what the program uses)
 DYFF_validation/
 fraglib/
 

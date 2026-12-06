@@ -44,7 +44,7 @@ from gui.widgets.custom_widgets import AdvancedReactionCoordinateBox
 from gui.windows.setup.windows_and_dialogs import ExportScriptDialog
 from gui.windows.simulation.adaptive_sampling_setup_dialog import AdaptiveSamplingSetupDialog
 
-from pdynamo.LogFileWriter import detect_reaction_coordinates_from_log
+from ehbackend.LogFileWriter import detect_reaction_coordinates_from_log
 
 from gui.windows.simulation.PES_scan_window            import compute_sigma_a1_a3
 from util.geometric_analysis            import get_dihedral 
