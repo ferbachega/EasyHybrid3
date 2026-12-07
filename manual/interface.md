@@ -1,7 +1,7 @@
 # The interface
 
 The main window has a menu bar, a toolbar, the molecular viewer and a message area.
-The menus are File, Edit, Selection, View, System, Simulate, Analysis, Extras and Help.
+The menus are File, Edit, Selection, View, System, Simulate, Analysis and Help.
 Menu items are named as they appear in the program.
 
 ## File
@@ -21,8 +21,6 @@ Menu items are named as they appear in the program.
 | Go To Atom... | Find and select an atom. |
 | Clear Logs | Empty the log windows. |
 | Preferences | Display options: colours, cartoon, background, fog and icon set. |
-| AI Assistant (Local Model)... | Chat with a model that runs on this computer. |
-| AI Control Server, AI Control Settings... | Let scripts and AI tools drive the program through a local socket. |
 
 ## Selection
 
@@ -74,18 +72,16 @@ be exported or simulated until the preparation finishes.
 
 ## Simulate
 
-Each item opens a window to set up one kind of calculation. The job runs on the local computer,
-or on a [remote machine](remote-machines.md) chosen in **Run Simulations On**.
+Each item opens a window to set up one kind of calculation. The job runs on the local computer.
 
 - **Single Point Energy**, **Geometry Optimization**, **Molecular Dynamics**, **Normal Modes**,
   **Excited States (MNDO-CI / MOM)**.
 - **Reaction Coordinate Scans** and **Advanced RC Scans**: energy along one or two coordinates.
 - **Nudged Elastic Band (NEB)**: a minimum energy path between two structures.
-- **FENEB...**: free energy along a NEB path.
+- **FENEB...**: free energy along a NEB path. See [FENEB](feneb.md).
 - **Umbrella Sampling**: sampling along a reaction coordinate with restraints.
 - **Search Transition State (Baker)...**, **IRC / Reaction Path...**,
   **Conjugate Peak Refinement...**: transition states and reaction paths.
-- **Run Simulations On** and **Remote Machines...**: where jobs run.
 
 ## Analysis
 
@@ -99,17 +95,6 @@ Analysis windows open on the results of a calculation or on a trajectory.
 - **Surfaces**: isosurfaces and property maps.
 - **FENEB Analysis**, **WHAM**, **Umbrella Sampling Browser...**: the results of FENEB and
   umbrella sampling.
-
-## Extras
-
-Tools that use external programs or preparation steps.
-
-- **Run Packmol...**
-- **Amber:** **Prepare AMBER System (tLeap)...**, **Prepare AMBER System (Metalloprotein)...**,
-  **Prepare Ligand (Antechamber)...**.
-- **NAMD:** **Run NAMD...**, **Run SMD...**.
-- **Run AutoDock Vina...**, **Run AutoDock-GPU...**, **Run DYFFDock...**.
-- **Add Missing Hydrogens...**.
 
 ## Help
 

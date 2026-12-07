@@ -14,13 +14,12 @@ This manual describes **version 3.3.x**. Earlier releases, and older tutorials, 
   nudged elastic band (NEB), umbrella sampling and FENEB (free energy along a NEB path).
 - Analyse trajectories and results: distances and angles, RMSD and RMSF, radial distribution
   functions, Ramachandran plots, surfaces and ligand interactions.
-- Run jobs on remote machines over SSH, with or without a SLURM scheduler.
 
 ## How this manual is organised
 
 - [Installation](installation.md): getting the code, building it and starting the program.
 - [The interface](interface.md): the main window, the menus and the selection tools.
-- [Remote machines](remote-machines.md): setting up a cluster and running jobs on it.
+- [FENEB](feneb.md): free energy along a reaction path, from setup to analysis.
 
 !!! note "Scope"
     Chapters are added as they are checked against the program. Menu names in this manual

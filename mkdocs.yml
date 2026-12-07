@@ -11,7 +11,7 @@ nav:
   - Introduction: index.md
   - Installation: installation.md
   - The interface: interface.md
-  - Remote machines: remote-machines.md
+  - FENEB: feneb.md
 markdown_extensions:
   - admonition
   - tables
