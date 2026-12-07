@@ -491,8 +491,8 @@ def main():
         
         #
         #'''Remote jobs'''
-        main_window.builder.get_object('menuitem_remote_machines')   .hide()  
-        main_window.builder.get_object('menuitem_run_on')   .hide()  
+        #main_window.builder.get_object('menuitem_remote_machines')   .hide()  
+        #main_window.builder.get_object('menuitem_run_on')   .hide()  
         
         #'''extras'''
         main_window.builder.get_object('menuitem_extras') .hide() # Extras
