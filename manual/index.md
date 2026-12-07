@@ -1,10 +1,6 @@
 # EasyHybrid 3 Manual
 
-
-
 ![The EasyHybrid main window](images/main_window.png)
-
-
 
 EasyHybrid is a graphical environment for quantum mechanical (QM), molecular mechanical (MM)
 and hybrid QM/MM simulations with the [pDynamo3](https://github.com/pdynamo/pDynamo3) library.
