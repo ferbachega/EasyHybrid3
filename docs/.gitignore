@@ -1,0 +1,3 @@
+# Temporary files only: everything here is ignored by git except this file.
+*
+!.gitignore
