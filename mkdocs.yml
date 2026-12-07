@@ -1,0 +1,16 @@
+site_name: EasyHybrid 3 - Manual (teste)
+site_description: Manual do EasyHybrid 3
+theme:
+  name: material
+  language: pt-BR
+  features:
+    - navigation.sections
+    - content.code.copy
+nav:
+  - Início: index.md
+  - Execução remota: remote.md
+markdown_extensions:
+  - admonition
+  - tables
+  - pymdownx.highlight
+  - pymdownx.superfences
