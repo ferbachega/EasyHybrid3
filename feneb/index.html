@@ -11,7 +11,7 @@
       
       
       
-        <link rel="prev" href="..">
+        <link rel="prev" href="../interface/">
       
       
       
@@ -23,7 +23,7 @@
     
     
       
-        <title>Execução remota - EasyHybrid 3 - Manual (teste)</title>
+        <title>FENEB - EasyHybrid 3 - Manual (teste)</title>
       
     
     
@@ -64,7 +64,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#execucao-remota" class="md-skip">
+        <a href="#feneb" class="md-skip">
           Pular para conteúdo
         </a>
       
@@ -100,7 +100,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Execução remota
+              FENEB
             
           </span>
         </div>
@@ -203,7 +203,61 @@
   <span class="md-ellipsis">
     
   
-    Início
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The interface
   
 
     
@@ -232,6 +286,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FENEB
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -239,7 +311,7 @@
   <span class="md-ellipsis">
     
   
-    Execução remota
+    FENEB
   
 
     
@@ -248,6 +320,69 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Índice">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#start-a-feneb-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Start a FENEB run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resume-a-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resume a run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#follow-the-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Follow the results
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#check-your-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check your results
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -273,6 +408,58 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Índice
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#start-a-feneb-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Start a FENEB run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resume-a-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resume a run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#follow-the-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Follow the results
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#check-your-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check your results
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -288,13 +475,118 @@
 
 
 
-<h1 id="execucao-remota">Execução remota</h1>
-<p>Texto de exemplo. Um job remoto copia o sistema para a máquina, é submetido ao escalonador
-e os resultados voltam para a pasta local.</p>
-<div class="admonition warning">
-<p class="admonition-title">Exemplo de aviso</p>
-<p>Confirme a pasta de trabalho antes de enviar um job grande.</p>
+<h1 id="feneb">FENEB</h1>
+<p>FENEB (free-energy nudged elastic band) computes the free-energy profile along a reaction
+path. It uses a nudged elastic band (NEB): a chain of images between the reactant and the
+product, relaxed on the free-energy surface. FENEB is run from <strong>Simulate &gt; FENEB...</strong> and its
+results are read in <strong>Analysis &gt; FENEB Analysis</strong>.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The FENEB settings follow the protocols of Semelak et al. (2023), which are offered in the
+window as options. Choose the protocol that matches your study and cite it.</p>
 </div>
+<h2 id="start-a-feneb-run">Start a FENEB run</h2>
+<p>Open <strong>Simulate &gt; FENEB...</strong>. The window has these parts:</p>
+<ol>
+<li>
+<p><strong>Input Setup:</strong> how the initial band is built. Choose the <strong>Input Type</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Input type</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reactant / Product</td>
+<td>You have two structures, the reactant and the product.</td>
+</tr>
+<tr>
+<td>From Coordinates</td>
+<td>You have one structure and define a range for each reaction coordinate.</td>
+</tr>
+<tr>
+<td>From Trajectory</td>
+<td>You have a previous run, scan or NEB, saved as a <code>.ptGeo</code> folder. Each frame becomes an image.</td>
+</tr>
+<tr>
+<td>From Multi-frame Object</td>
+<td>You have a multi-frame object in EasyHybrid. It is converted to a trajectory first.</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>Reaction Coordinates:</strong> the reaction coordinates of the path, one or two (a 2D band is
+   also possible). Each one is a distance or a dihedral, or a set of collective variables.
+   <strong>Use current selection</strong> fills in the atom indices from the selected atoms.</p>
+</li>
+<li><strong>Reaction coordinate space</strong> defines how the coordinates are measured:
+     collective variables, or the Cartesian coordinates of the selected atoms.</li>
+<li><strong>Force constant k</strong> (kJ mol⁻¹ Å⁻²) sets the restraint on each coordinate.</li>
+<li><strong>Band Optimization:</strong></li>
+<li><strong>Number of Images</strong> of the band.</li>
+<li><strong>Band scheme:</strong> images re-spaced evenly after each step (uncoupled), or spring forces
+     between neighbours (coupled NEB).</li>
+<li><strong>Spring force constant</strong>.</li>
+<li><strong>Tangent:</strong> how the path direction is estimated at each image.</li>
+<li><strong>Projection:</strong> the whole reaction coordinate space, or each atom separately.</li>
+<li><strong>Remove rigid-body drift:</strong> superimposes every image on the first one.</li>
+<li><strong>Max. iterations</strong> and <strong>Force tolerance</strong>.</li>
+<li><strong>Integrator:</strong> how the images move.</li>
+<li><strong>Optimizer:</strong> <em>Standard: FIRE with automatic step (recommended)</em>, or the steepest-descent
+     protocol of Semelak et al.</li>
+<li><strong>Step rule:</strong> the step-size rule from the paper or from the authors' code.</li>
+<li><strong>Sampling:</strong> the Langevin dynamics run for each image in every outer iteration.</li>
+<li><strong>Temperature (K)</strong>, <strong>Time step (ps)</strong>, <strong>Collision frequency</strong>.</li>
+<li><strong>Equilibration steps</strong> and <strong>Production steps</strong>.</li>
+<li><strong>Number of Processes</strong>, to run images in parallel.</li>
+<li><strong>Output:</strong></li>
+<li><strong>Job name</strong> and <strong>Working folder</strong>. The job folder is created inside the working folder.</li>
+<li><strong>ptGeo frequency</strong> and <strong>ptRes frequency</strong>: how often the geometries and the
+     results are written.</li>
+<li><strong>Write companion .ptGeo geometry trajectory</strong>, and <em>Keep a numbered trajectory copy every
+     iteration</em>.</li>
+</ol>
+<p>Click <strong>Run</strong> to start. <strong>Export Script</strong> writes the run as a script, to run it outside the
+program.</p>
+<div class="admonition tip">
+<p class="admonition-title">Setting the working folder</p>
+<p>Each system has a working folder. You can change it in <strong>System &gt; Change Working Folder...</strong>
+or in the FENEB window itself. The FENEB job is stored in that folder.</p>
+</div>
+<h2 id="resume-a-run">Resume a run</h2>
+<p>A stopped run can continue where it stopped. In the setup window, use the <strong>Previous run
+folder</strong> field and choose the job folder that holds <code>feneb.restart</code>. The band is read from the
+last saved state, and the iterations continue from there.</p>
+<h2 id="follow-the-results">Follow the results</h2>
+<p>Open <strong>Analysis &gt; FENEB Analysis</strong> and choose the job folder. The window shows:</p>
+<ul>
+<li><strong>The barrier along the run:</strong> the energy barrier as a function of the iteration. Use
+  <strong>Suggest start</strong> to find the first iteration after which the barrier stops changing beyond
+  its statistical error.</li>
+<li><strong>The profile:</strong> the free-energy profile along the path, with the energy unit selectable
+  in the window.</li>
+<li><strong>The images:</strong> every image of the band. Click an image to select it, then use
+  <strong>Show in the Images tab</strong> or <strong>Create an EasyHybrid object from the selected images</strong> to
+  view its geometry.</li>
+<li><strong>Average profiles:</strong> the profile averaged over the last iterations (<strong>Last 20</strong> by default).</li>
+</ul>
+<p>To follow a run that is still running, use <strong>Follow a running job</strong>.</p>
+<p>To compare runs, use <strong>Add run to compare...</strong>. Runs with other seeds or protocols give the
+run-to-run standard deviation, which is the error of the barrier.</p>
+<p><strong>Export profile (CSV)...</strong>, <strong>Export report...</strong>, <strong>Export images...</strong> and
+<strong>Save plot as image...</strong> write the results to files.</p>
+<h2 id="check-your-results">Check your results</h2>
+<ul>
+<li>The barrier is reliable only when it has stopped changing with the iteration. Check the
+  barrier plot before using the value.</li>
+<li>Compare at least two runs with different seeds or starting bands when you report a
+  barrier.</li>
+<li>The examples in solvent are not yet fully validated. Check the convergence of your own
+  system before you trust the values.</li>
+</ul>
 
 
 

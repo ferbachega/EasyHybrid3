@@ -12,7 +12,7 @@
       
       
       
-        <link rel="next" href="remote/">
+        <link rel="next" href="installation/">
       
       
         
@@ -64,7 +64,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#easyhybrid-3" class="md-skip">
+        <a href="#easyhybrid-3-manual" class="md-skip">
           Pular para conteúdo
         </a>
       
@@ -100,7 +100,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Início
+              Introduction
             
           </span>
         </div>
@@ -212,7 +212,7 @@
   <span class="md-ellipsis">
     
   
-    Início
+    Introduction
   
 
     
@@ -230,7 +230,7 @@
   <span class="md-ellipsis">
     
   
-    Início
+    Introduction
   
 
     
@@ -256,10 +256,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#exemplo-de-tabela" class="md-nav__link">
+  <a href="#what-you-can-do" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Exemplo de tabela
+        What you can do
       
     </span>
   </a>
@@ -267,10 +267,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#exemplo-de-codigo" class="md-nav__link">
+  <a href="#how-this-manual-is-organised" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Exemplo de código
+        How this manual is organised
       
     </span>
   </a>
@@ -292,14 +292,68 @@
   
   
     <li class="md-nav__item">
-      <a href="remote/" class="md-nav__link">
+      <a href="installation/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Execução remota
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="interface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="feneb/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FENEB
   
 
     
@@ -339,10 +393,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#exemplo-de-tabela" class="md-nav__link">
+  <a href="#what-you-can-do" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Exemplo de tabela
+        What you can do
       
     </span>
   </a>
@@ -350,10 +404,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#exemplo-de-codigo" class="md-nav__link">
+  <a href="#how-this-manual-is-organised" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Exemplo de código
+        How this manual is organised
       
     </span>
   </a>
@@ -377,37 +431,31 @@
 
 
 
-<h1 id="easyhybrid-3">EasyHybrid 3</h1>
-<p>Página de <strong>teste</strong> do manual online. Serve para avaliar a aparência e a navegação.</p>
+<h1 id="easyhybrid-3-manual">EasyHybrid 3 Manual</h1>
+<p>EasyHybrid is a graphical environment for quantum mechanical (QM), molecular mechanical (MM)
+and hybrid QM/MM simulations with the <a href="https://github.com/pdynamo/pDynamo3">pDynamo3</a> library.
+It is built with Python 3, GTK 3 and the VISMOL OpenGL graphics engine.</p>
+<p>This manual describes <strong>version 3.3.x</strong>. Earlier releases, and older tutorials, may differ.</p>
+<h2 id="what-you-can-do">What you can do</h2>
+<ul>
+<li>Build and edit molecular systems, and assign force fields (AMBER, CHARMM, OPLS, DYFF).</li>
+<li>Prepare QM/MM partitions and select QC, fixed and free atoms.</li>
+<li>Run single points, geometry optimizations, molecular dynamics, normal modes, scans,
+  nudged elastic band (NEB), umbrella sampling and FENEB (free energy along a NEB path).</li>
+<li>Analyse trajectories and results: distances and angles, RMSD and RMSF, radial distribution
+  functions, Ramachandran plots, surfaces and ligand interactions.</li>
+</ul>
+<h2 id="how-this-manual-is-organised">How this manual is organised</h2>
+<ul>
+<li><a href="installation/">Installation</a>: getting the code, building it and starting the program.</li>
+<li><a href="interface/">The interface</a>: the main window, the menus and the selection tools.</li>
+<li><a href="feneb/">FENEB</a>: free energy along a reaction path, from setup to analysis.</li>
+</ul>
 <div class="admonition note">
-<p class="admonition-title">Versão de teste</p>
-<p>Este texto não é o manual final. Os capítulos reais serão escritos a partir da interface atual.</p>
+<p class="admonition-title">Scope</p>
+<p>Chapters are added as they are checked against the program. Menu names in this manual
+follow the menus of the main window.</p>
 </div>
-<h2 id="exemplo-de-tabela">Exemplo de tabela</h2>
-<table>
-<thead>
-<tr>
-<th>Recurso</th>
-<th>Onde fica</th>
-<th>Estado</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Execução remota</td>
-<td>Simulate &gt; Remote Machines</td>
-<td>Validado em SLURM</td>
-</tr>
-<tr>
-<td>FENEB</td>
-<td>Simulate &gt; FENEB</td>
-<td>Em revisão</td>
-</tr>
-</tbody>
-</table>
-<h2 id="exemplo-de-codigo">Exemplo de código</h2>
-<div class="highlight"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>remote.profiles<span class="w"> </span><span class="nb">export</span><span class="w"> </span>meu_cluster<span class="w"> </span>perfil.json<span class="w"> </span>--no-host
-</code></pre></div>
 
 
 
