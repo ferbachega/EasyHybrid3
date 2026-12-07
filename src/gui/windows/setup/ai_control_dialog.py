@@ -39,7 +39,7 @@ class AIControlDialog:
         intro.set_max_width_chars(70)
         intro.set_markup("Lets scripts and AI assistants (Claude Code through the MCP server, or "
                          "<tt>ehctl</tt>) drive this window through a local socket that only your user "
-                         "can open. See <tt>docs/AI_CONTROL.md</tt>.")
+                         "can open.")
         box.pack_start(intro, False, False, 0)
 
         # ------------------------------------------------------------ tokens

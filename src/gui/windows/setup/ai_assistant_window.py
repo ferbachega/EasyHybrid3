@@ -114,7 +114,7 @@ class AIAssistantWindow:
 
         self.window.show_all()
         self._write("The assistant uses a model running on this computer and the same commands as the "
-                    "AI control server (docs/AI_CONTROL.md). Local models answer questions and run "
+                    "AI control server. Local models answer questions and run "
                     "short tasks well; long protocols are better planned with a larger model.\n", "note")
         self._load_models()
 
