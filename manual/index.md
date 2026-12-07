@@ -1,19 +1,27 @@
-# EasyHybrid 3
+# EasyHybrid 3 Manual
 
-Página de **teste** do manual online. Serve para avaliar a aparência e a navegação.
+EasyHybrid is a graphical environment for quantum mechanical (QM), molecular mechanical (MM)
+and hybrid QM/MM simulations with the [pDynamo3](https://github.com/pdynamo/pDynamo3) library.
+It is built with Python 3, GTK 3 and the VISMOL OpenGL graphics engine.
 
-!!! note "Versão de teste"
-    Este texto não é o manual final. Os capítulos reais serão escritos a partir da interface atual.
+This manual describes **version 3.3.x**. Earlier releases, and older tutorials, may differ.
 
-## Exemplo de tabela
+## What you can do
 
-| Recurso | Onde fica | Estado |
-|---|---|---|
-| Execução remota | Simulate > Remote Machines | Validado em SLURM |
-| FENEB | Simulate > FENEB | Em revisão |
+- Build and edit molecular systems, and assign force fields (AMBER, CHARMM, OPLS, DYFF).
+- Prepare QM/MM partitions and select QC, fixed and free atoms.
+- Run single points, geometry optimizations, molecular dynamics, normal modes, scans,
+  nudged elastic band (NEB), umbrella sampling and FENEB (free energy along a NEB path).
+- Analyse trajectories and results: distances and angles, RMSD and RMSF, radial distribution
+  functions, Ramachandran plots, surfaces and ligand interactions.
+- Run jobs on remote machines over SSH, with or without a SLURM scheduler.
 
-## Exemplo de código
+## How this manual is organised
 
-```bash
-python3 -m remote.profiles export meu_cluster perfil.json --no-host
-```
+- [Installation](installation.md): getting the code, building it and starting the program.
+- [The interface](interface.md): the main window, the menus and the selection tools.
+- [Remote machines](remote-machines.md): setting up a cluster and running jobs on it.
+
+!!! note "Scope"
+    Chapters are added as they are checked against the program. Menu names in this manual
+    follow the menus of the main window.

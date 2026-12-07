@@ -8,8 +8,10 @@ theme:
     - navigation.sections
     - content.code.copy
 nav:
-  - Início: index.md
-  - Execução remota: remote.md
+  - Introduction: index.md
+  - Installation: installation.md
+  - The interface: interface.md
+  - Remote machines: remote-machines.md
 markdown_extensions:
   - admonition
   - tables
