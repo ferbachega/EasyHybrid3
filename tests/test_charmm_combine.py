@@ -31,6 +31,8 @@ if not os.getenv("PDYNAMO3_PARAMETERS"):
 from ehbackend.charmm import combine, prep                       # noqa: E402
 
 _EXAMPLES = os.path.join(_REPO_ROOT, "examples", "combine_charmm_parameters")
+pytestmark = pytest.mark.skipif(not os.path.isdir(_EXAMPLES),
+                                reason="example parameter files not in the repository: " + _EXAMPLES)
 THEOPHYLLINE_PSF = os.path.join(_EXAMPLES, "theophylline.psf")
 THEOPHYLLINE_PRM = os.path.join(_EXAMPLES, "theophylline.prm")
 VALACYCLOVIR_PSF = os.path.join(_EXAMPLES, "valacyclovir.psf")

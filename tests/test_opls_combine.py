@@ -43,6 +43,8 @@ _PROTEIN = prep.parameter_set_path("protein")
 #   /harmonicAngleParameters.yaml); ZZ and everything that touches it is
 #   brand new.
 _EXAMPLES = os.path.join(_REPO_ROOT, "examples", "combine_opls_parameters")
+pytestmark = pytest.mark.skipif(not os.path.isdir(_EXAMPLES),
+                                reason="example parameter files not in the repository: " + _EXAMPLES)
 _KEY_PATH = os.path.join(_EXAMPLES, "ligand.key")
 _XYZ_PATH = os.path.join(_EXAMPLES, "ligand.xyz")
 
