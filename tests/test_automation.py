@@ -29,7 +29,9 @@ def server(tmp_path, monkeypatch):
     loop = GLib.MainLoop()
     thread = threading.Thread(target=loop.run, daemon=True)
     thread.start()
-    srv = server_module.ControlServer(_FakeMain(), path=str(tmp_path / "eh.sock"), exit_handlers=False)
+    from automation import settings as ai_settings
+    srv = server_module.ControlServer(_FakeMain(), path=str(tmp_path / "eh.sock"), exit_handlers=False,
+                                      settings=dict(ai_settings.DEFAULTS, allow_python=True))
     srv.start()
     yield srv
     srv.stop()
@@ -102,6 +104,20 @@ def test_events_returned_with_reply(server):
         reply = client.request("python", {"code": "from automation import events\nevents.record('info', 'hello')\nresult = 41 + 1"})
     assert reply["ok"] and reply["result"]["result"] == 42
     assert [e["text"] for e in reply["events"]] == ["hello"]
+
+
+def test_python_off_by_default(server):
+    from automation import settings as ai_settings
+    from automation.client import EasyHybridClient
+    from automation.mcp_server import tool_list
+    assert ai_settings.DEFAULTS["allow_python"] is False
+    assert "python" not in [t["name"] for t in tool_list(dict(ai_settings.DEFAULTS))]
+    server.apply_settings(dict(ai_settings.DEFAULTS))
+    with EasyHybridClient(server.path, timeout=10) as client:
+        reply = client.request("python", {"code": "result = 1"})
+        assert reply["ok"] is False and "is off" in reply["error"]
+        assert "python" not in [s["name"] for s in client.call("describe")]
+    server.apply_settings(dict(ai_settings.DEFAULTS, allow_python=True))
 
 
 def test_mcp_server(server, monkeypatch):

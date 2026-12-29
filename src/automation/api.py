@@ -1751,73 +1751,74 @@ class AutomationAPI:
 
     @off_main_thread
     def mbar(self, folder=None, sys=None, job=None, bins=100, temperature=None, name="mbar", resamples=0,
-             detail=None):
+             discard=0.0, stride=1, blocks=True, convergence=True, wham=False, reference="minimum",
+             reference_value=None, detail=None):
         """ PMF of an umbrella sampling run by MBAR (multistate Bennett acceptance ratio), as numbers.
 
-        Uses every window at once (all their samples, each with its own bias); compare with wham.
-        Writes <run>/mbar/<name>_pmf.dat (RC, PMF in kJ/mol) and, for each neighbouring pair of
-        windows, the free-energy difference by BAR (bar_differences: a check of the overlap).
+        The same analysis as Analysis > MBAR Free Energy: every window at once, the zero at the lowest
+        well-sampled point, the reactant, barrier top and product with the barrier and the reaction
+        free energy (with bootstrap errors when resamples > 1), the overlap of neighbouring windows,
+        the correlation of the samples, the PMF of each half of the data, and warnings. Report the
+        warnings with the numbers. Writes <run>/mbar/<name>_pmf.dat and <name>_windows.dat.
         1D runs only.
 
         Args:
           folder: the run folder (or sys and job of the umbrella sampling)
           bins: bins of the PMF along RC1
           temperature: K (default: that of the run)
-          resamples: bootstrap resamples of each window for the error bars (0 = none; 200 is usual)
+          resamples: bootstrap resamples for the error bars (0 = none; 50 is enough, about 1-3 min)
+          discard: fraction (0-1) of each window's samples dropped at its start (equilibration)
+          stride: use every n-th sample
+          blocks: bootstrap in blocks of g correlated samples (true, recommended) or single samples
+          convergence: also the PMF of each half of the data and of growing fractions
+          wham: also WHAM on the same samples and bins, for comparison (false: pDynamo's WHAM file, if any)
+          reference: where the PMF is zero: "minimum" (lowest well-sampled bin), "global" or "value"
+          reference_value: the RC value for reference="value"
           detail: "summary" (no PMF arrays; they are in pmf_file) or "full" (default: the AI settings)
         """
-        import glob
-        import re
         import numpy as np
-        from util import free_energy_estimators as fe
-        from ehbackend.us_data import USRun, read_ptres
+        from util import mbar_analysis as MA
         folder = self._us_folder(folder, sys, job)
-        run = USRun(folder)
-        if run.dims != 1:
-            raise APIError("mbar works on 1D umbrella runs (this run has {} reaction coordinates).".format(run.dims))
-        files = sorted(glob.glob(os.path.join(folder, "data_collection", "window*.ptRes")),
-                       key=lambda f: int(re.findall(r"window(\d+)", os.path.basename(f))[0]))
-        if len(files) < 2:
-            raise APIError("MBAR needs at least two windows in {}.".format(os.path.join(folder, "data_collection")))
-        temperature = float(temperature or run.temperature)
-        kT = 0.0083144626 * temperature
-        targets, forces, samples = [], [], []
-        for path in files:
-            target, force, values = read_ptres(path)
-            targets.append([target[0]])
-            forces.append([force[0]])
-            samples.append(values[:, :1])
-        result = fe.mbar(samples, np.array(targets), np.array(forces), kT)
-        if not result["converged"]:
-            raise APIError("The MBAR equations did not converge in {} iterations.".format(result["iterations"]))
-        out_folder = os.path.join(folder, "mbar")
-        os.makedirs(out_folder, exist_ok=True)
-        pmf_file = os.path.join(out_folder, "{}_pmf.dat".format(name))
-        errors = None
-        if int(resamples) > 1:
-            x, F, se, lo, hi = fe.bootstrap_pmf(samples, np.array(targets), np.array(forces), kT,
-                                                bins=int(bins), resamples=int(resamples))
-            errors = np.column_stack([se, lo, hi])
-        else:
-            x, F = fe.pmf_1d(result, bins=int(bins))
-        with open(pmf_file, "w") as f:
-            f.write("# RC1  PMF(kJ/mol)  (MBAR, {} windows, {} K)\n".format(len(files), temperature))
-            if errors is not None:
-                f.write("#  standard error, lower and upper 95 % (bootstrap, {} resamples)\n".format(int(resamples)))
-            for i, (xi, fi) in enumerate(zip(x, F)):
-                row = "{:14.6f} {:>14}".format(xi, "{:.6f}".format(fi) if np.isfinite(fi) else "nan")
-                if errors is not None:
-                    row += "".join(" {:>14}".format("{:.6f}".format(v) if np.isfinite(v) else "nan") for v in errors[i])
-                f.write(row + "\n")
-        ok = np.isfinite(F)
-        xs, Fs = x[ok], F[ok]
-        out = {"pmf_file": pmf_file, "unit": "kJ/mol", "windows": len(files), "converged": bool(result["converged"]),
-               "iterations": result["iterations"],
-               "window_free_energies": np.round(result["free_energy"] - result["free_energy"][0], 3).tolist(),
-               "bar_differences": np.round(fe.bar_pairs(samples, np.array(targets), np.array(forces), kT), 3).tolist()}
-        out.update(_profile_1d(xs, Fs))
+        try:
+            r = MA.analyse(folder, bins=int(bins), resamples=int(resamples), temperature=temperature,
+                           discard=float(discard), stride=int(stride), reference=reference,
+                           reference_value=reference_value, blocks=bool(blocks), convergence=bool(convergence),
+                           wham=bool(wham))
+        except ValueError as error:
+            raise APIError(str(error))
+        pmf_file, windows_file = MA.write_outputs(r, name=name)
+        P, L, C = r["pmf"], r["landmarks"], r["convergence"]
+        rnd = lambda v, n=3: None if v is None else round(float(v), n)
+        g = [w["g"] for w in r["windows"]]
+        out = {"pmf_file": pmf_file, "windows_file": windows_file, "unit": "kJ/mol", "rc": r["rc_label"],
+               "windows": len(r["windows"]), "temperature": r["temperature"], "converged": bool(r["converged"]),
+               "solver": r["solver"], "iterations": r["iterations"], "zero_at": rnd(P["reference_rc"], 4),
+               "bootstrap": {"resamples": r["resamples"], "blocks": r["blocks"]} if r["resamples"] > 1 else None,
+               "lowest_neighbour_overlap": rnd(min(r["overlap"]["neighbour"])),
+               "statistical_inefficiency": [rnd(min(g), 1), rnd(max(g), 1)],
+               "independent_samples": int(sum(w["n_eff"] for w in r["windows"])),
+               "warnings": r["warnings"] or None}
+        if L:
+            out["barrier"] = rnd(L["barrier"], 2)
+            out["reaction_free_energy"] = rnd(L["reaction"], 2)
+            if "barrier_se" in L:
+                out["barrier_error"] = rnd(L["barrier_se"], 2)
+                out["reaction_free_energy_error"] = rnd(L["reaction_se"], 2)
+            out["reactant_rc"], out["ts_rc"], out["product_rc"] = (rnd(L[k]["rc"], 4) for k in ("reactant", "ts", "product"))
+        if C and L:
+            out["halves"] = {k: {"barrier": rnd(v["barrier"], 2), "reaction_free_energy": rnd(v["reaction"], 2)}
+                             for k, v in C["halves"].items()}
+        if r["wham"] is not None:
+            out["wham"] = {"source": r["wham"].get("source"),
+                           "max_difference_from_mbar": rnd(r["wham"].get("max_difference"), 2)}
+        ok = np.isfinite(P["F"])
+        out.update(_profile_1d(P["x"][ok], P["F"][ok]))
         if not self._summary(detail):
-            out.update({"RC1": np.round(xs, 4).tolist(), "PMF": np.round(Fs, 3).tolist()})
+            out.update({"RC1": np.round(P["x"][ok], 4).tolist(), "PMF": np.round(P["F"][ok], 3).tolist(),
+                        "window_free_energies": [rnd(w["f"]) for w in r["windows"]],
+                        "bar_differences": [rnd(w["bar_next"]) for w in r["windows"][:-1]]})
+            if P["se"] is not None:
+                out["PMF_error"] = np.round(P["se"][ok], 3).tolist()
         return out
 
     def wham(self, folder=None, sys=None, job=None, bins=100, bins_rc2=None, temperature=None,
@@ -3071,6 +3072,7 @@ _PY_TYPES = {int: "integer", float: "number", bool: "boolean", str: "string", li
 
 # . arguments whose default is None: type and a default description
 _KNOWN_ARGS = {
+    "reference_value": ({"type": "number"}, None),
     "tangent": ({"type": "string"}, None), "force_metric": ({"type": "string"}, None), "resume_from": ({"type": "string"}, None),
     "region":    ({"type": ["array", "string"]}, "0-based atoms to draw: [0, 4] or \"0-10,15\" (default: the QC region)"),
     "frames":    ({"type": ["array", "string"]}, "frame indices: [0, -1] or \"0,12,-1\" (default: first and last)"),

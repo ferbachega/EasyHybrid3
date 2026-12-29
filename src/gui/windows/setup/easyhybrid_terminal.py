@@ -1899,7 +1899,7 @@ class Command:
         return "Paused at frame {}.".format(int(self.vm_session.get_frame() or 0))
 
     def cmd_control(self, state=None, dialogs=None, _args=None, **_):
-        """ Control server for scripts and AI assistants (docs/AI_CONTROL.md):
+        """ Control server for scripts and AI assistants (src/automation/README.md):
         a Unix socket used by src/automation/ehctl.py and by the MCP server.
         It uses the options of Edit > AI Control Settings (token use, model,
         dialogs); dialogs=true/false overrides the dialog option.

@@ -10,4 +10,4 @@
 #    ehctl.py       command-line client:  python3 src/automation/ehctl.py state
 #    mcp_server.py  Model Context Protocol server (stdio) for AI assistants
 #
-#  See docs/AI_CONTROL.md.
+#  See src/automation/README.md.

@@ -66,7 +66,8 @@ class EasyHybridClient:
             except OSError as error:
                 sock.close()
                 raise EasyHybridError("EasyHybrid is not running with the control server ({}: {}). "
-                                      "Start it with: python3 easyhybrid.py --control".format(self.path, error))
+                                      "Start it with the MCP tool `launch`, with: python3 easyhybrid.py --control, "
+                                      "or in the window with Edit > AI Control Server.".format(self.path, error))
             self._sock = sock
             self._reader = sock.makefile("r", encoding="utf-8")
         return self

@@ -26,18 +26,40 @@ from automation.client import EasyHybridClient, EasyHybridError, launch       # 
 
 PROTOCOL_VERSION = "2025-06-18"
 
+# . commands that start a job the control server may wait for (auto-wait): the call can stay open
+LONG_TOOLS = ("optimize", "scan", "md", "neb", "umbrella", "feneb", "metadynamics", "simulate")
+
+
+def easyhybrid_version():
+    """ EASYHYBRID_VERSION of _version.py (the MCP server runs without the GUI). """
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "_version.py")
+    try:
+        import re
+        with open(path) as f:
+            m = re.search(r"EASYHYBRID_VERSION\s*=\s*[\"']([^\"']+)[\"']", f.read())
+        return m.group(1) if m else "unknown"
+    except OSError:
+        return "unknown"
+
 INSTRUCTIONS = """EasyHybrid is a GUI for QC/MM and molecular simulations (pDynamo3).
 These tools drive a running EasyHybrid window; call `launch` first if it is not running.
 Start with `state`: it lists systems (sys=id), objects (obj=id: coordinate sets and trajectories),
 running jobs and open dialogs. Atom indices are 0-based pDynamo indices (see `atoms`).
-Simulations (optimize, scan, md, neb, simulate) return a job at once: call `wait`, then
-`import_result` to get the trajectory as a new object, and `pes` for the energies as numbers.
-Umbrella sampling: `umbrella` (windows from a finished scan job), `wait`, then `us_check` (do not
-trust the PMF when its verdict is "fail") and `wham` for the free energy profile.
+Structures: `load` a file or `fetch_structure` (PDB / AlphaFold DB); `set_qc` and `fix_atoms` set the model.
+Simulations (optimize, scan, md, neb, feneb, umbrella, metadynamics) return a job: `wait`, then
+`import_result` for the trajectory as a new object and `pes` / `job_summary` for the numbers.
+Free energy:
+- Umbrella sampling: `umbrella` (windows from a finished scan job) -> `wait` -> `us_check` (do not
+  trust a PMF whose verdict is "fail") -> `mbar` (preferred: error bars, barrier and reaction free
+  energy, overlap and convergence warnings) and/or `wham`. Report the warnings with the numbers.
+- FENEB: `feneb` (band from a scan or NEB) -> `wait` -> `job_summary` (barrier, convergence verdict).
+- Metadynamics: `metadynamics` -> `wait` -> `metadynamics_analysis`.
+Docking: `pockets` -> `dock` -> `dock_results`; `interactions` for the contacts of a ligand.
 Messages that dialogs would show come back in `events`; a question dialog makes a reply
 "pending": read it with `dialogs`, answer with `dialog_respond`, then call `result`.
-Use `screenshot` to look at the 3D view or a window, and `terminal` for display commands
-(show/hide/color/center/select; `terminal command="help"`). Energies are in kJ/mol, distances in A."""
+Use `screenshot` to look at the 3D view or a window, `export` for figures and movies, and `terminal`
+for display commands (show/hide/color/center/select; `terminal command="help"`).
+Energies are in kJ/mol, distances in Angstrom. Write "QC/MM", never "QM/MM"."""
 
 EXTRA_TOOLS = [
     {"name": "launch", "description": "Starts EasyHybrid (GUI) with the control server, if it is not running.",
@@ -76,6 +98,8 @@ def tool_list(settings=None):
     short = settings.get("short_tools")
     tools = []
     for s in command_schemas():
+        if s["name"] in ai_settings.CODE_COMMANDS and not settings.get("allow_python"):
+            continue                          # . off by default: not even offered
         if short:
             tools.append({"name": s["name"], "description": s["summary"], "inputSchema": _short_schema(s["inputSchema"])})
         else:
@@ -140,8 +164,9 @@ class MCPServer:
         if name == "wait":
             args.setdefault("timeout", 1800)
             timeout = float(args["timeout"]) + 30
-        if name in ("optimize", "scan", "md", "neb", "umbrella"):
-            timeout = 3600                    # . auto-wait may keep the call open
+        if name in LONG_TOOLS:
+            ai = ai_settings.load()
+            timeout = max(3600, float(ai.get("wait_limit") or 600) + 600)   # . auto-wait may keep the call open
         if name == "dock" and args.get("wait", True):
             timeout = 4 * 3600                # . dyffdock: minutes per ligand
         reply = self._forward(name, args, timeout)
@@ -168,7 +193,7 @@ class MCPServer:
         if method == "initialize":
             result = {"protocolVersion": params.get("protocolVersion") or PROTOCOL_VERSION,
                       "capabilities": {"tools": {"listChanged": False}},
-                      "serverInfo": {"name": "easyhybrid", "version": "3.2"},
+                      "serverInfo": {"name": "easyhybrid", "version": easyhybrid_version()},
                       "instructions": instructions()}
         elif method == "ping":
             result = {}

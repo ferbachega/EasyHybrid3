@@ -268,7 +268,8 @@ class ControlServer:
         reply = {"id": rid}
         try:
             if method == "describe":
-                reply.update(ok=True, result=command_schemas())
+                reply.update(ok=True, result=[s for s in command_schemas()
+                                              if self.settings.get("allow_python") or s["name"] not in ai_settings.CODE_COMMANDS])
             elif method == "wait":
                 reply.update(ok=True, result=self._wait(**params))
             elif method == "result":
@@ -278,6 +279,10 @@ class ControlServer:
             else:
                 if not method or method.startswith("_") or not callable(getattr(self.api, method, None)):
                     raise APIError("Unknown command '{}'. Use describe.".format(method))
+                if method in ai_settings.CODE_COMMANDS and not self.settings.get("allow_python"):
+                    raise APIError("The '{}' command (Python code inside EasyHybrid) is off. The user can turn it on in "
+                                   "Edit > AI Control Settings (\"Allow Python code\"). Use the other commands "
+                                   "instead.".format(method))
                 reply.update(self._call(method, params, timeout))
                 wait = params.get("wait")
                 if wait is None:
@@ -304,7 +309,7 @@ class ControlServer:
 
     def _finish(self, method, job):
         """ auto-wait: waits for the job, then imports and summarizes its
-            result (pes for scan/neb, us_check + wham for umbrella). """
+            result (pes for scan/neb, us_check + wham + mbar for umbrella). """
         sys_id, job_id = job.get("system"), job.get("job")
         info = self._wait(sys=sys_id, job=job_id, timeout=self.settings.get("wait_limit", 600))
         out = {"job": job_id, "system": sys_id, "type": job.get("type"), "status": info.get("status")}
@@ -320,13 +325,16 @@ class ControlServer:
         steps = []
         if method == "umbrella":
             steps = [("check", "us_check", {"sys": sys_id, "job": job_id}),
-                     ("pmf", "wham", {"sys": sys_id, "job": job_id})]
+                     ("pmf", "wham", {"sys": sys_id, "job": job_id}),
+                     ("mbar", "mbar", {"sys": sys_id, "job": job_id})]       # . 1D only: an error entry for 2D
         else:
             steps = [("imported", "import_result", {"sys": sys_id, "job": job_id})]
             if method in ("scan", "neb"):
                 steps.append(("energies", "pes", {"sys": sys_id, "job": job_id}))
         for key, command, params in steps:
             r = self._call(command, params, 600)
+            if key == "mbar" and not r.get("ok") and "1D" in str(r.get("error")):
+                continue                              # . 2D umbrella: WHAM only
             out[key] = r.get("result") if r.get("ok") else {"error": r.get("error")}
         return out
 
