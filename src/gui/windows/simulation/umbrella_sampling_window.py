@@ -61,6 +61,9 @@ HOME        = os.environ.get('HOME')
 
 
 ##====================================================================================
+from util.window_parent import attach_to_main
+
+
 class UmbrellaSamplingWindow(Gtk.Window):
     """ Class doc """
     
@@ -146,7 +149,7 @@ class UmbrellaSamplingWindow(Gtk.Window):
             
             self.window = self.builder.get_object('umbrella_samppling_window')
             self.window.set_title('Umbrella Sampling')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
             self.window.connect("destroy", self.close_window)
             
 
@@ -315,9 +318,11 @@ class UmbrellaSamplingWindow(Gtk.Window):
             # behavior before the simple box was re-enabled.
             self.builder.get_object('checkbtn_advanced_mode').set_active(True)
             self.on_advanced_mode_toggled(None)
+            self.refresh_array_controls()
             self.Visible  = True
 
         else:
+            self.refresh_array_controls()
             self.window.present()
             
     def close_window (self, button, data  = None):
@@ -440,9 +445,47 @@ class UmbrellaSamplingWindow(Gtk.Window):
             rc_box.entry_dmin_coord.set_sensitive(sensitive)
             rc_box.label_step_size .set_sensitive(sensitive)
 
+    def refresh_array_controls(self):
+        """ The array option shows only for a parallel umbrella (input type 1 or 2) and only when the machine
+            chosen in Simulate > Run Simulations On is a SLURM cluster (its profile's scheduler). """
+        if getattr(self, 'checkbtn_array', None) is None:
+            return                              # . built on first use (see _ensure_array_controls)
+        from remote import profiles
+        target = getattr(self.main.p_session, 'remote_target', None)
+        profile = profiles.load_all().get(target) if target else None
+        slurm = bool(profile) and profile.get('scheduler') == 'slurm'
+        _type = self.builder.get_object('combobox_input_type').get_active()
+        self.array_box.set_visible(slurm and _type in (1, 2))
+
+    def _ensure_array_controls(self):
+        """ 'Split the windows into SLURM array tasks' for a remote run of a parallel umbrella. Created once,
+            in the input grid under the Number of CPUs (CPUs per task). """
+        if getattr(self, 'checkbtn_array', None) is not None:
+            return
+        grid = self.builder.get_object('ncpus_spinbutton').get_parent()
+        top = 1 + max([grid.child_get_property(c, 'top-attach') for c in grid.get_children()] or [0])
+        self.checkbtn_array = Gtk.CheckButton(label="Split the windows into SLURM array tasks (remote)")
+        self.checkbtn_array.set_tooltip_text(
+            "Each task runs some of the windows on any node of the remote SLURM machine; the results are "
+            "merged when all tasks end. Needs Simulate > Run Simulations On a SLURM machine, and a parallel "
+            "umbrella (one frame per window). Number of CPUs = CPUs per task.")
+        self.spin_array_tasks = Gtk.SpinButton.new_with_range(1, 1000, 1)
+        self.spin_array_tasks.set_value(8)
+        self.spin_array_tasks.set_tooltip_text("Number of array tasks (never more than the windows)")
+        self.spin_array_tasks.set_sensitive(False)
+        self.checkbtn_array.connect("toggled", lambda w: self.spin_array_tasks.set_sensitive(w.get_active()))
+        self.array_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        self.array_box.pack_start(self.checkbtn_array, False, False, 0)
+        self.array_box.pack_start(self.spin_array_tasks, False, False, 0)
+        grid.attach(self.array_box, 0, top, 2, 1)
+        self.array_box.show_all()
+        self.array_box.set_visible(False)
+
     def on_combobox_inputtype (self, combobox):
         """ Function doc """
         _type =  combobox.get_active()
+        self._ensure_array_controls()
+        self.refresh_array_controls()
 
         if _type == 0:
             self.builder.get_object('label_input_trajectory').hide()
@@ -819,6 +862,11 @@ class UmbrellaSamplingWindow(Gtk.Window):
                 parameters["NmaxThreads"] = int(self.builder.get_object('ncpus_spinbutton').get_value())
             else:
                 parameters["NmaxThreads"] = 1
+
+        # . split into SLURM array tasks: only for a parallel umbrella (checked again when the run starts)
+        self._ensure_array_controls()
+        if self.array_box.get_visible() and self.checkbtn_array.get_active():
+            parameters["array_tasks"] = int(self.spin_array_tasks.get_value())
 
         
         
@@ -1210,7 +1258,7 @@ class UmbrellaSamplingWindow_old(Gtk.Window):
             
             self.window = self.builder.get_object('umbrella_samppling_window')
             self.window.set_title('Umbrella Sampling')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
             self.window.connect("destroy", self.close_window)
             
 

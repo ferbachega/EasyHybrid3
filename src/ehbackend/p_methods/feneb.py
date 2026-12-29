@@ -215,6 +215,7 @@ class FENEBRun:
                     timeStep           = float(parameters["timeStep"]),
                     temperature        = float(parameters["temperature"]),
                     collisionFrequency = float(parameters["collisionFrequency"]),
+                    **({} if parameters.get("removeRotationTranslation", True) else {"removeRotationTranslation": False}),
                     forceTolerance     = float(parameters.get("endpoint_force_tolerance", 10.46)),
                     log=log)
         log.Paragraph("FENEB extreme {}: converged = {} after {} iteration(s).".format(
@@ -418,6 +419,7 @@ class FENEBRun:
             timeStep                        = float(parameters["timeStep"]),
             temperature                     = float(parameters["temperature"]),
             collisionFrequency              = float(parameters["collisionFrequency"]),
+            **({} if parameters.get("removeRotationTranslation", True) else {"removeRotationTranslation": False}),
             springForceConstant             = float(parameters["springForceConstant"]),
             forceTolerance                  = float(parameters["forceTolerance"]),
             spacingTolerance                = float(parameters.get("spacingTolerance", 0.0001)),

@@ -740,9 +740,9 @@
                   <object class="GtkEntry" id="entry_force_tolerance">
                     <property name="visible">True</property>
                     <property name="can-focus">True</property>
-                    <property name="text" translatable="yes">2.0</property>
+                    <property name="text" translatable="yes">10.46</property>
                     <property name="width-chars">10</property>
-                    <property name="tooltip-text" translatable="yes">Convergence threshold on the maximum per-image RMS perpendicular force.</property>
+                    <property name="tooltip-text" translatable="yes">Convergence threshold on the maximum per-image RMS perpendicular force, in kJ mol-1 A-1 (10.46 = 2.5 kcal mol-1 A-1, the original formulation).</property>
                   </object>
                   <packing>
                     <property name="left-attach">3</property>

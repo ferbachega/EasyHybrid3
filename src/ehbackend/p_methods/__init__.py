@@ -70,3 +70,4 @@ from ehbackend.p_methods.normal_modes import NormalModes
 from ehbackend.p_methods.conjugate_peak_refinement import ConjugatePeakRefinementRun
 from ehbackend.p_methods.feneb import FENEBRun
 from ehbackend.p_methods.adaptive_umbrella_sampling import AdaptiveUmbrellaSampling
+from ehbackend.p_methods.metadynamics import MetadynamicsRun

@@ -136,6 +136,9 @@ def _detach(widget):
 
 
 ##====================================================================================
+from util.window_parent import attach_to_main
+
+
 class FENEBWindow(Gtk.Window):
     """ Class doc """
 
@@ -173,7 +176,7 @@ class FENEBWindow(Gtk.Window):
 
             self.window = self.builder.get_object('feneb_window')
             self.window.set_title('FENEB - Free-Energy Nudged Elastic Band')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
             self.window.connect("destroy", self.close_window)
 
             # . Input type combobox.
@@ -510,15 +513,21 @@ class FENEBWindow(Gtk.Window):
              "rigidly onto the first image, through these atoms. A Cartesian band lives in the laboratory frame "
              "and otherwise slowly drifts with motion that costs no free energy (alanine dipeptide: band 3-4 A "
              "instead of 1.4 A, barrier biased by 1-3 kcal/mol).",
-             default="on for an isolated molecule; not available with a periodic box.",
+             default="on for an isolated molecule; not available with a periodic box or with fixed atoms "
+                     "(the fixed environment already sets the frame, and aligning would rotate it "
+                     "differently in every image).",
              when="turn it off only to reproduce a run made without it. Needed with the Semelak et al. "
                   "optimizer; with FIRE it changes little.")
         try:
-            periodic = getattr(self.p_session.psystem[self.p_session.active_id], "symmetry", None) is not None
+            psystem  = self.p_session.psystem[self.p_session.active_id]
+            periodic = getattr(psystem, "symmetry", None) is not None
+            free     = getattr(psystem, "freeAtoms", None)
+            hasFixed = free is not None and len(free) < len(psystem.atoms)
         except Exception:
-            periodic = False
-        self.checkbox_align_images.set_active(not periodic)
-        self.checkbox_align_images.set_sensitive(not periodic)
+            periodic, hasFixed = False, False
+        allowed = not (periodic or hasFixed)
+        self.checkbox_align_images.set_active(allowed)
+        self.checkbox_align_images.set_sensitive(allowed)
         self.section_rcs_advanced, advanced = _section("advanced", "rigid-body motion")
         advanced.attach(self.checkbox_align_images, 0, 0, 1, 1)
         grid.attach(self.section_rcs_advanced, 0, 4, 3, 1)
@@ -672,13 +681,13 @@ class FENEBWindow(Gtk.Window):
         grid.attach(self.entry_seed, 3, 1, 1, 1)
         grid.attach(_label("Force metric:"), 0, 2, 1, 1)
         self.force_metric_combo = Gtk.ComboBoxText()
-        for key, label in (("auto", "Method default"), ("atom_max", "Largest atomic force (FENEB paper)"),
+        for key, label in (("auto", "Method default"), ("atom_max", "Largest atomic force (MALBECC code)"),
                            ("atom_rms", "RMS over atoms"), ("component_rms", "RMS over components")):
             self.force_metric_combo.append(key, label)
         self.force_metric_combo.set_active(0)
         _tip(self.force_metric_combo, "advanced",
              "How the force of an image is reduced to one number for the tolerance and the log.",
-             default="the method's: RMS over components (Standard), largest atomic force (Semelak et al.).",
+             default="the method's: RMS over components (Standard), RMS over atoms (Semelak et al. protocol).",
              when="to compare force values with another program or paper, use the metric they report.")
         grid.attach(self.force_metric_combo, 1, 2, 3, 1)
         page.pack_start(self.section_convergence, False, False, 0)

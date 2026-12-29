@@ -103,6 +103,7 @@ from ehbackend.p_methods import GeometryOptimization
 from ehbackend.p_methods import RelaxedSurfaceScan
 from ehbackend.p_methods import AdvancedRelaxedSurfaceScan
 from ehbackend.p_methods import MolecularDynamics
+from ehbackend.p_methods.metadynamics import MetadynamicsRun
 from ehbackend.p_methods import ChainOfStatesOptimizePath
 from ehbackend.p_methods import NormalModes
 from ehbackend.p_methods import EnergyCalculation
@@ -180,6 +181,7 @@ def _simulation_target_process(parameters):
         'Conjugate_Peak_Refinement': ConjugatePeakRefinementRun,
         'FENEB': FENEBRun,
         'Adaptive_Umbrella_Sampling': AdaptiveUmbrellaSampling,
+        'Metadynamics': MetadynamicsRun,
         }
 
     sim_type = parameters['simulation_type']
@@ -589,10 +591,18 @@ class pSimulations:
         from ehbackend.pDynamo2EasyHybrid.remote_mixin import REMOTE_TYPES
         remote = parameters.pop('remote', None)
         remote_cpus = parameters.pop('remote_cpus', None)
+        if remote_cpus is None and not parameters.get('array_tasks'):
+            # . Simulate > Run Simulations On > CPUs; array jobs take Number of CPUs of the window (per task)
+            remote_cpus = getattr(self, 'remote_target_cpus', None)
         if remote is None and parameters.get('simulation_type') in REMOTE_TYPES:
             remote = getattr(self, 'remote_target', None)
         if remote:
             return self.run_remote(parameters, remote, cpus=remote_cpus)
+        if parameters.get('array_tasks'):
+            # . the windows split into SLURM array tasks run only on a remote SLURM machine
+            self.main.simple_dialog.error(msg="Splitting the windows into array tasks needs a remote SLURM machine.\n"
+                                              "Choose one in Simulate > Run Simulations On.")
+            return False
 
         # Validate active system
         if self.active_id not in self.psystem:

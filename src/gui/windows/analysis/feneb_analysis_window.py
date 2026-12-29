@@ -24,10 +24,20 @@ import numpy
 
 from util.analysis_plot import AnalysisPlot
 from addOns.pyFENEB import FENEBAnalysis as FA
+try:                                               # . convergence criterion (text core); absent in older pyFENEB copies
+    from addOns.pyFENEB import FENEBConvergence as FC
+except ImportError:
+    FC = None
+from util.radar_plot import RadarPlot
 
 _UNITS = {"kcal/mol": FA.KCAL, "kJ/mol": 1.0}
 _LEVEL = {"ok": ("#2e8b57", "OK"), "warning": ("#d98200", "Check"), "problem": ("#c0392b", "Problem")}
 _BLUE, _ORANGE, _GREEN, _GREY = (0.145, 0.490, 0.878), (0.957, 0.447, 0.188), (0.0, 0.722, 0.58), (0.5, 0.5, 0.5)
+
+
+def result_rows(result):
+    """ The per-iteration rows of a FENEBConvergence result (windows ending at each iteration). """
+    return result.get("rows", [])
 
 
 def _label(text, xalign=0.0, markup=False):
@@ -108,6 +118,7 @@ class FENEBAnalysisWindow:
         summary.pack_start(scroll, True, True, 0)
         self._add_tab("Summary", summary)
         self._add_tab("Convergence", self._grid([self.plot_force, self.plot_disp, self.plot_band]))
+        self._add_tab("Criterion", self._criterion_page())
         self._add_tab("Profile", self._profile_page())
         self._add_tab("Path", self._grid([self.plot_steps, self.plot_path]))
         self.store = Gtk.ListStore(int, float, float, float, float, float, float, float, float)
@@ -196,6 +207,7 @@ class FENEBAnalysisWindow:
             None,
             lambda m: item(m, "Export report...", self._on_export_report),
             lambda m: item(m, "Export profile (CSV)...", self._on_export_csv),
+            lambda m: item(m, "Export convergence analysis...", self._on_export_criterion),
             lambda m: item(m, "Export images...", self._on_export_images)])
         view = submenu("View", [
             lambda m: m.append(self.check_follow),
@@ -256,6 +268,222 @@ class FENEBAnalysisWindow:
         box.pack_start(bar, False, False, 0)
         box.pack_start(self._grid([self.plot_profile, self.plot_barrier]), True, True, 0)
         return box
+
+    # ------------------------------------------------------------------ convergence criterion (FENEBConvergence)
+    def _criterion_page(self):
+        """ The Criterion tab: preset and window on top; radar of every condition (value / threshold) beside the
+        table of tests and prerequisites; below, the worst condition along the run. """
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=6)
+        bar = Gtk.Box(spacing=8)
+        bar.pack_start(_label("Preset"), False, False, 0)
+        self.combo_preset = Gtk.ComboBoxText()
+        for key in self._preset_names(): self.combo_preset.append(key, key)
+        self.combo_preset.set_active_id("standard")
+        self.combo_preset.connect("changed", self._on_preset_changed)
+        bar.pack_start(self.combo_preset, False, False, 0)
+        # . custom preset: window and limits of the stopping rule (sensitive only with "custom")
+        self.custom_box = Gtk.Box(spacing=4)
+        self.custom_spins = {}
+        for key, text, lo, hi, step, digits, tip in (
+                ("window", "W", 5, 200, 1, 0, "Window: number of iterations the rule looks at."),
+                ("rMax", "R", 0, 10, 0.1, 2, "C1 limit on R = SD / s_d (0 = C1 off)."),
+                ("driftMax", "drift", 0.05, 10, 0.05, 2, "C2 limit on |drift|, kcal/mol per 10 iterations."),
+                ("epsMax", "eps", 0.05, 10, 0.05, 2, "C3 limit on the uncertainty of the mean, kcal/mol.")):
+            self.custom_box.pack_start(_label(text), False, False, 0)
+            spin = Gtk.SpinButton.new_with_range(lo, hi, step); spin.set_digits(digits)
+            default = FC.PRESETS["standard"][key] if FC is not None else 0
+            spin.set_value(default if default is not None else 0); spin.set_tooltip_text(tip)
+            spin.connect("value-changed", lambda *_: self.runs and self._criterion(self.runs[0]))
+            self.custom_spins[key] = spin
+            self.custom_box.pack_start(spin, False, False, 0)
+        self.custom_box.pack_start(_label("(custom preset only)"), False, False, 0)
+        bar.pack_start(_label("Window ending at iteration"), False, False, 0)
+        self.spin_crit = Gtk.SpinButton.new_with_range(-1, 100000, 1)
+        self.spin_crit.set_value(-1)
+        self.spin_crit.set_tooltip_text("-1 = the last iteration. The radar and the table show the window of W iterations "
+                                        "that ends here.")
+        self.spin_crit.connect("value-changed", lambda *_: self.runs and self._criterion(self.runs[0]))
+        bar.pack_start(self.spin_crit, False, False, 0)
+        box.pack_start(bar, False, False, 0)
+        box.pack_start(self.custom_box, False, False, 0)
+        self.label_crit = _label("", markup=True)
+        self.label_crit.set_line_wrap(True)
+        box.pack_start(self.label_crit, False, False, 0)
+        self.label_preset = _label("")                 # . what the selected preset does
+        self.label_preset.set_line_wrap(True)
+        self.label_preset.get_style_context().add_class("dim-label")
+        box.pack_start(self.label_preset, False, False, 0)
+        self._on_preset_changed(None)
+        paned = Gtk.Box(spacing=8)
+        self.radar = RadarPlot()
+        paned.pack_start(self.radar, True, True, 0)
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        right.set_size_request(430, -1)
+        # . columns: test, quantity, value, limit, result, result colour, tooltip (markup)
+        self.store_crit = Gtk.ListStore(str, str, str, str, str, str, str)
+        tree = Gtk.TreeView(model=self.store_crit)
+        tree.set_tooltip_column(6)
+        headers = [("Test", "C1-C3: the stopping rule (all must pass, for the barrier and for dA).\n"
+                            "Q1-Q5, C1p: quality checks (end points, sampling, TS resolution, spacing, path, profile noise); "
+                            "their limits are in kT and thermal widths, so they adapt to the system. A failure means the "
+                            "value may be stable but biased.\nQ2, C1p, N: information (noise source, images still moving, iterations needed for the precision).\n"
+                            "P1-P2: configuration (alignment, production).\nHover a row for its definition."),
+                   ("Quantity", "barrier: max of the profile - A(image 0).\ndA: A(last image) - A(image 0).\n"
+                                "quality: a property of the band in the window shown.\nprotocol: a setting of the run."),
+                   ("Value", "Value in the window shown: C2, C3 in kcal/mol; R dimensionless; Q checks in the unit of "
+                             "their limit (kT, thermal widths sigma, degrees, images or a ratio); P2 in ps."),
+                   ("Limit", "Threshold of the selected preset (C1-C3) or of the limits file (Q). Everything passes at or "
+                             "below it, except P2, which passes at or above it."),
+                   ("Result", "pass / FAIL; n/a when the run does not record the information.")]
+        for k, (title, tip) in enumerate(headers):
+            renderer = Gtk.CellRendererText(xalign=0.0 if k in (0, 1, 4) else 1.0)
+            column = Gtk.TreeViewColumn(None, renderer, text=k)
+            header = _label(title); header.set_tooltip_text(tip); header.show()
+            column.set_widget(header)
+            if k == 4: column.add_attribute(renderer, "foreground", 5)
+            column.set_resizable(True)
+            tree.append_column(column)
+        scroll = Gtk.ScrolledWindow(); scroll.add(tree); scroll.set_min_content_height(220)
+        right.pack_start(scroll, True, True, 0)
+        self.label_crit_result = _label("")
+        self.label_crit_result.set_line_wrap(True); self.label_crit_result.set_selectable(True)
+        right.pack_start(self.label_crit_result, False, False, 0)
+        paned.pack_start(right, False, True, 0)
+        box.pack_start(paned, True, True, 0)
+        self.plot_crit = AnalysisPlot()
+        self.plot_crit.set_size_request(300, 170)
+        self.plot_crit.set_tooltip_text("Worst condition (largest value / limit among the conditions of the preset) of the "
+                                        "window ending at each iteration. The run is converged where the line is at or below 1.")
+        box.pack_start(self.plot_crit, False, True, 0)
+        self.plots["criterion"] = self.plot_crit
+        self.crit_result = None
+        return box
+
+    @staticmethod
+    def _tip(definition, now):
+        """ Tooltip markup of a criterion row: the definition, then the values of this run. """
+        return "{}\n\n<b>{}</b>".format(GLib.markup_escape_text(definition), GLib.markup_escape_text(now))
+
+    @staticmethod
+    def _preset_names():
+        """ The presets of FENEBConvergence (built-in ones first, then those of the limits file), "custom" last. """
+        if FC is None: return ["standard"]
+        first = ["standard", "simplified", "exploratory", "reference"]
+        return first + sorted(k for k in FC.PRESETS if k not in first and k != "custom") + ["custom"]
+
+    def _on_preset_changed(self, _combo):
+        """ Describe the selected preset (line under the bar) and list them all in the tooltip. """
+        if FC is None: return
+        active = self.combo_preset.get_active_id() or "standard"
+        self.custom_box.set_sensitive(active == "custom")
+        description = FC.PRESET_DESCRIPTIONS.get(active, (active, active))
+        calibration = "\nLimits: {}{}".format(FC.CALIBRATION, "" if not FC.LIMITS_SOURCE else " ({})".format(FC.LIMITS_SOURCE))
+        self.label_preset.set_text("{}: {}{}".format(active, description[1], calibration))
+        lines = []
+        for key in self._preset_names():
+            text = GLib.markup_escape_text("{}: {}".format(key, FC.PRESET_DESCRIPTIONS.get(key, (key,))[0]))
+            lines.append("<b>{}</b>".format(text) if key == active else text)
+        self.combo_preset.set_tooltip_markup("Criterion preset (the selected one in bold):\n\n" + "\n\n".join(lines))
+        if _combo is not None and self.runs: self._criterion(self.runs[0])
+
+    def _criterion(self, run):
+        self.store_crit.clear(); self.crit_result = None
+        if FC is None:
+            self.label_crit.set_text("FENEBConvergence is not available in this pyFENEB copy."); self.radar.clear(); return
+        if not run.hasProfiles:
+            self.label_crit.set_text("The run has no free-energy profiles."); self.radar.clear(); return
+        preset = self.combo_preset.get_active_id() or "standard"
+        at, wanted = None, int(self.spin_crit.get_value())
+        if wanted >= 0:
+            iterations = list(run.ProfileMatrix()[0])
+            at = iterations.index(wanted) if wanted in iterations else None
+        overrides = {}
+        if preset == "custom":
+            overrides = {key: spin.get_value() for key, spin in self.custom_spins.items()}
+            overrides["window"] = int(overrides["window"])
+            if overrides["rMax"] <= 0: overrides["rMax"] = None
+        result = self.crit_result = FC.Evaluate(run, preset, at=at, **overrides)
+        cfg = result["settings"]
+        def define(key):                         # . the definition with the limits of this preset
+            text = FC.TEST_DESCRIPTIONS.get(key, key)
+            limits = [("rMax", cfg.get("rMax"), "{:g}"), ("driftMax", cfg.get("driftMax"), "{:g} kcal/mol"),
+                      ("epsMax", cfg.get("epsMax"), "{:g} kcal/mol")]
+            for name, value, fmt in limits:
+                text = text.replace(name, "(not used in this preset)" if value is None else fmt.format(value))
+            for name, value in cfg["quality"].items():
+                text = text.replace("{" + name + "}", "{:g}".format(value))
+            return text
+        word = {"converged": ("#2e8b57", "CONVERGED"), "converged earlier": ("#d98200", "MET EARLIER, FAILS NOW"),
+                "not converged": ("#c0392b", "NOT CONVERGED"), "insufficient": ("#d98200", "TOO SHORT")}[result["status"]]
+        self.label_crit.set_markup('<span foreground="{}"><b>{}</b></span>  {}'.format(word[0], word[1], GLib.markup_escape_text(result["message"])))
+        green, red, grey = "#2e8b57", "#c0392b", "#888888"
+        cur = result.get("current")
+        if cur is None:
+            self.radar.set_axes([], ""); self.plot_crit.clear(); self.label_crit_result.set_text("")
+        else:
+            W = result["settings"]["window"]
+            first = result["iterations"][cur["index"] - W + 1]
+            self.radar.set_axes(result["radar"], "Window {}-{} ({} preset)".format(first, cur["iteration"], preset))
+            for key, name in (("barrier", "barrier"), ("dA", "dA")):
+                st = cur[key]
+                for test, value, limit, ok in cur[key + "Checks"]:
+                    now = ("{} = {:.3f} (limit {:g}): {}.\nWindow of {}: mean {:.2f}, SD {:.2f}, s_d {:.2f}, R {:.2f}, "
+                           "drift {:+.2f}, eps {:.2f} kcal/mol.").format(
+                        {"C1": "R", "C2": "|drift|", "C3": "eps"}[test], value, limit, "passes" if ok else "fails",
+                        name, st["mean"], st["sd"], st["s_d"], st["R"], st["drift"], st["eps"])
+                    self.store_crit.append([{"C1": "C1  R", "C2": "C2  |drift|", "C3": "C3  eps"}[test], name, "{:.3f}".format(value),
+                                            "<= {:g}".format(limit), "pass" if ok else "FAIL", green if ok else red,
+                                            self._tip(define(test), now)])
+            b, a = cur["barrier"], cur["dA"]
+            text = "Current window: barrier {:.2f} +- {:.2f}, dA {:.2f} +- {:.2f} kcal/mol.".format(b["mean"], b["eps"], a["mean"], a["eps"])
+            if result["stop"] is not None:
+                sb, sa = result["stop"]["barrier"], result["stop"]["dA"]
+                text += "\nStop (iteration {}): barrier {:.2f} +- {:.2f}, dA {:.2f} +- {:.2f} kcal/mol.".format(
+                    result["stop"]["iteration"], sb["mean"], sb["eps"], sa["mean"], sa["eps"])
+            text += "\n" + result["diagnostics"]["text"] + "."
+            self.label_crit_result.set_text(text)
+            rows = [r for r in result_rows(result)]
+            x = [r["iteration"] for r in rows]
+            worst = [max(v / l for k in ("barrier", "dA") for _t, v, l, _o in r[k + "Checks"]) for r in rows]
+            self.plot_crit.set_lines([{"label": "worst condition / limit", "x": numpy.array(x), "y": numpy.array(worst), "color": _BLUE}],
+                                     "Iteration (end of window)", "Value / limit", "Criterion along the run", ymin=0.0, hline=1.0)
+        sc = result["scale"]
+        units = "kT = {:.3f} kcal/mol at {:g} K; sigma = {} (thermal width for k = {})".format(
+            sc["kT"], sc["temperature"], "n/a" if sc["sigmaMean"] is None else "{:.4f}".format(sc["sigmaMean"]),
+            "n/a" if sc["forceConstant"] is None else "{:g}".format(sc["forceConstant"]))
+        for q in result.get("quality", []):
+            ok = q["passed"]
+            value = "" if q["value"] is None else ("{:.0f}".format(q["value"]) if q["name"] == "N" else "{:.3g}".format(q["value"]))
+            limit = "" if q["threshold"] is None else "<= {:g} {}".format(q["threshold"], q["unit"]).strip()
+            if q["name"] == "C1p" and value: value = "{:.0%}".format(q["value"])
+            self.store_crit.append([q["name"] + "  " + q["label"], "quality", value, limit,
+                                    "info" if q.get("info") else {True: "pass", False: "FAIL", None: "n/a"}[ok],
+                                    {True: green, False: red, None: grey}[ok],
+                                    self._tip(define(q["name"]), "This run: " + q["text"] + ".\nNatural units: " + units + ".")])
+        for p in result["prerequisites"]:
+            ok = p["passed"]
+            self.store_crit.append([p["name"] + "  " + p["label"], "protocol", "" if p.get("value") is None or isinstance(p["value"], list) else
+                                    ("{:.2f}".format(p["value"]) if not isinstance(p["value"], bool) else ("on" if p["value"] else "off")),
+                                    "" if p.get("threshold") is None else "{:g}".format(p["threshold"]),
+                                    {True: "pass", False: "FAIL", None: "n/a"}[ok], {True: green, False: red, None: grey}[ok],
+                                    self._tip(define(p["name"]), "This run: " + p["text"] + ".")])
+
+    def _on_export_criterion(self, *_):
+        if not self.runs or FC is None or self.crit_result is None: return
+        dialog = Gtk.FileChooserDialog(title="Folder for the convergence analysis", transient_for=self.window,
+                                       action=Gtk.FileChooserAction.SELECT_FOLDER)
+        dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Save", Gtk.ResponseType.OK)
+        if self.folder_path and os.path.isdir(self.folder_path): dialog.set_current_folder(self.folder_path)
+        if dialog.run() == Gtk.ResponseType.OK:
+            folder = dialog.get_filename()
+            try:
+                paths = FC.WriteFiles(self.crit_result, folder)
+                if self.crit_result.get("radar"):
+                    self.radar.save_png(os.path.join(folder, "convergence_radar.png"))
+                self.label_status.set_text("Convergence analysis written to {} ({} files).".format(folder, len(paths) + 1))
+            except Exception as error:
+                self._error("Could not write the analysis: {}".format(error))
+        dialog.destroy()
 
     def _build_import_dialog(self):
         """ "Import structures": the source, the stride, the system and the name, with its own button. """
@@ -424,6 +652,7 @@ class FENEBAnalysisWindow:
         self.stats = FA.ProfileStatistics(run, first, last, repeats=500) if run.hasProfiles else None
         self._summary(run, first, last)
         self._convergence_plots(run)
+        self._criterion(run)
         self._profile_plots(run, scale)
         self._path_plots(run, scale)
         self._table(run, scale)
