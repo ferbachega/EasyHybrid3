@@ -42,6 +42,9 @@ VISMOL_HOME = os.environ.get('VISMOL_HOME')
 HOME        = os.environ.get('HOME')
 
 ##====================================================================================
+from util.window_parent import attach_to_main
+
+
 class NormalModesWindow(Gtk.Window):
     """ Class doc """
     
@@ -74,7 +77,7 @@ class NormalModesWindow(Gtk.Window):
             
             self.window = self.builder.get_object('normal_modes_window')
             self.window.set_title('Normal Modes')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
             
             
             '''--------------------------------------------------------------------------------------------'''

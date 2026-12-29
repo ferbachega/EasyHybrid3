@@ -1,14 +1,14 @@
 #  EasyHybrid: Python interface for QC/MM and molecular simulations using pDynamo3
 #
 #  Edit > AI Control Server (2026-10-28): options of the control server for
-#  scripts and AI assistants (src/automation, docs/AI_CONTROL.md) -- token
+#  scripts and AI assistants (src/automation, src/automation/README.md) -- token
 #  use, the model that operates EasyHybrid in Claude Code, dialogs.
 #  Saved in ~/.easyhybrid/ai_settings.json (automation/settings.py).
 
 import gi
 
 gi.require_version("Gtk", "3.0")
-from gi.repository import Gtk  # noqa: E402
+from gi.repository import Gdk, Gtk  # noqa: E402
 
 from automation import settings as ai_settings  # noqa: E402
 
@@ -39,7 +39,7 @@ class AIControlDialog:
         intro.set_max_width_chars(70)
         intro.set_markup("Lets scripts and AI assistants (Claude Code through the MCP server, or "
                          "<tt>ehctl</tt>) drive this window through a local socket that only your user "
-                         "can open. See <tt>docs/AI_CONTROL.md</tt>.")
+                         "can open. See <tt>src/automation/README.md</tt>.")
         box.pack_start(intro, False, False, 0)
 
         # ------------------------------------------------------------ tokens
@@ -62,8 +62,9 @@ class AIControlDialog:
         self.check_summaries.set_tooltip_text("Scan surfaces, PMFs and window tables are left out of the replies "
                                               "(the assistant can still ask for them with detail=\"full\").")
         self.check_wait = Gtk.CheckButton(label="Simulations return their result in the same call")
-        self.check_wait.set_tooltip_text("optimize, scan, md, neb and umbrella wait for the job, import it and "
-                                         "summarize it, instead of one call for each step.")
+        self.check_wait.set_tooltip_text("optimize, scan, md, neb, feneb and umbrella wait for the job, import it "
+                                         "and summarize it (umbrella: us_check, WHAM and MBAR), instead of one call "
+                                         "for each step.")
         self.check_short = Gtk.CheckButton(label="Short tool descriptions (new Claude Code sessions)")
         self.check_short.set_tooltip_text("One line per tool in the list the assistant loads at the start of a "
                                           "session; the full text is given by the help tool when needed.")
@@ -99,11 +100,47 @@ class AIControlDialog:
                         "in Claude Code itself (<tt>/model</tt>). Applies to new Claude Code sessions.")
         mbox.pack_start(note, False, False, 0)
 
+        # ----------------------------------------------------------- clients
+        frame = Gtk.Frame(label="Connect an assistant")
+        cbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, border_width=10)
+        frame.add(cbox)
+        box.pack_start(frame, False, False, 0)
+        self.entry_command = Gtk.Entry(editable=False)
+        self.entry_command.set_text(" ".join(ai_settings.claude_add_command()))
+        self.entry_command.set_tooltip_text("Run this once in a terminal, or press Register. Other MCP clients: "
+                                            "command and arguments = the part after '--'.")
+        cbox.pack_start(self.entry_command, False, False, 0)
+        row = Gtk.Box(spacing=6)
+        self.btn_register = Gtk.Button(label="Register in Claude Code")
+        self.btn_register.set_tooltip_text("Runs the command above (user scope: the EasyHybrid tools in every folder)")
+        self.btn_register.connect("clicked", self._on_register)
+        copy = Gtk.Button(label="Copy")
+        copy.connect("clicked", lambda *_: Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(self.entry_command.get_text(), -1))
+        check = Gtk.Button(label="Check")
+        check.set_tooltip_text("Asks Claude Code whether EasyHybrid is registered")
+        check.connect("clicked", lambda *_: self._check_claude())
+        row.pack_start(self.btn_register, False, False, 0)
+        row.pack_start(copy, False, False, 0)
+        row.pack_start(check, False, False, 0)
+        cbox.pack_start(row, False, False, 0)
+        self.label_claude = Gtk.Label(xalign=0)
+        self.label_claude.set_line_wrap(True)
+        self.label_claude.set_max_width_chars(70)
+        self.label_claude.get_style_context().add_class("dim-label")
+        self.label_claude.set_text("Press Check to see whether Claude Code already has the EasyHybrid tools.")
+        cbox.pack_start(self.label_claude, False, False, 0)
+
         # ----------------------------------------------------------- dialogs
         self.check_dialogs = Gtk.CheckButton(label="Show information and \"Finished!\" dialogs while controlled")
         self.check_dialogs.set_tooltip_text("Off: their messages go to the assistant with the reply. Yes/No "
                                             "questions are always shown.")
         box.pack_start(self.check_dialogs, False, False, 0)
+        self.check_python = Gtk.CheckButton(label="Allow Python code (the python command: full access to EasyHybrid)")
+        self.check_python.set_tooltip_text("Off (default): assistants and scripts use the regular commands only. On: they "
+                                           "may also run any Python code inside EasyHybrid, with your user's rights "
+                                           "(files, programs). Turn on only for assistants you trust. New Claude Code "
+                                           "sessions see the change in their tool list.")
+        box.pack_start(self.check_python, False, False, 0)
 
         self._load()
         self.radio_economical.connect("toggled", self._on_mode)
@@ -112,6 +149,20 @@ class AIControlDialog:
         self.spin_width.connect("value-changed", self._on_custom)
         self.spin_wait.connect("value-changed", self._on_custom)
         self.dialog.show_all()
+
+    # ------------------------------------------------------------------
+    def _check_claude(self):
+        state, text = ai_settings.claude_status()
+        self.label_claude.set_text(text)
+        self.btn_register.set_label("Register again" if state == "registered" else "Register in Claude Code")
+        self.btn_register.set_sensitive(state != "missing")
+
+    def _on_register(self, _button):
+        try:
+            ok, text = ai_settings.claude_register()
+        except Exception as error:
+            ok, text = False, str(error)
+        self.label_claude.set_text(text)
 
     # ------------------------------------------------------------------
     def _load(self):
@@ -126,6 +177,7 @@ class AIControlDialog:
         self.spin_wait.set_value(int(s.get("wait_limit") or 600))
         self.combo_model.set_active_id(s.get("operator_model", "session"))
         self.check_dialogs.set_active(bool(s.get("dialogs")))
+        self.check_python.set_active(bool(s.get("allow_python")))
         self._show_mode()
         self._updating = False
 
@@ -159,7 +211,7 @@ class AIControlDialog:
                     "short_tools": self.check_short.get_active(), "compact_json": self.check_compact.get_active(),
                     "screenshot_width": int(self.spin_width.get_value()), "wait_limit": int(self.spin_wait.get_value()),
                     "operator_model": self.combo_model.get_active_id() or "session",
-                    "dialogs": self.check_dialogs.get_active()})
+                    "dialogs": self.check_dialogs.get_active(), "allow_python": self.check_python.get_active()})
         return out
 
     def run(self):

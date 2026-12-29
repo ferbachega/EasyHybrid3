@@ -50,6 +50,9 @@ from gui.widgets.custom_widgets import CoordinatesComboBox
 HOME = os.environ.get('HOME')
 
 
+from util.window_parent import attach_to_main
+
+
 class ReactionPathWindow:
     """ "IRC / Reaction Path" window. """
 
@@ -73,7 +76,7 @@ class ReactionPathWindow:
 
         self.window = self.builder.get_object('reaction_path_window')
         self.window.set_title('IRC / Reaction Path')
-        self.window.set_keep_above(True)
+        attach_to_main(self.window, self.main)
 
         # -------------------- starting coordinates --------------------
         self.box_coordinates = self.builder.get_object('box_coordinates')

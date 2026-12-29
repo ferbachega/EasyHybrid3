@@ -45,6 +45,9 @@ VISMOL_HOME = os.environ.get('VISMOL_HOME')
 HOME        = os.environ.get('HOME')
 
 ##====================================================================================
+from util.window_parent import attach_to_main
+
+
 class GeometryOptimization(Gtk.Window):
     """ Class doc """
     
@@ -77,7 +80,7 @@ class GeometryOptimization(Gtk.Window):
             
             self.window = self.builder.get_object('geometry_optimization_window')
             self.window.set_title('Geometry Optimization')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
             
             
             '''--------------------------------------------------------------------------------------------'''

@@ -82,7 +82,7 @@ def describe_tmp_easy_file(path):
         any. Never raises -- a corrupted, truncated, or just-too-old-a-
         format file gets a one-line explanation instead of a traceback. """
     try:
-        from pdynamo.pDynamo2EasyHybrid.io_data import _ensure_numpy_pickle_compat
+        from ehbackend.pDynamo2EasyHybrid.io_data import _ensure_numpy_pickle_compat
         _ensure_numpy_pickle_compat()
         with open(path, "rb") as f:
             data = _fast_preview_unpickler(f).load()

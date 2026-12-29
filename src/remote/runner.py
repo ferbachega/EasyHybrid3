@@ -7,7 +7,7 @@
 #  exactly as a local run writes them to its folder, and status.json says
 #  how it ended: {"state": "finished" | "error", "logfile": <relative to
 #  output/>, "warning", "error", "traceback", "final_coordinates"}.
-#  No GTK: only pDynamo and src/pdynamo.
+#  No GTK: only pDynamo and src/ehbackend.
 
 import json
 import os
@@ -28,7 +28,7 @@ def _write_status(job_dir, **data):
 
 
 def _simulation_classes():
-    from pdynamo import p_methods as pm
+    from ehbackend import p_methods as pm
     return {
         "Energy_Single_Point": pm.EnergyCalculation,
         "Energy_Refinement": pm.EnergyRefinement,
@@ -37,9 +37,12 @@ def _simulation_classes():
         "Relaxed_Surface_Scan": pm.RelaxedSurfaceScan,
         "Advanced_Relaxed_Surface_Scan": pm.AdvancedRelaxedSurfaceScan,
         "Umbrella_Sampling": pm.UmbrellaSampling,
+        "Adaptive_Umbrella_Sampling": pm.AdaptiveUmbrellaSampling,
         "Nudged_Elastic_Band": pm.ChainOfStatesOptimizePath,
         "Normal_Modes": pm.NormalModes,
         "Conjugate_Peak_Refinement": pm.ConjugatePeakRefinementRun,
+        "FENEB": pm.FENEBRun,
+        "Metadynamics": pm.MetadynamicsRun,
     }
 
 
@@ -188,6 +191,9 @@ def run(job_dir):
         parameters["folder"] = output
         if parameters.get("source_folder"):
             parameters["source_folder"] = os.path.join(job_dir, parameters["source_folder"])
+        if parameters.get("resume_folder"):
+            # . "Continue a previous run" (FENEB): feneb.restart and feneb_history.jsonl travel in input/
+            parameters["resume_folder"] = os.path.join(job_dir, parameters["resume_folder"])
         parameters["queue"] = None
         parameters["logfile"] = _logfile_guess(parameters, job["id"])
         sim_type = parameters["simulation_type"]

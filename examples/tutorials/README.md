@@ -20,6 +20,7 @@ EasyHybrid folder. The PDFs are written by `docs/site/build_site.py` (front matt
 | 10 | Radial distribution functions (`rdf_tutorial.md`) | `10_rdf/` (PDF only); the system is `04_md_basics/1UAO_OPLS_folded_solvated.pkl` |
 | 11 | Checking and exploring umbrella sampling runs (`umbrella_browser_tutorial.md`) | `11_umbrella_browser_sn2/`: system, scans and finished US runs (1D, 1D stiff, 2D) |
 | 12 | EasyHybrid with Claude Code and a local model (`ai_assistants_tutorial.md`) | `12_ai_assistants/` (PDF only); the system is `01_bala/bALA_not_opt.mol` |
+| 13 | Free-energy paths with FENEB: three model systems (`feneb_validation_tutorial.md`) | `13_feneb_validation/`: systems (`.pkl`), extra coordinates (`.pkl`, `.xyz`), initial band, run and figure scripts, results |
 
 ## Case studies
 

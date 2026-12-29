@@ -65,6 +65,9 @@ from gui.windows.setup.windows_and_dialogs import MergeSystemWindow
 from gui.windows.setup.windows_and_dialogs import SolvateSystemWindow
 from gui.windows.setup.windows_and_dialogs import PrepareAmberSystemWindow
 from gui.windows.setup.windows_and_dialogs import PrepareOPLSSystemWindow
+from gui.windows.setup.windows_and_dialogs import PrepareCHARMMSystemWindow
+from gui.windows.setup.windows_and_dialogs import CombineCHARMMParametersWindow
+from gui.windows.setup.windows_and_dialogs import CombineOPLSParametersWindow
 from gui.windows.setup.windows_and_dialogs import ForceFieldParametersWindow
 from gui.windows.setup.windows_and_dialogs import PrepareLigandAntechamberWindow
 from gui.windows.setup.windows_and_dialogs import PrepareNamdRunWindow
@@ -89,11 +92,17 @@ from gui.windows.simulation.reaction_path_window import ReactionPathWindow
 from gui.windows.simulation.conjugate_peak_refinement_window import ConjugatePeakRefinementWindow
 from gui.windows.simulation.PES_scan_window              import PotentialEnergyScanWindow
 from gui.windows.simulation.molecular_dynamics_window    import MolecularDynamicsWindow
-from gui.windows.simulation.umbrella_sampling_window     import UmbrellaSamplingWindow 
-from gui.windows.simulation.chain_of_states_opt_window   import ChainOfStatesOptWindow 
+from gui.windows.simulation.umbrella_sampling_window     import UmbrellaSamplingWindow
+from gui.windows.simulation.chain_of_states_opt_window   import ChainOfStatesOptWindow
+from gui.windows.simulation.feneb_window                 import FENEBWindow
 from gui.windows.simulation.normal_modes_window          import NormalModesWindow 
 
 from gui.windows.analysis.WHAM_analysis_window                    import WHAMWindow 
+from gui.windows.analysis.mbar_window                             import MBARWindow
+from gui.windows.simulation.metadynamics_window                   import MetadynamicsWindow
+from gui.windows.analysis.metadynamics_analysis_window            import MetadynamicsAnalysisWindow
+from gui.windows.analysis.feneb_analysis_window                   import FENEBAnalysisWindow
+
 from gui.windows.analysis.normal_modes_analysis_window            import NormalModesAnalysisWindow 
 from gui.windows.analysis.surface_analysis_window                 import SurfaceAnalysisWindow 
 #from gui.windows.analysis.surface_list_window                     import SurfaceListWindow 
@@ -122,7 +131,7 @@ from gui.windows.builder.solvate_window import SolvateWindow
 from gui.windows.builder.dihedral_angle_window import DihedralAngleWindow
 
 
-from pdynamo.pDynamo2EasyHybrid import pDynamoSession
+from ehbackend.pDynamo2EasyHybrid import pDynamoSession
 import numpy as np
 
 
@@ -139,6 +148,21 @@ from pCore                     import Align                                     
 from gui.main.main_treeview import EasyHybridMainTreeView
 from gui.main.treeview_menu import TreeViewMenu
 from gui.main.bottom_notebook import BottomNoteBook
+
+# [EN] Dropped coordinate/trajectory files that the Import Data window can
+# read into an existing system, mapped to its coordinate-type combo index
+# (see data_type_dict in import_trajectory.py). Other extensions (sdf, ...)
+# are only ever opened as new systems.
+_IMPORT_TYPE_BY_EXT = {
+    '.pkl': 0,   # pkl file - pDynamo coordinates
+    '.pdb': 3,   # pdb file - Protein Data Bank file
+    '.crd': 6,   # crd - AMBER coordinates
+    '.xyz': 7,   # xyz - coordinate file
+    '.mol2': 8,  # mol2 - SYBYL coordinate file
+    '.dcd': 5,   # dcd - CHARMM/NAMD binary trajectory
+    '.nc': 9,    # netcdf - AMBER binary trajectory
+}
+
 
 class MainWindow:
     """
@@ -521,7 +545,14 @@ class MainWindow:
         
         self.umbrella_sampling_window   = UmbrellaSamplingWindow(main = self)
         self.window_list.append(self.umbrella_sampling_window)
-        
+
+        self.metadynamics_window        = MetadynamicsWindow(main = self)
+        self.metadynamics_analysis_window = MetadynamicsAnalysisWindow(main = self)
+        self.mbar_window                = MBARWindow(main = self)
+
+        self.feneb_window               = FENEBWindow(main = self)
+        self.window_list.append(self.feneb_window)
+
         
         self.chain_of_states_opt_window = ChainOfStatesOptWindow(main = self)
         self.window_list.append(self.chain_of_states_opt_window)
@@ -550,6 +581,9 @@ class MainWindow:
         self.WHAM_window   =  WHAMWindow(main = self)
         self.window_list.append(self.WHAM_window)
 
+        self.feneb_analysis_window = FENEBAnalysisWindow(main = self)
+        self.window_list.append(self.feneb_analysis_window)
+
         self.simple_dialog =  SimpleDialog(main = self)
 
         self.edit_frames_dialog = EditFrameDialog(main = self)
@@ -559,6 +593,9 @@ class MainWindow:
         self.solvate_system_window = SolvateReadySystemWindow(main = self)
         self.prepare_amber_system_window = PrepareAmberSystemWindow(main = self)
         self.prepare_opls_system_window  = PrepareOPLSSystemWindow(main = self)
+        self.prepare_charmm_system_window = PrepareCHARMMSystemWindow(main = self)
+        self.combine_charmm_parameters_window = CombineCHARMMParametersWindow(main = self)
+        self.combine_opls_parameters_window = CombineOPLSParametersWindow(main = self)
         # . 2026-10-17: Force Field Parameters (report + editing) replaces the OPLS Parameters window
         self.opls_parameters_window      = ForceFieldParametersWindow(main = self)
         self.prepare_ligand_antechamber_window = PrepareLigandAntechamberWindow(main = self)
@@ -603,10 +640,87 @@ class MainWindow:
     def on_drag_data_received(self, widget, drag_context,
                               x, y, data, info, time):
 
-        for uri in data.get_uris():
+        uris = data.get_uris()
+        for uri in uris:
             path, _ = GLib.filename_from_uri(uri)
             dprint(path)
+
+            # [EN] A dropped pDynamo trajectory folder (*.ptGeo, a folder of
+            # pickled frames) is data for an existing system, not a new
+            # system: open the Import Data window with it already filled in
+            # as a "pkl folder - pDynamo trajectory" (combo index 1), for the
+            # active system.
+            if os.path.isdir(path) and path.rstrip(os.sep).lower().endswith('.ptgeo'):
+                # psystem keeps None placeholders for removed systems, so
+                # "a system is loaded" means at least one non-None entry.
+                if not any(s is not None for s in self.p_session.psystem.values()):
+                    dialog = Gtk.MessageDialog(
+                        transient_for=self.window,
+                        modal=True,
+                        message_type=Gtk.MessageType.INFO,
+                        buttons=Gtk.ButtonsType.OK,
+                        text="No system loaded",
+                    )
+                    dialog.format_secondary_text(
+                        "A trajectory folder (.ptGeo) is imported into an existing system.\n\n"
+                        "Load or create a system first, then drop the folder again.")
+                    dialog.run()
+                    dialog.destroy()
+                    continue
+
+                self.import_trajectory_window.open_window(
+                    sys_selected = self.p_session.active_id,
+                    prefill_data_path = path,
+                    prefill_data_type_index = 1)
+                continue
+
+            # [EN] A single coordinate/trajectory file dropped while a system
+            # is loaded: ask whether to import it INTO the active system (via
+            # the Import Data window, with the matching data type pre-selected)
+            # or open it as a NEW system, the old behaviour. Only for a single
+            # dropped file -- the Import Data window takes one file at a time.
+            import_type = _IMPORT_TYPE_BY_EXT.get(os.path.splitext(path)[1].lower())
+            if (import_type is not None and len(uris) == 1
+                    and os.path.isfile(path)
+                    and any(s is not None for s in self.p_session.psystem.values())):
+                choice = self._ask_import_or_new_system(path)
+                if choice == 'import':
+                    self.import_trajectory_window.open_window(
+                        sys_selected = self.p_session.active_id,
+                        prefill_data_path = path,
+                        prefill_data_type_index = import_type)
+                elif choice == 'new':
+                    self.vm_session.load(path)
+                continue
+
             self.vm_session.load(path)
+
+    RESPONSE_IMPORT_INTO_SYSTEM = 1
+    RESPONSE_NEW_SYSTEM = 2
+
+    def _ask_import_or_new_system(self, path):
+        """Dialog for a dropped coordinate file. Returns 'import', 'new' or None (cancel)."""
+        active = self.p_session.psystem.get(self.p_session.active_id)
+        active_label = getattr(active, 'label', None) or 'the active system'
+        dialog = Gtk.MessageDialog(
+            transient_for=self.window,
+            modal=True,
+            message_type=Gtk.MessageType.QUESTION,
+            text="Import \"{}\" into a system?".format(os.path.basename(path)),
+        )
+        dialog.format_secondary_text(
+            "Import it into \"{}\" (as data for that system), or open it as a new system?".format(active_label))
+        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("Import Into System", self.RESPONSE_IMPORT_INTO_SYSTEM)
+        dialog.add_button("New System", self.RESPONSE_NEW_SYSTEM)
+        dialog.set_default_response(self.RESPONSE_NEW_SYSTEM)
+        response = dialog.run()
+        dialog.destroy()
+        if response == self.RESPONSE_IMPORT_INTO_SYSTEM:
+            return 'import'
+        if response == self.RESPONSE_NEW_SYSTEM:
+            return 'new'
+        return None
 
     def restart (self):
         """ Function doc """
@@ -964,6 +1078,10 @@ class MainWindow:
         
         elif menuitem == self.builder.get_object('menuitem_import'):
             self.import_trajectory_window.open_window()
+
+        elif menuitem == self.builder.get_object('menuitem_fetch_structure'):
+            from gui.windows.setup.fetch_structure_dialog import open_fetch_structure_dialog
+            open_fetch_structure_dialog(self)
             
         elif menuitem == self.builder.get_object('menuitem_quit'):
             self.on_delete_event(self, None)
@@ -1145,6 +1263,12 @@ class MainWindow:
                 self.vm_session.hide_axes()
         
         
+        elif menuitem == self.builder.get_object('menuitem_show_all_objects'):
+            self.main_treeview.set_all_objects_visible(True)
+
+        elif menuitem == self.builder.get_object('menuitem_hide_all_objects'):
+            self.main_treeview.set_all_objects_visible(False)
+
         elif menuitem == self.builder.get_object('menuitem_bg_color'):
             self.colorchooserdialog = Gtk.ColorChooserDialog() 
             
@@ -1409,8 +1533,21 @@ class MainWindow:
         elif menuitem == self.builder.get_object('menuitem_prepare_amber_tleap'):
             self.prepare_amber_system_window.open_window()
 
+        elif menuitem == self.builder.get_object('menuitem_prepare_amber_metal_system'):
+            from gui.windows.setup.prepare_amber_metal_system import prepare_amber_metal_system
+            prepare_amber_metal_system(self)
+
         elif menuitem == self.builder.get_object('menuitem_prepare_opls_system'):
             self.prepare_opls_system_window.open_window()
+
+        elif menuitem == self.builder.get_object('menuitem_combine_opls_parameters'):
+            self.combine_opls_parameters_window.open_window()
+
+        elif menuitem == self.builder.get_object('menuitem_prepare_charmm_system'):
+            self.prepare_charmm_system_window.open_window()
+
+        elif menuitem == self.builder.get_object('menuitem_combine_charmm_parameters'):
+            self.combine_charmm_parameters_window.open_window()
 
         elif menuitem == self.builder.get_object('menuitem_opls_parameters'):
             self.opls_parameters_window.open_window()
@@ -1434,7 +1571,27 @@ class MainWindow:
             self.prepare_autodock_gpu_window.open_window()
 
         elif menuitem == self.builder.get_object('menuitem_run_dyffdock'):
-            from gui.windows.simulation.dyffdock_window import DYFFDockWindow
+            try:
+                from gui.windows.simulation.dyffdock_window import DYFFDockWindow
+            except ImportError as e:
+                # [EN] dyffdock (src/dyffdock) is a private, invite-only submodule,
+                # never fetched by a base/full EasyHybrid install (see install.py's
+                # --with-dyffdock) -- most users simply will not have it.
+                dialog = Gtk.MessageDialog(
+                    transient_for=self.window,
+                    modal=True,
+                    message_type=Gtk.MessageType.INFO,
+                    buttons=Gtk.ButtonsType.OK,
+                    text="DYFFDock is not installed",
+                )
+                dialog.format_secondary_text(
+                    "dyffdock is a separate, invite-only module and is not part of a "
+                    "regular EasyHybrid install.\n\nIf you have access to it, fetch it with:\n"
+                    "python3 install.py --with-dyffdock\n\n({})".format(e)
+                )
+                dialog.run()
+                dialog.destroy()
+                return
             if not hasattr(self, 'dyffdock_window'):
                 self.dyffdock_window = DYFFDockWindow(main=self)
                 self.window_list.append(self.dyffdock_window)
@@ -1526,7 +1683,13 @@ class MainWindow:
             
         elif menuitem == self.builder.get_object('menuitem_umbrella_sampling'):
             self.umbrella_sampling_window.open_window()
-        
+
+        elif menuitem == self.builder.get_object('menuitem_metadynamics'):
+            self.metadynamics_window.open_window()
+
+        elif menuitem == self.builder.get_object('menuitem_feneb'):
+            self.feneb_window.open_window()
+
 
 
         #----------------------------------------------------------------------
@@ -1598,6 +1761,13 @@ class MainWindow:
                 self.cavities_window = CavitiesWindow(main=self)
                 self.window_list.append(self.cavities_window)
             self.cavities_window.open_window()
+
+        elif menuitem == self.builder.get_object('menuitem_ligplot'):
+            from gui.windows.analysis.ligplot_window import LigPlotWindow
+            if not hasattr(self, 'ligplot_window'):
+                self.ligplot_window = LigPlotWindow(main=self)
+                self.window_list.append(self.ligplot_window)
+            self.ligplot_window.open_window()
 
         elif menuitem == self.builder.get_object('menuitem_trajectory_analysis'):
             from gui.windows.analysis.trajectory_analysis_window import TrajectoryAnalysisWindow
@@ -1787,8 +1957,17 @@ class MainWindow:
             window.show_all()
         
         
+        elif menuitem == self.builder.get_object('menuitem_feneb_analysis'):
+            self.feneb_analysis_window.open_window()
+
         elif menuitem == self.builder.get_object('menuitem_WHAM'):
             self.WHAM_window.open_window()
+
+        elif menuitem == self.builder.get_object('menuitem_mbar'):
+            self.mbar_window.open_window()
+
+        elif menuitem == self.builder.get_object('menuitem_metadynamics_analysis'):
+            self.metadynamics_analysis_window.open_window()
 
         elif menuitem == self.builder.get_object('menuitem_umbrella_browser'):
             self.open_umbrella_browser()
@@ -2272,7 +2451,7 @@ class MainWindow:
 
     def _dyff_residue_library_dialog(self, as_new=False):
         """ [EN] 2026-10-07: System > Add > Force Field > DYFF + residue library.
-        Residues are matched to the precomputed xTB library (src/pdynamo/residue_library.py);
+        Residues are matched to the precomputed xTB library (src/ehbackend/residue_library.py);
         the rest gets CM5 charges on a capped subsystem (worker thread); then DYFF is
         defined with the library edits and the charges on the system's object.
         as_new (2026-10-21): applied to a copy of the system (_dyff_copy_system). """
@@ -2331,6 +2510,16 @@ class MainWindow:
         ligand_combo = self._dyff_ligand_charges_widget()
         ligand_combo.set_sensitive(bool(s["rest_atoms"]))
         grid.attach(ligand_combo, 1, 8, 1, 1)
+        grid.attach(Gtk.Label(label="Non-bonded LJ:", xalign=0), 0, 9, 1, 1)
+        lj_combo = Gtk.ComboBoxText()
+        lj_combo.append("native", "DYFF native (default)")
+        lj_combo.append("g2lj", "DYFF-G2LJ-1.0 (experimental)")
+        lj_combo.set_active_id("native")
+        lj_combo.set_tooltip_text("DYFF native: UFF-derived per-element Lennard-Jones, polar hydrogens softened. DYFF-G2LJ-1.0: "
+                                  "sigma/epsilon derived entirely from the system's own GFN2-xTB calculation (no UFF value) -- a "
+                                  "separate, independently versioned potential built on top of DYFF, experimental; liquid water "
+                                  "over-binds with it, so water oxygens still keep the TIP3P Lennard-Jones either way.")
+        grid.attach(lj_combo, 1, 9, 1, 1)
         charge_spin.set_sensitive(bool(s["rest_atoms"])); mult_spin.set_sensitive(bool(s["rest_atoms"]))
         dialog.get_content_area().add(grid); dialog.show_all()
         while True:
@@ -2346,6 +2535,7 @@ class MainWindow:
         total_charge, multiplicity = int(charge_spin.get_value()), int(mult_spin.get_value())
         method, cm5_scale = method_combo.get_active_id(), scale_spin.get_value()
         ligand_charges = ligand_combo.get_active_id() or "cm5"
+        lj_model = lj_combo.get_active_id() or "native"
         dialog.destroy()
         if response != Gtk.ResponseType.OK: return
         if as_new:
@@ -2355,7 +2545,7 @@ class MainWindow:
             p = RL.plan(system)
         self._run_dyff_library(system, vobject, p, use_water=use_water, use_bonded=use_bonded, method=method, cm5_scale=cm5_scale,
                                scan_torsions=scan_torsions, total_charge=total_charge, multiplicity=multiplicity,
-                               ligand_charges=ligand_charges, open_report=True)
+                               ligand_charges=ligand_charges, lj_model=lj_model, open_report=True)
 
     def _load_dyff_parametrization_dialog(self):
         """ [EN] 2026-10-23: System > Force Field > Define Force Field > Load DYFF Parametrization. """
@@ -2411,12 +2601,44 @@ class MainWindow:
             item.set_active(name == current)
             item.connect("toggled", self._on_run_on_toggled, name)
             submenu.append(item)
+        submenu.append(Gtk.SeparatorMenuItem())
+        cpus = getattr(getattr(self, "p_session", None), "remote_target_cpus", None)
+        cpus_item = Gtk.MenuItem.new_with_label("CPUs for remote runs: {}...".format(
+            "profile default" if not cpus else cpus))
+        cpus_item.connect("activate", self._on_run_on_cpus)
+        submenu.append(cpus_item)
         submenu.show_all()
+
+    def _on_run_on_cpus(self, _item=None):
+        """ Asks the CPUs of the remote runs (0 = the profile's own). Not used by array jobs of an umbrella:
+            those take the Number of CPUs of their window (CPUs per array task). """
+        dialog = Gtk.Dialog(title="CPUs for remote runs", transient_for=self.window, modal=True)
+        dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "OK", Gtk.ResponseType.OK)
+        box = dialog.get_content_area()
+        box.set_spacing(8)
+        box.set_border_width(12)
+        box.pack_start(Gtk.Label(label="CPUs for the remote runs (0 = the profile's default).\n"
+                                       "Umbrella array jobs use the Number of CPUs of their window instead.",
+                                 xalign=0), False, False, 0)
+        spin = Gtk.SpinButton.new_with_range(0, 10000, 1)
+        spin.set_value(getattr(self.p_session, "remote_target_cpus", None) or 0)
+        box.pack_start(spin, False, False, 0)
+        dialog.show_all()
+        response = dialog.run()
+        if response == Gtk.ResponseType.OK:
+            value = int(spin.get_value())
+            self.p_session.remote_target_cpus = value or None
+            self.statusbar_main.push(1, "CPUs for remote runs: {}".format(value or "profile default"))
+            self.refresh_run_on_menu()
+        dialog.destroy()
 
     def _on_run_on_toggled(self, item, name):
         if not item.get_active():
             return
         self.p_session.remote_target = name
+        umbrella = getattr(self, 'umbrella_sampling_window', None)
+        if umbrella is not None:
+            umbrella.refresh_array_controls()     # . the array option follows the machine
         if name is None:
             self.statusbar_main.push(1, "Simulations run on this computer.")
         else:
@@ -2431,7 +2653,7 @@ class MainWindow:
 
     def on_menuitem_control_server_toggled(self, menuitem):
         """ [EN] 2026-10-28: Edit > AI Control Server -- starts (after the options
-            dialog) or stops the control server of src/automation (docs/AI_CONTROL.md). """
+            dialog) or stops the control server of src/automation (src/automation/README.md). """
         if getattr(self, "_syncing_control_menu", False):
             return
         server = getattr(self, "control_server", None)
@@ -2509,7 +2731,7 @@ class MainWindow:
         output folder) to the active system -- the same atoms, elements and bonds -- with the
         residue library and the stored parameters of the atoms outside it, no xTB/ORCA. """
         from pdynamo import residue_library as RL
-        from pdynamo import param_report as PR
+        from ehbackend import param_report as PR
         data = PR.load(folder)
         if system is None:
             system = self.p_session.psystem[self.p_session.active_id]
@@ -2528,7 +2750,7 @@ class MainWindow:
                                method=o.get("method", "gfn2"), cm5_scale=o.get("cm5_scale", 1.0),
                                scan_torsions=o.get("scan_torsions", False), ligand_charges=o.get("ligand_charges", "cm5"),
                                total_charge=o.get("total_charge"), multiplicity=o.get("multiplicity_override"),
-                               precomputed=data)
+                               lj_model=o.get("lj_model", "native"), precomputed=data)
         return data
 
     def reapply_dyff_library(self, vobject, extra_message=""):
@@ -2555,6 +2777,7 @@ class MainWindow:
                                ligand_charges=options.get("ligand_charges", "cm5"),
                                total_charge=options.get("total_charge"), multiplicity=options.get("multiplicity_override"),
                                method=options.get("method", "gfn2"), cm5_scale=options.get("cm5_scale", 1.0),
+                               lj_model=options.get("lj_model", "native"),
                                extra_message=extra_message)
         return True
 
@@ -2758,7 +2981,8 @@ class MainWindow:
 
     def _run_dyff_library(self, system, vobject, p, use_water=True, use_bonded=True, method="gfn2", site_states=None,
                           cm5_scale=1.0, extra_message="", on_success=None, scan_torsions=False,
-                          total_charge=None, multiplicity=None, ligand_charges="cm5", open_report=False, precomputed=None):
+                          total_charge=None, multiplicity=None, ligand_charges="cm5", open_report=False, precomputed=None,
+                          lj_model="native"):
         """ [EN] 2026-10-08: applies DYFF + residue library to `system` (plan p from
         residue_library.plan): the atoms outside the library refined on capped subsystems
         in a worker thread (method gfn2/gxtb; site_states = spin of metal sites), the
@@ -2770,9 +2994,11 @@ class MainWindow:
         applied instead of computing them again. """
         import threading
         import time
-        from pdynamo import param_report as PR
+        from ehbackend import param_report as PR
         from pdynamo import residue_library as RL
         from pdynamo import dyff_prep as DP
+        from ehbackend import dyff_eh_toolkit as DT
+        from pdynamo.dyff_edits import EH_DYFF_SET
         s = p["summary"]
         if method == "dft": method = "gfn2"
         previous = getattr(vobject, "dyff_library_options", None) or {}
@@ -2792,103 +3018,146 @@ class MainWindow:
         #   re-apply the library with the same choices (reapply_dyff_library)
         vobject.dyff_library_options = {"water": use_water, "bonded": use_bonded, "method": method, "cm5_scale": cm5_scale,
                                         "scan_torsions": bool(scan_torsions and use_bonded),
-                                        "ligand_charges": ligand_charges,
+                                        "ligand_charges": ligand_charges, "lj_model": lj_model,
                                         "total_charge": total_charge, "multiplicity_override": multiplicity,
                                         "multiplicities": {system.atoms[i].path: st["multiplicity"] for i, st in (site_states or {}).items()}}
         self.statusbar_main.push(1, "DYFF + residue library: {} atoms outside the library...".format(s["rest_atoms"]))
         def say(text):
-            GLib.idle_add(lambda: self.statusbar_main.push(1, "DYFF + residue library: " + text) and False)
+            GLib.idle_add(lambda: (self.statusbar_main.push(1, "DYFF + residue library: " + text),
+                                   job.add(text)) and False)
         folder = None
         if p["rest_atoms"] and precomputed is None:
             try:
                 folder = PR.new_folder(getattr(system, "e_working_folder", None) or os.getcwd(), system.label)
             except Exception as error:
                 print("DYFF parametrization report: no output folder ({})".format(error))
+            # . 2026-11-16, user's request: this step runs xTB in a worker thread with no
+            #   visual cue besides the statusbar text, which is easy to miss and can read as
+            #   a frozen program during a multi-minute Hessian on a metal site or a g-xTB run
+            steps = ["CM5 charges"] + (["Hessian (bonds/angles)"] if use_bonded else []) + (["torsions"] if use_bonded else [])
+            self.bottom_notebook.status_teeview_add_new_item(
+                message="DYFF + residue library: running xTB ({}) for {} atom(s) outside the library, {}. This can take "
+                        "from under a minute to several minutes -- longer for metal sites, more atoms or g-xTB. EasyHybrid "
+                        "stays usable while it runs; the Status panel and the statusbar below update as each step finishes.".format(
+                        ", ".join(steps), s["rest_atoms"], {"gxtb": "g-xTB, gas phase"}.get(method, "GFN2-xTB" + (" + implicit water" if use_water else ""))),
+                system=system)
+        from gui.windows.setup.dyff_progress_window import DYFFProgressWindow
+        if not hasattr(self, "dyff_jobs"):
+            self.dyff_jobs = {}
+        job = DYFFProgressWindow(self, system.label, folder=folder)
+        self.dyff_jobs[system.e_id] = job
         started = time.time()
+        # . 2026-11-25: the model build itself (residue library, xTB for the rest, guanidinium
+        #   correction, charges, non-bonded model) is now one call into dyff_eh_toolkit,
+        #   shared with session.py::define_MMModel's own "plain dyff" path instead of each
+        #   independently re-deriving the same sequence (see that module's own docstring);
+        #   high_spin_atoms, computed the same way define_MMModel used to from
+        #   dyff_library_options["multiplicities"], but directly from site_states here --
+        #   it is the exact same data, one step earlier
+        high_spin_atoms = { m for m, st in ( site_states or {} ).items ( )
+                           if system.atoms[m].atomicNumber in ( 25, 26, 27 ) and int ( st.get ( "multiplicity", 1 ) ) >= 4 }
         def work():
-            if precomputed is not None:
-                GLib.idle_add(done, PR.rest_result(precomputed) if p["rest_atoms"] else None, None); return
             try:
-                rest = RL.rest_parameters(system, p["rest_atoms"], solvent="water" if use_water else None, log_dir=os.path.join(folder, "logs") if folder else None,
-                                          hessian=use_bonded, torsions=use_bonded, say=say, method=method,
-                                          site_states=site_states, scan_torsions=bool(scan_torsions and use_bonded),
-                                          known_charges=p["charges"], known_edits=p["edits"],
-                                          total_charge=total_charge, multiplicity=multiplicity,
-                                          ligand_charges=ligand_charges) if p["rest_atoms"] else None
-                GLib.idle_add(done, rest, None)
+                precomputed_rest = PR.rest_result(precomputed) if precomputed is not None and p["rest_atoms"] else None
+                report = DT.prepare_system(system, parameter_set=EH_DYFF_SET,
+                                           type_overrides=getattr(vobject, "dyff_type_overrides", None),
+                                           high_spin_atoms=high_spin_atoms, site_states=site_states,
+                                           solvent="water" if use_water else None, method=method,
+                                           hessian=use_bonded, torsions=use_bonded, scan_torsions=bool(scan_torsions and use_bonded),
+                                           total_charge=total_charge, multiplicity=multiplicity, cm5_scale=cm5_scale,
+                                           ligand_charges=ligand_charges, precomputed_rest=precomputed_rest, lj_model=lj_model,
+                                           log_dir=os.path.join(folder, "logs") if folder else None, say=say)
+                GLib.idle_add(done, report, None)
             except Exception as error:
                 traceback.print_exc()
                 GLib.idle_add(done, None, str(error))
-        def done(rest, error):
+        def done(report, error):
+            self.dyff_jobs.pop(system.e_id, None)
             if error:
+                job.fail(error)
                 self.simple_dialog.error(msg="Parameters for the atoms outside the library failed:\n{}".format(error[-600:])); return False
-            charges = dict(p["charges"]); edits = {k: dict(v) for k, v in p["edits"].items()}
-            if rest:
-                charges.update(rest["charges"])
-                for key in ("bond_terms", "angle_terms", "dihedral_bonds"):
-                    edits.setdefault(key, {}).update(rest["edits"][key])
-            if abs(cm5_scale - 1.0) > 1e-9:
-                symbols, neighbours = RL.system_graph(system)
-                charges = RL.scale_charges(charges, RL.charge_groups(p["matches"], p["rest_atoms"], neighbours), cm5_scale)
-            total = RL.store_on_object(vobject, system, edits, charges)
-            ok, msg = self.p_session.define_MMModel(force_field='DYFF', system=system)
-            if ok and on_success is not None:
+            rest = report["rest"]
+            total = RL.store_on_object(vobject, system, report["edits"], report["charges"])
+            msg = "MM model 'DYFF ({})' assigned to '{}'.".format(EH_DYFF_SET, system.label)
+            if report["n_guanidinium"]:
+                msg += " ({} guanidinium group(s) corrected.)".format(report["n_guanidinium"])
+            lj_bits = []
+            if report.get("n_g2lj"):
+                lj_bits.append("{} atoms with {} Lennard-Jones (experimental)".format(report["n_g2lj"], report["g2lj_label"]))
+            elif report["n_polar_h"]:
+                lj_bits.append("{} polar hydrogens with a small Lennard-Jones radius".format(report["n_polar_h"]))
+            if report["n_water"]:
+                lj_bits.append("{} water oxygens with the TIP3P Lennard-Jones".format(report["n_water"]))
+            if lj_bits: msg += " (" + "; ".join(lj_bits) + ".)"
+            if on_success is not None:
                 # . 2026-10-17: e.g. the Builder's Force Field Settings (nonbonded model)
                 msg += on_success() or ""
             self.refresh_main_statusbar()
-            if ok:
-                msg += " Residue library: {}/{} residues; total charge {:+.3f}.".format(s["matched"], s["residues"], total)
-                if rest and use_bonded:
-                    r = rest["report"]
-                    msg += " Outside the library ({}): {} bonds, {} angles from the Hessian; {} of {} rotatable bonds from the DFT torsion library.".format(
-                        {"gxtb": "g-xTB"}.get(method, "GFN2-xTB"), r["bonds"], r["angles"], r["torsions"], r["rotatable"])
-                    if "scan_targets" in r:
-                        # . 2026-10-21: automatic xTB scans of the flexible bonds the library does not have
-                        msg += " xTB torsion scans: {} of {} flexible bond(s) fitted".format(r.get("scanned", 0), r["scan_targets"])
-                        details = [d for d in (r.get("scan_details") or []) if d.get("accepted", True)
-                                   and d.get("fit_rmse") is not None and d.get("before_rmse") is not None]
-                        if details:
-                            msg += " (RMSE vs xTB, mean: {:.2f} -> {:.2f} kcal/mol)".format(
-                                sum(d["before_rmse"] for d in details) / len(details), sum(d["fit_rmse"] for d in details) / len(details))
-                            poor = [d for d in details if d.get("poor")]
-                            if poor:
-                                msg += " WARNING: {} fitted torsion(s) still above 2 kcal/mol RMSE (bonds {}): the scan profile is not a pure torsion (internal hydrogen bonds?); check them in Force Field Parameters.".format(
-                                    len(poor), ", ".join(d["bond"] for d in poor[:5]))
-                        failed = r.get("scan_failed") or []
-                        msg += (" ({} failed: {}).".format(len(failed), "; ".join(failed[:3])) if failed else ".")
-                if rest and rest["report"].get("ligand_charges"):
-                    # . 2026-10-23: RESP charges of the ligands
-                    groups = rest["report"]["ligand_charges"]
-                    resp = [g for g in groups if g["status"].startswith("RESP")]
-                    kept = [g for g in groups if g["status"].startswith("CM5")]
-                    msg += " Ligand charges: {} molecule(s) with {}".format(len(resp), resp[0]["status"] if resp else "RESP")
-                    msg += ("; {} group(s) kept CM5 ({}).".format(len(kept), "; ".join(sorted({g["status"][10:] for g in kept})))
-                            if kept else ".")
-                if abs(cm5_scale - 1.0) > 1e-9:
-                    msg += " CM5 charges scaled by {:.2f}.".format(cm5_scale)
-                msg += extra_message
-                if precomputed is not None:
-                    vobject.dyff_param_folder = precomputed.get("_folder")
-                    msg += " Parameters read from {} (no new calculation).".format(precomputed.get("_folder", "parametrization.json"))
-                elif folder:
-                    try:
-                        data = PR.collect(system, p, rest, dict(vobject.dyff_library_options), charges, edits,
-                                          messages=[msg], total_seconds=time.time() - started)
-                        path = PR.write(folder, data)
-                        vobject.dyff_param_folder = folder
-                        msg += " Report and logs: {}".format(path)
-                        if open_report:
-                            # . 2026-10-23: the DYFF Parametrization window (report.html is written as well)
-                            GLib.idle_add(lambda: self.open_parametrization_window(folder, system) and False)
-                    except Exception as error:
-                        traceback.print_exc()
-                        msg += " (the parametrization report could not be written: {})".format(error)
-                self.bottom_notebook.status_teeview_add_new_item(message=msg, system=system)
-                self.statusbar_main.push(1, msg)
-            else:
-                self.simple_dialog.error(msg=msg)
+            msg += " Residue library: {}/{} residues; total charge {:+.3f}.".format(s["matched"], s["residues"], total)
+            if rest and use_bonded:
+                r = rest["report"]
+                msg += " Outside the library ({}): {} bonds, {} angles from the Hessian; {} of {} rotatable bonds from the DFT torsion library.".format(
+                    {"gxtb": "g-xTB"}.get(method, "GFN2-xTB"), r["bonds"], r["angles"], r["torsions"], r["rotatable"])
+                if "scan_targets" in r:
+                    # . 2026-10-21: automatic xTB scans of the flexible bonds the library does not have
+                    msg += " xTB torsion scans: {} of {} flexible bond(s) fitted".format(r.get("scanned", 0), r["scan_targets"])
+                    details = [d for d in (r.get("scan_details") or []) if d.get("accepted", True)
+                               and d.get("fit_rmse") is not None and d.get("before_rmse") is not None]
+                    if details:
+                        msg += " (RMSE vs xTB, mean: {:.2f} -> {:.2f} kcal/mol)".format(
+                            sum(d["before_rmse"] for d in details) / len(details), sum(d["fit_rmse"] for d in details) / len(details))
+                        poor = [d for d in details if d.get("poor")]
+                        if poor:
+                            msg += " WARNING: {} fitted torsion(s) still above 2 kcal/mol RMSE (bonds {}): the scan profile is not a pure torsion (internal hydrogen bonds?); check them in Force Field Parameters.".format(
+                                len(poor), ", ".join(d["bond"] for d in poor[:5]))
+                    failed = r.get("scan_failed") or []
+                    msg += (" ({} failed: {}).".format(len(failed), "; ".join(failed[:3])) if failed else ".")
+            if rest and rest["report"].get("ligand_charges"):
+                # . 2026-10-23: RESP charges of the ligands
+                groups = rest["report"]["ligand_charges"]
+                resp = [g for g in groups if g["status"].startswith("RESP")]
+                kept = [g for g in groups if g["status"].startswith("CM5")]
+                msg += " Ligand charges: {} molecule(s) with {}".format(len(resp), resp[0]["status"] if resp else "RESP")
+                msg += ("; {} group(s) kept CM5 ({}).".format(len(kept), "; ".join(sorted({g["status"][10:] for g in kept})))
+                        if kept else ".")
+            if abs(cm5_scale - 1.0) > 1e-9:
+                msg += " CM5 charges scaled by {:.2f}.".format(cm5_scale)
+            msg += extra_message
+            if precomputed is not None:
+                vobject.dyff_param_folder = precomputed.get("_folder")
+                msg += " Parameters read from {} (no new calculation).".format(precomputed.get("_folder", "parametrization.json"))
+            elif folder:
+                try:
+                    data = PR.collect(system, p, rest, dict(vobject.dyff_library_options), report["charges"], report["edits"],
+                                      messages=[msg], total_seconds=time.time() - started)
+                    path = PR.write(folder, data)
+                    vobject.dyff_param_folder = folder
+                    msg += " Report and logs: {}".format(path)
+                    if open_report:
+                        # . 2026-10-23: the DYFF Parametrization window (report.html is written as well)
+                        GLib.idle_add(lambda: self.open_parametrization_window(folder, system) and False)
+                except Exception as error:
+                    traceback.print_exc()
+                    msg += " (the parametrization report could not be written: {})".format(error)
+            self.bottom_notebook.status_teeview_add_new_item(message=msg, system=system)
+            self.statusbar_main.push(1, msg)
+            job.finish(msg)
             return False
         threading.Thread(target=work, daemon=True).start()
+
+    def dyff_preparing(self, e_id):
+        """ True while a DYFF parametrization of system e_id is still running. """
+        return e_id in getattr(self, "dyff_jobs", {})
+
+    def dyff_block(self, e_id, action):
+        """ Refuses `action` ("export", "simulation") on a system whose DYFF parameters
+            are not ready yet, and brings its progress window to the front. """
+        job = self.dyff_jobs.get(e_id)
+        label = job.label if job is not None else str(e_id)
+        if job is not None:
+            job.show()
+        self.simple_dialog.error(msg="\"{}\" is still being prepared with DYFF: the {} waits until its parameters "
+                                     "are complete (the progress window shows the steps).".format(label, action))
 
     def refresh_main_statusbar(self, message = None, psystem = None):
         """ Function doc """
@@ -3064,17 +3333,15 @@ class MainWindow:
         '''Test'''
         pass
         
-    def save_glArea_image (self, widget):
-        """ Opens the Preview/Export window: a live (screen-resolution)
-            preview of the current OpenGL view where the user can toggle
-            and tweak the cartoon filter, save/load named style presets,
-            and export the final PNG at a chosen resolution multiplier.
-            The export re-captures the scene at full quality through
-            VismolGLCore.render_to_image() rather than upscaling the
-            preview image - see VismolGTKWidget.open_export_preview().
+    def save_glArea_image (self, widget = None, movie_object = None):
+        """ Opens the Export window (vismol.gui.export_window): pictures, movies and flat
+            figures of the 3D view. movie_object: open in Movie mode with its trajectory.
         """
+        from gui.windows.analysis.structure_figure_window import StructureFigureSource
         glwidget = self.vm_session.vm_glcore.parent_widget
-        glwidget.open_export_preview()
+        # the Figure mode reads the displayed system through this source
+        glwidget.flat_figure_source = StructureFigureSource(self.p_session, self.vm_session)
+        return glwidget.open_export_preview(movie_object = movie_object)
 
     def opengl_to_povray_camera(self,  view_matrix, projection_matrix, camera_position, use_clipping=True):
         """

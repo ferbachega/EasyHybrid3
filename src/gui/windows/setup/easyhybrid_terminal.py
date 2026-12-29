@@ -178,6 +178,9 @@ NAMED_COLORS = {
 }
 
 
+from util.window_parent import attach_to_main
+
+
 class Command:
     def __init__(self, console, vm_session=None):
         self.console = console
@@ -329,19 +332,8 @@ class Command:
               _match_field("15", "10-20") -> True
               _match_field("CA", "CA")    -> True
         """
-        value = str(value)
-        for part in str(spec).split(","):
-            part = part.strip()
-            if "-" in part and part.replace("-", "").isdigit():
-                lo, hi = part.split("-", 1)
-                try:
-                    if int(lo) <= int(value) <= int(hi):
-                        return True
-                except ValueError:
-                    pass
-            elif part == value:
-                return True
-        return False
+        from util.atom_selection import match_field
+        return match_field(value, spec)
 
     def _filter_atoms(self, vm_object, chain=None, resi=None, resn=None,
                       name=None, symbol=None,
@@ -1434,7 +1426,7 @@ class Command:
         Examples:
           systems
         """
-        from pdynamo import mm_inspect
+        from ehbackend import mm_inspect
         main = self._main()
         if main is None:
             return "Session unavailable."
@@ -1501,9 +1493,13 @@ class Command:
     def cmd_metals(self, sys=None, **_):
         """ Metal sites of a system as Prepare DYFF System sees them:
         metal, default oxidation state, spin multiplicity, model (bonded
-        or ionic) and donor atoms with distances (A). Also lists metal
-        cofactors (heme, Fe-S clusters: not supported yet), covalently
-        bound residues (peptide caps) and truncated residues.
+        or ionic) and donor atoms with distances (A). Also lists Fe-S
+        clusters ([2Fe-2S] and [4Fe-4S] so far; a [3Fe-4S] still falls
+        under "not supported"), metal cofactors (heme, Fe-S clusters
+        DYFF does not recognize: not supported yet), covalently bound
+        residues (peptide caps), truncated residues and single-atom
+        transition/lanthanide/actinide ions with no default model (kept
+        as a plain point ion unless you set one yourself).
 
         Examples:
           metals
@@ -1518,8 +1514,18 @@ class Command:
             donors = ", ".join("{} {} {:.2f}".format(residues[j].label.split(":")[-1], n, d) for j, n, d in s["donors"]) or "none"
             lines.append("  {:<12} {:<2} {:+d}  mult {}  {:<7} donors: {}".format(
                 s["label"], s["element"], s["charge"], s["multiplicity"], s["model"], donors))
+        for c in info.get("metal_clusters", []):
+            lines.append("  {:<12} Fe-S cluster  core {:+d}  mult {}  [{}Fe-{}S]".format(
+                c["label"], c["charge"], c["multiplicity"], len(c["irons"]), len(c["irons"])))
+            for iron in c["irons"]:
+                donors = ", ".join("{} {} {:.2f}".format(residues[j].label.split(":")[-1], n, d) for j, n, d in iron["donors"]) or "none"
+                lines.append("    {:<10} donors: {}".format(iron["name"], donors))
         if info["metal_cofactors"]:
             lines.append("  Not supported (metal cofactors): " + ", ".join(residues[i].label for i in info["metal_cofactors"]))
+        if info.get("unrecognized_metals"):
+            lines.append("  WARNING -- metal without a default model (kept as a plain point ion, no donor bonds; "
+                          "set a charge/multiplicity yourself if this site needs one): " +
+                          ", ".join("{} ({})".format(l, e) for _, l, e in info["unrecognized_metals"]))
         if info["covalent"]:
             lines.append("  Covalently bound, removed by 'dyff': " + ", ".join(residues[i].label for i in info["covalent"]))
         if info["truncated"]:
@@ -1527,7 +1533,8 @@ class Command:
         return "\n".join(lines)
 
     def cmd_dyff(self, sys=None, version="modified", new=True, name=None, ph=7.4, water=True, method="gfn2",
-                 scale=1.0, scan=False, complete=True, caps="remove", charge=None, mult=None, ligcharges="cm5", **_):
+                 scale=1.0, scan=False, complete=True, caps="remove", charge=None, mult=None, ligcharges="cm5",
+                 ljmodel="native", **_):
         """ Prepare DYFF System without dialogs (System > Force Field >
         Define Force Field > Prepare DYFF System).
 
@@ -1550,6 +1557,14 @@ class Command:
                   metal, its spin state)
         ligcharges: cm5 (default) | resp-xtb | resp-hf  charges of the
                   ligands (whole molecules outside the residue library)
+        ljmodel : native (default) | g2lj  non-bonded model -- native is DYFF's
+                  usual UFF-derived per-element Lennard-Jones with softened
+                  polar hydrogens; g2lj is DYFF-G2LJ-1.0 (experimental, a
+                  separate potential built on top of DYFF): sigma/epsilon
+                  derived entirely from the system's own GFN2-xTB calculation,
+                  no UFF value anywhere. Liquid water over-binds with it
+                  (unresolved), so water oxygens keep the TIP3P Lennard-Jones
+                  either way.
         Runs in the background; the result appears in the Status panel.
 
         Examples:
@@ -1558,13 +1573,14 @@ class Command:
           dyff version=eh new=false
           dyff charge=-1 mult=5 scan=true
           dyff ligcharges=resp-hf
+          dyff ljmodel=g2lj
         """
         from gui.windows.setup.prepare_dyff_dialog import prepare_dyff_headless
         e_id, system = self._system(sys)
         return prepare_dyff_headless(self._main(), system, version=str(version), new=bool(new), name=name, ph=float(ph),
                                      water=bool(water), method=str(method), scale=float(scale), scan=bool(scan),
                                      complete=bool(complete), remove_caps=(str(caps) != "keep"), charge=charge, mult=mult,
-                                     ligand_charges=str(ligcharges).lower())
+                                     ligand_charges=str(ligcharges).lower(), lj_model=str(ljmodel))
 
     def cmd_opls(self, sys=None, name=None, rebuild=True, ph=7.4, ligands=True, folder=None, contacts="stop", **_):
         """ Prepare OPLS System without the window: a new, typed system
@@ -1589,7 +1605,7 @@ class Command:
           opls contacts=ignore
         """
         import threading
-        from pdynamo.opls import prep, ligand
+        from ehbackend.opls import prep, ligand
         e_id, system = self._system(sys)
         main = self._main()
         name = name or "{}_OPLS".format(system.label or "system")
@@ -1773,7 +1789,7 @@ class Command:
           solvate shape=sphere padding=15
         """
         import threading
-        from pdynamo import solvate_system as SS
+        from ehbackend import solvate_system as SS
         from gui.windows.setup.windows_and_dialogs.system_windows.solvate_ready_system import SolvateReadySystemWindow
         e_id, system = self._system(sys)
         SS.check(system)
@@ -1883,7 +1899,7 @@ class Command:
         return "Paused at frame {}.".format(int(self.vm_session.get_frame() or 0))
 
     def cmd_control(self, state=None, dialogs=None, _args=None, **_):
-        """ Control server for scripts and AI assistants (docs/AI_CONTROL.md):
+        """ Control server for scripts and AI assistants (src/automation/README.md):
         a Unix socket used by src/automation/ehctl.py and by the MCP server.
         It uses the options of Edit > AI Control Settings (token use, model,
         dialogs); dialogs=true/false overrides the dialog option.
@@ -1964,7 +1980,7 @@ class TerminalWindow():
             self.window.set_default_size(650, 350)
             self.window.set_title('EasyHybrid Terminal')
             self.window.connect('destroy-event', self.close_window)
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
 
             self.tag_table = self.textbuffer.get_tag_table()
             self.textbuffer.create_tag("green", foreground="green")

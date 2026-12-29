@@ -66,6 +66,9 @@ python3 ./install.py
 
 > **Note:** Make sure all required dependencies are installed before running the installer.
 
+The installer builds the bundled pDynamo3 fork (`src/pdynamo3-eh`) and checks the FENEB add-on
+(`src/pdynamo3-eh/pyFENEB`, a submodule of that fork), so one installation covers EasyHybrid, pDynamo3 and pyFENEB.
+
 ## Running EasyHybrid
 
 Once the graphics engine has been successfully compiled, you can launch EasyHybrid by running:
@@ -85,7 +88,13 @@ pDynamo:
   pDynamo3 paper Martin J. Field Journal of Chemical Information and Modeling 2022 62 (23), 5849-5854 DOI: 10.1021/acs.jcim.2c01239 
 
 EasyHybrid:
-  Bachega, J. F. R., Hagen, G., Sequeiros-Borja, C., Nikklas, K., Chahine, J., Timmers, L. F. M., & Field, M. J. (2025). EasyHybrid: An interactive graphical environment for quantum, classical and hybrid simulations with pDynamo3. Journal of Chemical Information and Modeling.
+  Bachega, J. F. R., Hagen, G., Sequeiros-Borja, C., Nikklas, K., Chahine, J., Timmers, L. F. M. S., & Field, M. J. (2026). EasyHybrid: An interactive graphical environment for quantum, classical and hybrid simulations with pDynamo3. Journal of Chemical Information and Modeling, 66(3), 1286–1292. DOI: 10.1021/acs.jcim.5c02047
+  EasyHybrid 3.4.0 (software archive): DOI: 10.5281/zenodo.25746057
+
+FENEB (Simulate > FENEB, pyFENEB 0.2.0):
+  Semelak, J. A., Zeida, A., Foglia, N., & Estrin, D. A. (2023). Minimum free energy pathways of reactive processes with nudged elastic bands. Journal of Chemical Theory and Computation, 19(18), 6273–6293. DOI: 10.1021/acs.jctc.3c00366
+  Bachega, J. F., Klein, M., Carvalho-Silva, V. H., Semelak, J. A., DeYonker, N. J., Estrin, D. A., & Field, M. J. Assessing convergence and restraint effects in free-energy nudged elastic bands. Submitted to Journal of Chemical Theory and Computation (2026).
+  pyFENEB 0.2.0: DOI: 10.5281/zenodo.25746049; data and inputs of the paper: DOI: 10.5281/zenodo.25746045
 
 
 important links:

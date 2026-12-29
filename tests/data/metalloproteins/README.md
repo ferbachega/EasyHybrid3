@@ -1,7 +1,7 @@
 # Metalloprotein test set
 
 Well-studied metalloproteins from the RCSB PDB (https://www.rcsb.org), for testing the
-DYFF preparation without OPLS (`src/pdynamo/dyff_prep.py`, Extras > Prepare DYFF System...).
+DYFF preparation without OPLS (`src/ehbackend/dyff_prep.py`, Extras > Prepare DYFF System...).
 Download / refresh: `python3 fetch_metalloproteins.py` (writes `manifest.json` with title,
 method, resolution and the metal sites read from the LINK records or from distances).
 

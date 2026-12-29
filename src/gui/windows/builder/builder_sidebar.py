@@ -115,6 +115,7 @@ FF_SETTINGS_DEFAULTS = {
     "nb_model":    "cutoff",      # cutoff | full
     "on_close":    "ask",         # ask | apply
     "opls_cm5_scale": 1.0,        # GFN1-xTB CM5 scale of the OPLS ligand charges (opls only)
+    "lj_model":    "native",      # native | g2lj (DYFF-G2LJ, experimental; dyff/dyff_xtb only)
 }
 
 FF_NAMES = { "none": "no force field", "dyff": "DYFF", "dyff_xtb": "DYFF + xTB refinement", "opls": "OPLS-AA" }
@@ -432,7 +433,7 @@ class BuilderSidebarWindow ( ):
         self.ff_widgets = { "method": b ( 'ff_method_combo' ), "water": b ( 'ff_water_check' ),
                             "bonded": b ( 'ff_bonded_check' ), "cm5_scale": b ( 'ff_cm5_spin' ),
                             "nb_model": b ( 'ff_nb_combo' ), "on_close": b ( 'ff_on_close_combo' ),
-                            "opls_cm5_scale": b ( 'ff_opls_cm5_spin' ) }
+                            "opls_cm5_scale": b ( 'ff_opls_cm5_spin' ), "lj_model": b ( 'ff_lj_model_combo' ) }
         self._ff_loading = True
         self._load_ff_widgets ( )
         self._ff_loading = False
@@ -461,6 +462,7 @@ class BuilderSidebarWindow ( ):
         self.ff_widgets["nb_model"].set_active_id ( settings["nb_model"] )
         self.ff_widgets["on_close"].set_active_id ( settings["on_close"] )
         self.ff_widgets["opls_cm5_scale"].set_value ( float ( settings["opls_cm5_scale"] ) )
+        self.ff_widgets["lj_model"].set_active_id ( settings["lj_model"] )
         self._update_ff_panel_state ( settings )
 
     def _update_ff_panel_state ( self, settings ):
@@ -471,6 +473,7 @@ class BuilderSidebarWindow ( ):
         self.ff_widgets["water"].set_sensitive ( settings["method"] == "gfn2" )
         self.ff_widgets["nb_model"].set_sensitive ( settings["force_field"] != "none" )
         self.ff_widgets["on_close"].set_sensitive ( settings["force_field"] != "none" )
+        self.ff_widgets["lj_model"].set_sensitive ( settings["force_field"] in ( "dyff", "dyff_xtb" ) )
 
     def on_ff_setting_changed ( self, widget ):
         if self._ff_loading or ( isinstance ( widget, Gtk.RadioButton ) and not widget.get_active ( ) ):
@@ -484,6 +487,7 @@ class BuilderSidebarWindow ( ):
             "nb_model":    self.ff_widgets["nb_model"].get_active_id ( ) or "cutoff",
             "on_close":    self.ff_widgets["on_close"].get_active_id ( ) or "ask",
             "opls_cm5_scale": round ( self.ff_widgets["opls_cm5_scale"].get_value ( ), 2 ),
+            "lj_model":    self.ff_widgets["lj_model"].get_active_id ( ) or "native",
         }
         self._update_ff_panel_state ( settings )
         vm_config = self.vm_session.vm_config
@@ -1011,7 +1015,7 @@ class BuilderSidebarWindow ( ):
         if force_field == "opls":
             self._incorporate_with_opls ( vismol_object, system, settings )
             return
-        ok, message = incorporate_with_dyff ( self.main, vismol_object )
+        ok, message = incorporate_with_dyff ( self.main, vismol_object, lj_model = settings["lj_model"] )
         if ok:
             message += self._apply_ff_nb_model ( system, settings )
         self.main.refresh_main_statusbar ( )
@@ -1041,7 +1045,7 @@ class BuilderSidebarWindow ( ):
             return
         self.main._run_dyff_library ( system, vismol_object, plan, use_water = settings["water"] and settings["method"] == "gfn2",
                                       use_bonded = settings["bonded"], method = settings["method"],
-                                      cm5_scale = float ( settings["cm5_scale"] ),
+                                      cm5_scale = float ( settings["cm5_scale"] ), lj_model = settings["lj_model"],
                                       extra_message = " (Builder Force Field Settings)",
                                       on_success = lambda: self._apply_ff_nb_model ( system, settings ) )
 

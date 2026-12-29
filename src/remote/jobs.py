@@ -31,7 +31,7 @@ from remote import transport as remote_transport
 CONTROL_DIR = os.path.join(os.path.expanduser("~"), ".easyhybrid")
 REGISTRY_FILE = os.path.join(CONTROL_DIR, "remote_jobs.json")
 SRC_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CODE_TREES = ("pdynamo", "util", "remote")
+CODE_TREES = ("ehbackend", "util", "remote")
 CODE_EXCLUDES = ("__pycache__", "*.pyc", "old", "*.png")
 FINAL_STATES = ("finished", "error", "failed", "cancelled")
 
@@ -159,7 +159,7 @@ class RemoteJobs:
         return out.strip().splitlines()[-1]
 
     def sync_code(self, profile, transport=None, root=None):
-        """ Copies src/pdynamo, src/util and src/remote to <workdir>/easyhybrid/src. """
+        """ Copies src/ehbackend, src/util and src/remote to <workdir>/easyhybrid/src. """
         transport = transport or self.transport(profile)
         root = root or self._remote_root(profile, transport)
         code = root + "/easyhybrid/src"
@@ -245,7 +245,7 @@ class RemoteJobs:
                   "export PYTHONPATH={0}${{PYTHONPATH:+:$PYTHONPATH}}\n".format(_q(pdynamo_dir))) if pdynamo_dir else ""
         env_pd = env_pd.replace("{", "{{").replace("}", "}}")         # . formatted again below
         probe = ("{setup}\n" + env_pd + "export PYTHONPATH={code}${{PYTHONPATH:+:$PYTHONPATH}}\n"
-                 "{py} -c 'import sys, numpy, pBabel, pMolecule, pdynamo.p_methods; "
+                 "{py} -c 'import sys, numpy, pBabel, pMolecule, ehbackend.p_methods; "
                  "print(sys.version.split()[0], numpy.__version__)'").format(
             setup=profile.get("setup") or "", code=_q(code), py=profile.get("python") or "python3")
         rc, out, err = transport.run("bash -lc {}".format(_q(probe)), timeout=180)
@@ -362,6 +362,16 @@ class RemoteJobs:
         name = name or parameters.get("traj_folder_name") or parameters.get("trajectory_name") or \
             parameters.get("vobject_name") or sim_type
         qc = qc_requirements(system, parameters)
+        array_tasks = int(parameters.get("array_tasks") or 0)
+        if array_tasks:
+            # . umbrella windows split over SLURM array tasks: only a parallel umbrella on SLURM
+            if scheduler.name != "slurm":
+                raise RemoteError("Array tasks need a SLURM machine; '{}' is not one.".format(profile["name"]))
+            if sim_type != "Umbrella_Sampling" or parameters.get("input_type") not in (1, 2):
+                raise RemoteError("Only a parallel umbrella sampling (one frame per window) can be split into array "
+                                  "tasks: serial windows depend on the previous one.")
+            if array_tasks < 1:
+                raise RemoteError("The number of array tasks must be at least 1.")
         bundle = os.path.join(CONTROL_DIR, "bundles", job_id)
         os.makedirs(bundle)
         try:
@@ -369,11 +379,26 @@ class RemoteJobs:
             if qc["skf"]:
                 # . DFTB+ Slater-Koster files travel with the job (runner: input/skf)
                 shutil.copytree(qc["skf"], os.path.join(bundle, "input", "skf"))
-            params = {k: v for k, v in parameters.items() if k not in ("system", "queue", "logfile")}
+            params = {k: v for k, v in parameters.items() if k not in ("system", "queue", "logfile", "array_tasks")}
             params["folder"] = "output"
             source = params.get("source_folder")
             if source:
                 params["source_folder"] = "input/" + os.path.basename(os.path.normpath(source))
+            upload = os.path.normpath(source) if source else None
+            resume = params.get("resume_folder")
+            if resume:
+                # . FENEB "Continue a previous run": only its checkpoint and history are needed
+                if source:
+                    raise RemoteError("A job cannot upload two input folders.")
+                name = os.path.basename(os.path.normpath(resume))
+                upload = os.path.join(bundle, "resume_input", name)
+                os.makedirs(upload)
+                for item in ("feneb.restart", "feneb_history.jsonl"):
+                    if os.path.isfile(os.path.join(resume, item)):
+                        shutil.copyfile(os.path.join(resume, item), os.path.join(upload, item))
+                if not os.path.isfile(os.path.join(upload, "feneb.restart")):
+                    raise RemoteError("{} has no feneb.restart: nothing to continue.".format(resume))
+                params["resume_folder"] = "input/" + name
             with open(os.path.join(bundle, "parameters.pkl"), "wb") as f:
                 pickle.dump(params, f, protocol=4)
         except Exception:
@@ -387,7 +412,11 @@ class RemoteJobs:
                "system": {"label": getattr(system, "label", None), "tag": getattr(system, "e_tag", None),
                           "e_id": getattr(system, "e_id", None), "step": getattr(system, "e_step_counter", None)},
                "submitted": time.strftime("%Y-%m-%d %H:%M:%S"), "state": "preparing", "fetched": False,
-               "bundle": bundle}
+               "bundle": bundle, "upload_folder": upload}
+        if array_tasks:
+            # . CPUs per array task: remote_cpus if given, else the windows' own NmaxThreads (not the whole machine)
+            array_cpus = int(cpus or parameters.get("NmaxThreads") or 1)
+            job.update({"array_tasks": array_tasks, "array_cpus": array_cpus, "cpus": array_cpus, "processes": 1})
         job.update(overrides or {})
         with _lock:
             records = self.jobs()
@@ -416,20 +445,22 @@ class RemoteJobs:
             record = {k: v for k, v in job.items() if k != "bundle"}
             with open(os.path.join(bundle, "job.json"), "w") as f:
                 json.dump(record, f, indent=1, default=str)
-            with open(os.path.join(bundle, scheduler.script_name), "w") as f:
-                f.write(scheduler.script(profile, job, remote_dir, code))
+            for name, text in scheduler.files(profile, job, remote_dir, code).items():
+                with open(os.path.join(bundle, name), "w") as f:
+                    f.write(text)
             transport.run("mkdir -p {}".format(_q(root + "/jobs")))
             transport.rsync([bundle], root + "/jobs/", upload=True)
-            if job.get("source_folder"):
+            if job.get("upload_folder"):
                 transport.run("mkdir -p {}".format(_q(remote_dir + "/input")))
-                transport.rsync([job["source_folder"]], remote_dir + "/input/", upload=True)
-            scheduler_id = scheduler.submit(transport, remote_dir)
+                transport.rsync([job["upload_folder"]], remote_dir + "/input/", upload=True)
+            scheduler_id = scheduler.submit(transport, remote_dir, job)
         except Exception as error:
             self._update(job_id, state="error", error="Not submitted: {}".format(error))
             raise
         finally:
             shutil.rmtree(bundle, ignore_errors=True)
-        return self._update(job_id, remote_dir=remote_dir, scheduler_id=scheduler_id, bundle=None,
+        return self._update(job_id, remote_dir=remote_dir, scheduler_id=scheduler_id, bundle=None, upload_folder=None,
+                            array_ids=job.get("array_ids"),
                             state="queued" if scheduler.name == "slurm" else "running")
 
     @staticmethod
@@ -569,7 +600,10 @@ class RemoteJobs:
                 profile = self.profile(remote_name)
                 transport = self.transport(profile)
                 scheduler = schedulers.get(jobs[0]["scheduler"])
-                states = scheduler.states(transport, [j["scheduler_id"] for j in jobs])
+                ids = []
+                for j in jobs:
+                    ids += [str(i) for i in (j.get("array_ids") or [j["scheduler_id"]])]
+                states = scheduler.states(transport, ids)
                 statuses = self._read_status(transport, [j["remote_dir"] for j in jobs])
             except (RemoteError, remote_transport.TransportError, KeyError) as error:
                 for job in jobs:
@@ -577,6 +611,10 @@ class RemoteJobs:
                 continue
             for job in jobs:
                 sched = states.get(str(job["scheduler_id"]), "GONE")
+                if job.get("array_ids") and sched in schedulers.QUEUED:
+                    # . the collect waits for the window tasks: while one runs, the job runs
+                    if states.get(str(job["array_ids"][1])) in schedulers.ACTIVE:
+                        sched = "RUNNING"
                 status = statuses.get(job["remote_dir"]) or {}
                 if status.get("state") in ("finished", "error"):
                     state = status["state"]
@@ -603,7 +641,8 @@ class RemoteJobs:
     @staticmethod
     def _read_status(transport, dirs):
         marker = "@@EASYHYBRID@@"
-        cmd = "; ".join("echo {m} {d}; cat {d}/status.json 2>/dev/null".format(m=marker, d=_q(d)) for d in dirs)
+        # . the trailing echo ends the line: status.json has no final newline, and the next marker must start a line
+        cmd = "; ".join("echo {m} {d}; cat {d}/status.json 2>/dev/null; echo".format(m=marker, d=_q(d)) for d in dirs)
         _, out, _ = transport.run(cmd)
         result, current, buf = {}, None, []
         for line in out.splitlines() + [marker + " END"]:
@@ -666,7 +705,7 @@ class RemoteJobs:
     def cancel(self, job_id):
         job = self.get(job_id)
         profile = self.profile(job["remote"])
-        schedulers.get(job["scheduler"]).cancel(self.transport(profile), job["scheduler_id"])
+        schedulers.get(job["scheduler"]).cancel(self.transport(profile), job["scheduler_id"], job)
         return self._update(job_id, state="cancelled")
 
     def clean(self, job_id):

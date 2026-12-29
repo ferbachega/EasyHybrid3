@@ -49,6 +49,7 @@ import sys
 import shutil
 import subprocess
 import importlib
+import time
 from pathlib import Path
 
 from _version import EASYHYBRID_VERSION
@@ -122,6 +123,29 @@ def c_info(text):
 
 EASYHYBRID_HOME = Path(__file__).resolve().parent
 VISMOL_PATH = EASYHYBRID_HOME / "src" / "graphics_engine"
+PDYNAMO3_EH_PATH = EASYHYBRID_HOME / "src" / "pdynamo3-eh"
+DYFF_1_0EH_PATH = EASYHYBRID_HOME / "src" / "dyff-1.0eh"
+DYFFDOCK_PATH = EASYHYBRID_HOME / "src" / "dyffdock"
+
+# Every git submodule, in the order they should be checked/built. Each entry
+# names the module (for the init step) and, when it needs compiling, the
+# path to its own install script.
+SUBMODULES = {
+    "src/graphics_engine": VISMOL_PATH,
+    "src/pdynamo3-eh":     PDYNAMO3_EH_PATH,
+    "src/dyff-1.0eh":      DYFF_1_0EH_PATH,
+}
+
+# [EN] dyffdock is NOT a submodule of EasyHybrid: it is a separate repository,
+# cloned into src/dyffdock by clone_dyffdock() only for --profile dock or
+# --with-dyffdock, and skipped with a message when it cannot be cloned.
+DYFFDOCK_REPO = "https://github.com/ferbachega/dyffdock.git"
+
+PROFILE_SUBMODULES = {
+    "ff":   ["src/pdynamo3-eh", "src/dyff-1.0eh"],
+    "dock": ["src/pdynamo3-eh", "src/dyff-1.0eh"],
+    "full": ["src/pdynamo3-eh", "src/dyff-1.0eh", "src/graphics_engine"],
+}
 
 
 # ---------------------------------------------------------------------
@@ -260,6 +284,58 @@ def ask_yes_no(question):
 
 
 # ---------------------------------------------------------------------
+# Git submodules (graphics_engine/vismol, pdynamo3-eh, dyff-1.0eh; dyffdock is cloned separately)
+# ---------------------------------------------------------------------
+
+def init_submodules(profile, with_dyffdock=False):
+    """git submodule update --init --recursive, but only for the submodules
+    the chosen profile actually needs, then report which of those ended up
+    non-empty.
+
+    These are the submodules of EasyHybrid (pdynamo3-eh, dyff-1.0eh and, for
+    "full", graphics_engine). dyffdock is not one of them; see clone_dyffdock().
+
+    A plain `git clone` of EasyHybrid (without --recursive) leaves every
+    submodule path present but EMPTY -- an easy trap: later steps that
+    build/import from them fail with confusing "not found" errors that look
+    like a missing dependency rather than a forgotten clone step. Returns
+    True if every needed submodule is present (NOT that it builds/imports --
+    the later per-submodule steps check that), False if git itself is
+    missing or the command failed.
+    """
+    names = list(PROFILE_SUBMODULES[profile])
+
+    print(c_header(f"\nInitializing git submodules ({', '.join(names)})...\n"))
+
+    git = shutil.which("git")
+    if git is None:
+        print(c_error("ERROR: git was not found. It is needed to fetch the submodules."))
+        return False
+
+    if not (EASYHYBRID_HOME / ".git").exists():
+        print(c_warn("This does not look like a git checkout of EasyHybrid (no .git here) -- "
+                      "skipping submodule initialization. If the submodule folders below are "
+                      "empty, you will need to fetch them yourself."))
+    else:
+        try:
+            subprocess.run(["git", "submodule", "update", "--init", "--recursive", "--"] + names,
+                            cwd=str(EASYHYBRID_HOME), check=True)
+        except subprocess.CalledProcessError as e:
+            print(c_error(f"ERROR: 'git submodule update --init --recursive' failed ({e})."))
+            return False
+
+    ok = True
+    for name in names:
+        path = SUBMODULES[name]
+        if path.is_dir() and any(path.iterdir()):
+            print(f"{name:20s} : {c_ok('present')} -> {path}")
+        else:
+            print(f"{name:20s} : {c_error('MISSING or empty')} -> {path}")
+            ok = False
+    return ok
+
+
+# ---------------------------------------------------------------------
 # Install VISMOL
 # ---------------------------------------------------------------------
 
@@ -313,6 +389,208 @@ def install_vismol():
 
 
 # ---------------------------------------------------------------------
+# Build pdynamo3-eh (EasyHybrid's pDynamo3 fork, bundled as a submodule)
+# ---------------------------------------------------------------------
+
+def build_pdynamo3_eh():
+    """Compile src/pdynamo3-eh (its own installation/Install.py -f: the same
+    C/Cython build pDynamo3 itself uses, ~2 minutes), then verify pCore,
+    pBabel and pMolecule actually import from it afterwards.
+
+    Until 2026-11 this step instead located and patched a SEPARATELY
+    installed pDynamo3 (see check_pdynamo()/install_qc_modules(), still
+    below for anyone with a personal paths.py pointing elsewhere). The
+    bundled fork needs none of that: it already carries every patch
+    EasyHybrid used to apply by hand, so this only needs to build it.
+
+    Returns True if pCore/pBabel/pMolecule import correctly afterwards,
+    False otherwise.
+    """
+
+    print(c_header("\nBuilding pdynamo3-eh (EasyHybrid's pDynamo3 fork)...\n"))
+
+    installer = PDYNAMO3_EH_PATH / "installation" / "Install.py"
+    if not installer.exists():
+        print(c_error(f"ERROR: {installer} not found (submodule not initialized -- see the step above)."))
+        return False
+
+    try:
+        subprocess.run(
+            [sys.executable, "Install.py", "-f"],
+            cwd=str(installer.parent),
+            check=True,
+        )
+    except subprocess.CalledProcessError as e:
+        print(c_error(f"ERROR: pdynamo3-eh build failed ({e}). See the compiler output above."))
+        return False
+
+    pdynamo3_eh = str(PDYNAMO3_EH_PATH)
+    if pdynamo3_eh not in sys.path:
+        sys.path.insert(0, pdynamo3_eh)
+    # . pDynamo's modules read these at import time (pScientific reads the element
+    #   tables from PDYNAMO3_PARAMETERS, pCore/pMolecule read PDYNAMO3_SCRATCH). The
+    #   user's shell may not define them yet (they come from the environment script
+    #   written by the build above), so point them at this tree for this process only.
+    os.environ["PDYNAMO3_HOME"]       = pdynamo3_eh
+    os.environ["PDYNAMO3_PARAMETERS"] = os.path.join(pdynamo3_eh, "parameters")
+    os.environ.setdefault("PDYNAMO3_SCRATCH", os.path.join(pdynamo3_eh, "scratch"))
+    try:
+        # pBabel before pMolecule: a known pDynamo3 circular-import quirk
+        # (pMolecule.MMModel.MMModel imports pBabel at module load time;
+        # importing pMolecule first leaves pBabel's own import of pMolecule
+        # symbols reaching a partially-initialized module).
+        importlib.import_module("pCore")
+        importlib.import_module("pBabel")
+        importlib.import_module("pMolecule")
+        print(c_ok("\npdynamo3-eh: OK (pCore/pBabel/pMolecule import correctly)."))
+        return True
+    except ImportError as e:
+        print(c_error(f"\nERROR: pdynamo3-eh build finished but did not import correctly ({e}). "
+                      f"Check the compiler output above for the real error."))
+        return False
+
+
+def choose_pdynamo_backend():
+    """Ask which pDynamo3 EasyHybrid should use: the bundled pdynamo3-eh fork
+    (default/recommended) or a separate, already-installed pDynamo3.
+
+    pdynamo3-eh carries every patch EasyHybrid needs already built in,
+    including things that are NOT separate "QC modules" that can be copied
+    into another install afterwards -- the DYFF-1.0eh force field hooks
+    straight into pdynamo3-eh's own pMolecule/MMModel. A separate, unmodified
+    pDynamo3 does not have any of that: install_qc_modules() can still patch
+    the xTB QC interface into it (if the user agrees, see that function), but
+    DYFF-1.0eh cannot be added the same way -- there is nowhere to copy it to.
+
+    Returns "eh" (build/use the bundled submodule, build_pdynamo3_eh()) or
+    "separate" (locate an existing installation instead, check_pdynamo() +
+    install_qc_modules()). A pre-existing paths.py (from before pdynamo3-eh
+    existed) is honoured silently, same as before this function existed --
+    an upgrade should not start asking a question a past run already
+    answered.
+    """
+    if (EASYHYBRID_HOME / "paths.py").exists():
+        print(c_info("paths.py already present -- using the pDynamo3 it points to "
+                      "instead of building the bundled pdynamo3-eh submodule."))
+        return "separate"
+
+    print(c_header("\nWhich pDynamo3 should EasyHybrid use?\n"))
+    print(c_bold("  [1] pdynamo3-eh -- recommended, default"))
+    print("      The pDynamo3 fork maintained for EasyHybrid, bundled as a git submodule")
+    print("      in this checkout. Includes the DYFF-1.0eh force field (EXPERIMENTAL --")
+    print("      use with caution), the xTB QC interface, metal-site geometry and every")
+    print("      other patch EasyHybrid needs, already built in. Built automatically --")
+    print("      nothing else to configure.\n")
+    print(c_bold("  [2] An existing, separate pDynamo3 installation"))
+    print("      Point EasyHybrid at a pDynamo3 you already have installed elsewhere,")
+    print("      instead of building the bundled fork.")
+    print(c_warn("      WARNING: some EasyHybrid extension modules will not work this way --"))
+    print(c_warn("      the DYFF-1.0eh force field is NOT available at all (it lives inside"))
+    print(c_warn("      the fork, not stock pDynamo3), and the xTB QC interface only works"))
+    print(c_warn("      if you agree to patch it in separately (next step)."))
+    print()
+
+    if NON_INTERACTIVE:
+        print(c_info("Non-interactive mode; using the default: pdynamo3-eh. [--yes]"))
+        return "eh"
+
+    answer = input("Choose [1/2] (default 1): ").strip()
+    return "separate" if answer == "2" else "eh"
+
+
+# ---------------------------------------------------------------------
+# dyff-1.0eh and dyffdock: pure Python, no build step -- just confirm the
+# submodule is actually there and importable (needs pdynamo3-eh already on
+# sys.path, i.e. build_pdynamo3_eh() must run first).
+# ---------------------------------------------------------------------
+
+def check_dyff_1_0eh():
+    """Sanity-import pdynamo.dyff_edits from src/dyff-1.0eh. No compiling --
+    it is pure Python -- so this only catches a missing/empty submodule or
+    a genuinely broken checkout, not a build failure."""
+    path = str(DYFF_1_0EH_PATH)
+    if path not in sys.path:
+        sys.path.insert(0, path)
+    try:
+        # pBabel before pMolecule: see build_pdynamo3_eh()'s own comment --
+        # importing this module alone, with nothing else having imported
+        # pBabel yet in this process, hits the same circular-import quirk.
+        importlib.import_module("pBabel")
+        importlib.import_module("pdynamo.dyff_edits")
+        print(f"dyff-1.0eh          : {c_ok('OK')} -> {DYFF_1_0EH_PATH}")
+        return True
+    except ImportError as e:
+        print(f"dyff-1.0eh          : {c_error('NOT FOUND or broken')} ({e})")
+        return False
+
+
+# pyFENEB: the FENEB add-on, a submodule of pdynamo3-eh (src/pdynamo3-eh/pyFENEB),
+# linked into src/pdynamo3-eh/addOns/pyFENEB and examples/addOns/pyFENEB. It is
+# pure Python (no build step): the check is that the submodule is present and the
+# package imports through the links. `git submodule update --init --recursive`
+# on src/pdynamo3-eh (init_submodules) fetches it.
+PYFENEB_PATH = PDYNAMO3_EH_PATH / "pyFENEB"
+
+
+def check_pyfeneb():
+    """Sanity-import addOns.pyFENEB through src/pdynamo3-eh. Needs pdynamo3-eh
+    already on sys.path (build_pdynamo3_eh() runs first)."""
+    if not (PYFENEB_PATH / "addOns" / "pyFENEB" / "__init__.py").is_file():
+        print(f"pyFENEB             : {c_error('NOT FOUND')} (submodule not initialized: {PYFENEB_PATH})")
+        return False
+    try:
+        importlib.import_module("pBabel")          # . before pMolecule (circular-import quirk)
+        importlib.import_module("addOns.pyFENEB")
+        print(f"pyFENEB             : {c_ok('OK')} -> {PYFENEB_PATH}")
+        return True
+    except ImportError as e:
+        print(f"pyFENEB             : {c_error('NOT FOUND or broken')} ({e})")
+        return False
+
+
+def clone_dyffdock():
+    """Clone dyffdock (docking) into src/dyffdock, when it is not there yet.
+
+    dyffdock is a separate repository, not a submodule of EasyHybrid. If the clone
+    fails (no network, or no access to the repository), the installation goes on:
+    check_dyffdock() then reports dyffdock as not available. Returns True if
+    src/dyffdock has content afterwards.
+    """
+    if DYFFDOCK_PATH.is_dir() and any(DYFFDOCK_PATH.iterdir()):
+        print(f"dyffdock            : {c_ok('present')} -> {DYFFDOCK_PATH}")
+        return True
+
+    if shutil.which("git") is None:
+        print(c_warn("git was not found; dyffdock was not cloned."))
+        return False
+
+    print(f"Cloning dyffdock from {DYFFDOCK_REPO} ...")
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")   # . fail fast instead of waiting for a password
+    result = subprocess.run(["git", "clone", DYFFDOCK_REPO, str(DYFFDOCK_PATH)], env=env)
+    if result.returncode != 0:
+        print(c_warn("dyffdock could not be cloned (no network, or no access to the repository). "
+                     "EasyHybrid is installed without it; the docking features stay unavailable "
+                     f"until it is cloned into {DYFFDOCK_PATH}."))
+        return False
+    return True
+
+
+def check_dyffdock():
+    """Sanity-import dyffdock from src/dyffdock (one level deeper than the
+    submodule root: src/dyffdock/dyffdock/)."""
+    path = str(DYFFDOCK_PATH)
+    if path not in sys.path:
+        sys.path.insert(0, path)
+    try:
+        importlib.import_module("dyffdock")
+        print(f"dyffdock            : {c_ok('OK')} -> {DYFFDOCK_PATH}")
+        return True
+    except ImportError as e:
+        print(f"dyffdock            : {c_error('NOT FOUND or broken')} ({e})")
+        return False
+
+
+# ---------------------------------------------------------------------
 # Install external QC modules (xTB, ...) into pDynamo
 # ---------------------------------------------------------------------
 
@@ -335,8 +613,8 @@ QC_MODULES = {
         "symbols":  ["_XTBCommand", "QCModelXTB"],
     },
     # add more here later, e.g.:
-    # "SPARROW": {"filename": "QCModelSPARROW.py", "module": "QCModelSPARROW",
-    #             "symbols": ["_SPARROWCommand", "QCModelSPARROW"]},
+    # "ENGINE": {"filename": "QCModelENGINE.py", "module": "QCModelENGINE",
+    #            "symbols": ["_ENGINECommand", "QCModelENGINE"]},
 }
 
 
@@ -376,6 +654,47 @@ def _locate_pdynamo_env_script():
         return script if script.exists() else None
     except Exception:
         return None
+
+
+def find_qc_engine_candidates(binary_names):
+    """Look for an executable named any of binary_names on PATH and under
+    ~/programs/ and /opt/ (any depth).
+
+    Covers every layout actually seen in practice (~/programs/xtb-6.7.1/bin/xtb,
+    ~/programs/orca_6_1_0_.../orca,
+    ~/programs/dftbplus-24.1.../bin/dftb+, ...) without needing to guess a
+    fixed folder convention per engine. Returns a deduplicated list of
+    absolute paths to real, executable files, PATH matches first (an explicit
+    PATH entry is a stronger signal of intent than a guessed folder).
+    """
+    found = []
+    seen = set()
+
+    for name in binary_names:
+        which = shutil.which(name)
+        if which:
+            which = os.path.abspath(which)
+            if which not in seen:
+                found.append(which)
+                seen.add(which)
+
+    for root in (Path.home() / "programs", Path("/opt")):
+        if not root.is_dir():
+            continue
+        for name in binary_names:
+            try:
+                matches = sorted(root.glob("**/" + name), reverse=True)
+            except (OSError, ValueError):
+                continue
+            for p in matches:
+                p = str(p)
+                if p in seen:
+                    continue
+                if os.path.isfile(p) and os.access(p, os.X_OK):
+                    found.append(p)
+                    seen.add(p)
+
+    return found
 
 
 def _write_env_var_to_script(script_path, var, value):
@@ -422,26 +741,49 @@ def _write_env_var_to_script(script_path, var, value):
         return False
 
 
-def configure_xtb_command():
-    """Offer to persist PDYNAMO3_XTBCOMMAND into pDynamo's environment script.
+def _ask_for_executable_path(engine_name):
+    """Prompt for a path by hand, validating it is a real executable file.
+    Returns the absolute path, or None if the user left it empty (skip)."""
+    while True:
+        path = input("\nFull path to the {:s} executable: ".format(engine_name)).strip()
+        if not path:
+            print(c_info("No path given; skipping."))
+            return None
+        path = os.path.abspath(os.path.expanduser(path))
+        if os.path.isfile(path) and os.access(path, os.X_OK):
+            return path
+        print(c_warn("That path is not an executable file. "
+                     "Please check it and try again (or leave empty to skip)."))
 
-    Asks for authorization, asks for the xtb executable path (validating it),
-    and writes 'export PDYNAMO3_XTBCOMMAND="..."' into environment_bash.com so
-    the variable is set in future shells. Returns True unless the user
-    authorized it but writing failed.
+
+def configure_qc_engine(engine_name, var, binary_names):
+    """Offer to persist VAR (e.g. PDYNAMO3_XTBCOMMAND) into pDynamo's
+    environment script, searching PATH and ~/programs/ for a candidate
+    executable first instead of just asking the user to already know the
+    exact path (find_qc_engine_candidates()). Returns True unless the user
+    authorized a write but it failed.
     """
-    var = QC_ENGINE_ENV_VARS["xTB"]  # "PDYNAMO3_XTBCOMMAND"
-
     # If it is already set in this shell, tell the user and offer to skip.
     current = os.environ.get(var)
-    if current:
-        print(c_info("\n{:s} is already set -> {:s}".format(var, current)))
+    if current and os.path.isfile(current) and os.access(current, os.X_OK):
+        print(c_info("\n{:s} ({:s}) is already set -> {:s}".format(engine_name, var, current)))
         if not ask_yes_no("Do you want to (re)write it into environment_bash.com anyway?"):
             return True
+    else:
+        current = None
+
+    candidates = [c for c in find_qc_engine_candidates(binary_names) if c != current]
+
+    if current is None and not candidates:
+        # Nothing to offer: don't even ask "may the installer save...".
+        if not NON_INTERACTIVE:
+            print(c_warn("\nNo {:s} executable ({:s}) found on PATH or under ~/programs/.".format(
+                engine_name, "/".join(binary_names))))
+        return True
 
     if not ask_yes_no(
-        "\nMay the installer save the xTB executable path into pDynamo's "
-        "environment_bash.com (sets {:s} for future shells)?".format(var)):
+        "\nMay the installer save the {:s} executable path into pDynamo's "
+        "environment_bash.com (sets {:s} for future shells)?".format(engine_name, var)):
         print(c_info("Skipped writing {:s}. You can set it manually later.".format(var)))
         return True
 
@@ -452,30 +794,138 @@ def configure_xtb_command():
             "Set {:s} manually in your shell configuration.".format(var)))
         return True
 
-    # Ask for the xtb path, validating it is a real executable.
-    xtb_path = ""
-    while True:
-        xtb_path = input("\nFull path to the xtb executable "
-                         "(e.g. /home/user/xtb-6.7.1/bin/xtb): ").strip()
-        if not xtb_path:
-            print(c_info("No path given; skipping."))
+    if NON_INTERACTIVE:
+        # No one to ask: the best already-detected path, or the first
+        # candidate found. Never call input() with no TTY (EOFError).
+        chosen = current or (candidates[0] if candidates else None)
+        if chosen is None:
+            print(c_info("Non-interactive mode and no {:s} executable found; skipping.".format(var)))
             return True
-        xtb_path = os.path.abspath(os.path.expanduser(xtb_path))
-        if os.path.isfile(xtb_path) and os.access(xtb_path, os.X_OK):
-            break
-        print(c_warn("That path is not an executable file. "
-                     "Please check it and try again (or leave empty to skip)."))
+    elif not candidates:
+        chosen = _ask_for_executable_path(engine_name)
+        if chosen is None:
+            return True
+    else:
+        print(c_info("\nFound {:s} candidate(s):".format(engine_name)))
+        for i, c in enumerate(candidates, 1):
+            print("  [{:d}] {:s}".format(i, c))
+        print("  [c] type a path myself")
+        print("  [s] skip ({:s} not set)".format(var))
+        chosen = None
+        while chosen is None:
+            choice = input("Choice: ").strip().lower()
+            if choice in ("s", ""):
+                print(c_info("Skipped {:s}.".format(var)))
+                return True
+            if choice == "c":
+                chosen = _ask_for_executable_path(engine_name)
+                if chosen is None:
+                    return True
+            elif choice.isdigit() and 1 <= int(choice) <= len(candidates):
+                chosen = candidates[int(choice) - 1]
+            else:
+                print(c_warn("Invalid choice."))
 
-    if _write_env_var_to_script(script, var, xtb_path):
-        print(c_ok("Saved {:s} -> {:s}".format(var, xtb_path)))
+    if _write_env_var_to_script(script, var, chosen):
+        print(c_ok("Saved {:s} -> {:s}".format(var, chosen)))
         print(c_info("in ") + str(script))
         # also set it for the current process so later checks see it
-        os.environ[var] = xtb_path
+        os.environ[var] = chosen
         print(c_warn(
             "Open a new shell or run:  source " + str(script) + "\n"
             "for the change to take effect in your current terminal."))
         return True
     return False
+
+
+def ensure_scratch_directory():
+    """Create src/pdynamo3-eh/scratch if it does not exist yet.
+
+    pdynamo3-eh's own installer (Install.py -f) already writes
+    PDYNAMO3_SCRATCH=$PDYNAMO3_HOME/scratch into environment_bash.com (read at
+    GUI startup by easyhybrid.py's parse_bash_env_file(), independent of the
+    current shell) -- but it never creates that directory. On a fresh clone
+    nothing has, so the first QC (ORCA/xTB) calculation fails trying to write
+    there. Harmless to create unconditionally: it is a plain scratch folder,
+    already in src/pdynamo3-eh/.gitignore.
+    """
+    scratch_dir = PDYNAMO3_EH_PATH / "scratch"
+    if scratch_dir.is_dir():
+        return True
+    try:
+        scratch_dir.mkdir(parents=True, exist_ok=True)
+        print(c_ok(f"Created {scratch_dir} (PDYNAMO3_SCRATCH default)."))
+        return True
+    except Exception as e:
+        print(c_warn(f"Could not create {scratch_dir}: {e}"))
+        return False
+
+
+# . Lines written to the shell profile by add_pdynamo_env_to_bashrc(). The block is
+#   replaced, not duplicated, when the installer runs again.
+BASHRC_BEGIN = "# >>> EasyHybrid: pDynamo environment >>>"
+BASHRC_END   = "# <<< EasyHybrid: pDynamo environment <<<"
+
+
+def add_pdynamo_env_to_bashrc(pdynamo_eh_path, bashrc=None):
+    """Offer to load pDynamo's environment (installation/shellScripts/environment_bash.com,
+    written for this checkout by pdynamo3-eh's own build) from ~/.bashrc, so that new
+    shells can run EasyHybrid without sourcing it by hand.
+
+    Only a marked block is written, a backup of the file is kept, and nothing is
+    changed in non-interactive mode. Returns True if the block is in place afterwards.
+    """
+    env_script = Path(pdynamo_eh_path) / "installation" / "shellScripts" / "environment_bash.com"
+    if not env_script.is_file():
+        print(c_warn(f"No pDynamo environment script at {env_script}; the shell profile is not changed."))
+        return False
+
+    bashrc = Path(bashrc) if bashrc is not None else Path.home() / ".bashrc"
+    source_line = f'source "{env_script}"'
+    block = f"{BASHRC_BEGIN}\n{source_line}\n{BASHRC_END}\n"
+
+    text = bashrc.read_text() if bashrc.exists() else ""
+    if block in text:
+        print(c_ok(f"{bashrc} already loads this pDynamo environment."))
+        return True
+
+    if NON_INTERACTIVE:
+        print(c_info("Non-interactive mode: the shell profile is not changed."))
+        return False
+
+    if BASHRC_BEGIN in text:
+        question = (f"{bashrc} loads a different pDynamo environment block (from another checkout). "
+                    f"Replace it with:\n  {source_line} ?")
+    else:
+        question = (f"Add the pDynamo environment to {bashrc}, so that new shells can run EasyHybrid?\n"
+                    f"  adds:  {source_line}")
+    if not ask_yes_no(question):
+        print(c_info("The shell profile was not changed. To load the environment by hand, run:\n"
+                     f"  source {env_script}"))
+        return False
+
+    if bashrc.exists():
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        backup = bashrc.with_name(f"{bashrc.name}.easyhybrid-{stamp}.bak")
+        shutil.copy2(bashrc, backup)
+        print(c_info(f"Backup of the previous file: {backup}"))
+
+    if BASHRC_BEGIN in text:
+        start = text.index(BASHRC_BEGIN)
+        end_marker = text.find(BASHRC_END, start)
+        if end_marker < 0:
+            print(c_error(f"Found the start of the block in {bashrc} but not its end; "
+                          "the file was not changed. Edit it by hand."))
+            return False
+        end = text.index("\n", end_marker) + 1 if "\n" in text[end_marker:] else len(text)
+        text = text[:start] + text[end:]
+        if text and not text.endswith("\n"):
+            text += "\n"
+
+    with open(bashrc, "w") as handle:
+        handle.write(text + ("\n" if text and not text.endswith("\n\n") else "") + block)
+    print(c_ok(f"Added to {bashrc}. Open a new terminal, or run: source {bashrc}"))
+    return True
 
 
 def install_qc_modules():
@@ -661,7 +1111,12 @@ def parse_bash_env_file(filepath):
 # ---------------------------------------------------------------------
 
 def check_pdynamo():
-    """Check if required pDynamo modules are available."""
+    """Check if required pDynamo modules are available.
+
+    [EN] 2026-11: LEGACY path, only called when a personal paths.py already
+    exists (a separately installed, separately maintained pDynamo3 from
+    before the pdynamo3-eh submodule existed). The default path for a fresh
+    install is build_pdynamo3_eh() instead, which needs none of this."""
 
     print(c_header("\nLocating pDynamo3 Python modules...\n"))
 
@@ -703,7 +1158,10 @@ To load them manually, run:
 
         print(msg)
 
-        if ask_yes_no("Would you like the installer to locate and load it for you?"):
+        if NON_INTERACTIVE:
+            print(c_info("Non-interactive mode; cannot ask for the pDynamo3 path. Skipping."))
+
+        elif ask_yes_no("Would you like the installer to locate and load it for you?"):
 
             pdynamo_path = input(
                 "\nPath to the pDynamo3 installation (e.g. /home/user/pDynamo3): "
@@ -732,24 +1190,34 @@ To load them manually, run:
 
 
 # ---------------------------------------------------------------------
-# Check external QC engines (ORCA / xTB)
+# Check external QC engines (ORCA, xTB, DFTB+)
 # ---------------------------------------------------------------------
 
 # Each external QC engine that EasyHybrid can drive is configured through a
 # pDynamo environment variable that must point at the engine executable. This
-# table maps a human-readable name to that variable; add a row here when a new
-# engine is supported and the check below covers it automatically.
+# table maps a human-readable name to that variable; add a row here (and to
+# QC_ENGINE_BINARY_NAMES below) when a new engine is supported and both the
+# check and the search/configure step cover it automatically.
 QC_ENGINE_ENV_VARS = {
-    "ORCA": "PDYNAMO3_ORCACOMMAND",
-    "xTB":  "PDYNAMO3_XTBCOMMAND",
+    "ORCA":    "PDYNAMO3_ORCACOMMAND",
+    "xTB":     "PDYNAMO3_XTBCOMMAND",
+    "DFTB+":   "PDYNAMO3_DFTBCOMMAND",
 }
 
-# The shared scratch directory both engines write their temporary files to.
+# Executable basenames find_qc_engine_candidates() looks for on PATH and
+# under ~/programs/ for each engine above (configure_qc_engine()).
+QC_ENGINE_BINARY_NAMES = {
+    "ORCA":    ("orca",),
+    "xTB":     ("xtb",),
+    "DFTB+":   ("dftb+",),
+}
+
+# The shared scratch directory every engine writes its temporary files to.
 QC_SCRATCH_ENV_VAR = "PDYNAMO3_SCRATCH"
 
 
 def check_qc_engines():
-    """Check that the external QC engines (ORCA, xTB) are configured.
+    """Check that the external QC engines (ORCA, xTB, DFTB+) are configured.
 
     This first stage verifies the *environment variables* that pDynamo uses to
     locate each engine executable, plus the shared scratch directory. It does
@@ -767,10 +1235,10 @@ def check_qc_engines():
     for engine, var in QC_ENGINE_ENV_VARS.items():
         value = os.environ.get(var)
         if value:
-            print(f"{engine:5s} ({var}) : {c_ok('SET')} -> {value}")
+            print(f"{engine:8s} ({var}) : {c_ok('SET')} -> {value}")
             results[engine] = True
         else:
-            print(f"{engine:5s} ({var}) : {c_warn('NOT SET')}")
+            print(f"{engine:8s} ({var}) : {c_warn('NOT SET')}")
             results[engine] = False
 
     # Shared scratch directory (used by every engine).
@@ -822,6 +1290,10 @@ PYTHON_LIBRARIES = {
     "cairo":    "pycairo",
     "gi":       "PyGObject",
     "Cython":   "Cython",
+    # [EN] needed to BUILD src/pdynamo3-eh (its installation/Install.py
+    # reads YAML parameter files) and, at runtime, by pdynamo/
+    # ligand_chemistry.py (LigandParameters.write_pdb_component).
+    "yaml":     "PyYAML",
     # [EN] vismol_gtkwidget.py hard-imports this at module level (image
     # filtering/compositing for the 3D view) -- was missing from this
     # dict and from requirements.txt, so a fresh install this checker
@@ -935,6 +1407,84 @@ def check_xcode_clt():
         return False
 
 
+def check_cairo_native():
+    """ [EN] The cairo C library and its development files (the pkg-config
+    entry "cairo", which ships with libcairo2-dev / cairo-devel / brew's
+    cairo). The "cairo" pip package (pycairo) is only a binding: on Linux
+    and macOS pip has to COMPILE it against these files, so without them
+    "pip install pycairo" fails with "cairo.h not found" or "Package cairo
+    was not found in the pkg-config search path" -- a confusing failure
+    that does not mention cairo as the missing piece. Checked before the
+    pip step for that reason. Windows installs pycairo from a prebuilt
+    wheel, so there is nothing to check there.
+
+    Returns True if the development files are found (or not needed). """
+    if sys.platform.startswith("win"):
+        return True
+    if shutil.which("pkg-config") is None:
+        return False
+    return subprocess.run(["pkg-config", "--exists", "cairo"]).returncode == 0
+
+
+def cairo_install_command():
+    """ [EN] The shell command that installs the cairo development files on
+    this machine, or None when no supported package manager is found.
+    Linux: apt (Debian/Ubuntu), dnf (Fedora/RHEL) or pacman (Arch). macOS:
+    Homebrew. The Python headers are included because pycairo's build
+    needs them too (the same Python the installer runs under). """
+    if sys.platform.startswith("win"):
+        return None
+    if is_macos():
+        return "brew install cairo pkg-config" if shutil.which("brew") else None
+    if shutil.which("apt-get"):
+        return "sudo apt-get install -y libcairo2-dev pkg-config python3-dev"
+    if shutil.which("dnf"):
+        return "sudo dnf install -y cairo-devel pkgconf-pkg-config python3-devel"
+    if shutil.which("pacman"):
+        return "sudo pacman -S --needed cairo pkgconf"
+    return None
+
+
+def ensure_cairo_native():
+    """ [EN] Makes sure the cairo development files are installed, as far as
+    the installer can do it itself. Shows the exact command for this system
+    and, in an interactive run, asks before running it: the command needs
+    sudo, so it is never run unattended -- unlike the pip packages, which
+    the non-interactive mode installs without asking. When the command is
+    unknown (no supported package manager) it only prints what to install.
+
+    Returns True when cairo is available afterwards. """
+    if check_cairo_native():
+        return True
+    command = cairo_install_command()
+    if command is None:
+        print(c_warn(
+            "\nThe cairo development files (pkg-config 'cairo') were not found, and "
+            "no supported package manager was detected. Install libcairo2-dev (Debian/"
+            "Ubuntu), cairo-devel (Fedora), cairo (Arch/Homebrew) or cairo from conda-"
+            "forge, together with pkg-config, then re-run this installer."
+        ))
+        return False
+    print(c_warn("\nThe cairo development files are required to build the Python cairo "
+                 "binding (pycairo). Install them with:"))
+    print("    " + c_info(command))
+    if NON_INTERACTIVE:
+        print(c_warn("Non-interactive run: not running sudo commands. Run the command above, "
+                     "then re-run this installer."))
+        return False
+    if not ask_yes_no("\nWould you like the installer to run that command for you? "
+                      "(it will ask for your sudo password)"):
+        return False
+    # [EN] No capture: sudo has to read the password from this terminal.
+    subprocess.run(command, shell=True)
+    importlib.invalidate_caches()
+    if check_cairo_native():
+        print(c_ok("cairo development files installed."))
+        return True
+    print(c_error("The cairo development files are still not found after the install."))
+    return False
+
+
 def check_external_libraries(auto_install=False):
     """ Checks required external Python libraries (see PYTHON_LIBRARIES
     above, plus MACOS_PYTHON_LIBRARIES on macOS), PLUS the GTK3 system
@@ -952,6 +1502,16 @@ def check_external_libraries(auto_install=False):
     only ever prints the exact command to run. """
 
     print(c_header("\nChecking required Python packages...\n"))
+
+    # [EN] Before the pip loop: pycairo is compiled against the native cairo
+    # files, so those have to be there first (see check_cairo_native()).
+    cairo_native_ok = check_cairo_native()
+    if not cairo_native_ok:
+        cairo_native_ok = ensure_cairo_native()
+    if cairo_native_ok:
+        print(f"cairo development files (pkg-config) : {c_ok('OK')}")
+    else:
+        print(f"cairo development files (pkg-config) : {c_error('NOT FOUND')}")
 
     missing_pip_names = []
 
@@ -1003,7 +1563,7 @@ def check_external_libraries(auto_install=False):
         else:
             print(f"Xcode Command Line Tools : {c_error('NOT FOUND')}")
 
-    if not missing_pip_names and gtk3_ok and glfw_native_ok and xcode_clt_ok:
+    if not missing_pip_names and gtk3_ok and glfw_native_ok and xcode_clt_ok and cairo_native_ok:
         print(c_ok("\n✓ All required Python packages and system dependencies were found."))
         return True
 
@@ -1063,6 +1623,10 @@ def check_external_libraries(auto_install=False):
                 return False
 
             print(result.stderr)
+            if "pycairo" in missing_pip_names and "cairo" in (result.stderr or "").lower():
+                print(c_warn("\npycairo failed to build: it needs the cairo development files."))
+                if cairo_install_command():
+                    print("Install them with:\n    " + c_info(cairo_install_command()))
             print(c_error("\nERROR: pip install failed. Please install the packages manually."))
             return False
 
@@ -1111,6 +1675,25 @@ def check_external_libraries(auto_install=False):
 # Create desktop icon
 # ---------------------------------------------------------------------
 
+def ensure_easyhybrid_executable():
+    """Make sure easyhybrid.py can be run directly (./easyhybrid.py, the desktop
+    entry and the application menu all run it that way). A clone or an archive
+    can lose the execute bit, so the installer sets it again when it is missing.
+    Returns True if the file is executable afterwards.
+    """
+    script = EASYHYBRID_HOME / "easyhybrid.py"
+    if not script.is_file():
+        print(c_error(f"easyhybrid.py not found at {script}."))
+        return False
+    if os.access(script, os.X_OK):
+        return True
+    import stat
+    mode = script.stat().st_mode
+    os.chmod(script, mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    print(c_ok(f"Set the execute permission on {script}"))
+    return os.access(script, os.X_OK)
+
+
 def create_desktop_icon():
 
     try:
@@ -1146,12 +1729,32 @@ Terminal=true
 Categories=Science;Education;
 """
 
+    def _write_shortcut(path):
+        """Write desktop_entry to path, backing up a pre-existing shortcut that
+        pointed somewhere else first (e.g. a different EasyHybrid checkout) --
+        found the hard way: running this installer against a throwaway test
+        clone silently overwrote the user's real desktop/menu shortcut with
+        one pointing into that (temporary) clone."""
+        if path.exists():
+            try:
+                old = path.read_text()
+            except Exception:
+                old = ""
+            if "Exec=" + str(exec_path) not in old:
+                backup = path.with_suffix(path.suffix + ".bak")
+                try:
+                    shutil.copy2(str(path), str(backup))
+                    print(c_warn(f"An existing shortcut at {path} pointed elsewhere; "
+                                  f"backed it up to {backup}."))
+                except Exception as e:
+                    print(c_warn(f"Could not back up the existing {path}: {e}"))
+        with open(path, "w") as f:
+            f.write(desktop_entry)
+
     if ask_yes_no("Create a desktop shortcut?"):
 
         desktop_file = Path(desktop) / "easyhybrid.desktop"
-
-        with open(desktop_file, "w") as f:
-            f.write(desktop_entry)
+        _write_shortcut(desktop_file)
         os.chmod(desktop_file, 0o755)
         print(c_ok("✓ Desktop shortcut created successfully."))
 
@@ -1162,9 +1765,7 @@ Categories=Science;Education;
         app_dir.mkdir(parents=True, exist_ok=True)
 
         menu_file = app_dir / "easyhybrid.desktop"
-
-        with open(menu_file, "w") as f:
-            f.write(desktop_entry)
+        _write_shortcut(menu_file)
 
         print(c_ok("✓ Application menu entry created successfully."))
 
@@ -1188,6 +1789,19 @@ def main():
         "--credits", action="store_true",
         help="Print author credits and the reference citation, then exit.",
     )
+    parser.add_argument(
+        "--profile", choices=["ff", "dock", "full"], default="full",
+        help="What to install: 'ff' = pdynamo3-eh + dyff-1.0eh only (scripting/HPC use "
+             "of the force field, no GUI); 'dock' = ff + dyffdock, no GUI; 'full' "
+             "(default) = ff + the VISMOL graphics engine and the EasyHybrid GUI itself. "
+             "dyffdock (docking) is cloned only with 'dock' or --with-dyffdock.",
+    )
+    parser.add_argument(
+        "--with-dyffdock", action="store_true",
+        help="Also clone and check dyffdock (docking) on top of the chosen --profile, "
+             "e.g. '--profile full --with-dyffdock'. If the repository cannot be reached, "
+             "the installation goes on without it.",
+    )
     args = parser.parse_args()
 
     if args.credits:
@@ -1208,12 +1822,16 @@ It provides an intuitive interface for preparing, editing, visualizing,
 and running molecular simulations, while preserving the flexibility of
 Python scripting for advanced workflows.
 
-This installer will:
+This installer will (--profile {ff,dock,full}, default full):
 
   1. Check the required Python packages
-  2. Locate and verify your pDynamo3 installation and QC engines (ORCA/xTB)
-  3. Build the VISMOL graphics engine
-  4. Optionally create desktop and application-menu shortcuts
+  2. Fetch and build pdynamo3-eh (EasyHybrid's bundled pDynamo3 fork) and
+     dyff-1.0eh (the DYFF-1.0eh force field, public; EXPERIMENTAL -- use
+     with caution) -- every profile
+  3. [dock, or any profile with --with-dyffdock] Clone dyffdock (docking) into
+     src/dyffdock; skipped with a message if the repository cannot be reached
+  4. [full] Build the VISMOL graphics engine; configure QC engines (ORCA/xTB);
+     optionally create desktop and application-menu shortcuts
 
 Run with --credits at any time to see the full citation details.\
 ''')
@@ -1224,6 +1842,9 @@ Run with --credits at any time to see the full citation details.\
     if is_macos():
         print(c_warn("\n" + MACOS_NOTE_TEXT))
 
+    profile = args.profile
+    print(c_info(f"\nProfile: {profile}"))
+
     # [EN] REORDERED (previously: install_vismol() ran FIRST, then
     # dependencies were checked afterwards). install_vismol() compiles
     # Cython extensions that need numpy/Cython/PyOpenGL already present
@@ -1231,34 +1852,64 @@ Run with --credits at any time to see the full citation details.\
     # one clear "NOT FOUND" message up front, instead of the build step
     # failing with a confusing compiler/import error and the REAL cause
     # only becoming obvious several steps later.
-    print(c_header("\n[Step 1/3] Python and system dependencies"))
+    print(c_header("\n[Step 1] Python and system dependencies"))
     if not check_external_libraries(auto_install=NON_INTERACTIVE):
         print(c_error("\nInstallation cannot continue until the dependencies listed "
                        "above are resolved. Please address them and re-run this installer."))
         return False
 
-    print(c_header("\n[Step 2/3] pDynamo3 installation"))
-    check_pdynamo()
+    print(c_header("\n[Step 2] Git submodules"))
+    init_submodules(profile, with_dyffdock=args.with_dyffdock)
 
-    # External QC engines (ORCA / xTB) are optional but commonly used; report
-    # their environment-variable configuration so the user knows what will work.
-    check_qc_engines()
-
-    # Offer to persist the xTB executable path into pDynamo's environment script.
-    configure_xtb_command()
-
-    # Offer to install EasyHybrid's external QC modules (xTB, ...) into pDynamo
-    # -- copies the module and registers it in pMolecule/QCModel/__init__.py.
-    install_qc_modules()
-
-    print(c_header("\n[Step 3/3] VISMOL graphics engine"))
-    if not install_vismol():
-        print(c_error("\nVISMOL did not build or import correctly (see the errors above); "
-                       "EasyHybrid's 3D visualization will not work until this is resolved."))
+    print(c_header("\n[Step 3] pdynamo3-eh + dyff-1.0eh (the force field)"))
+    # [EN] 2026-11: this used to locate and patch a SEPARATELY installed
+    # pDynamo3 (check_pdynamo() + install_qc_modules(), kept below only for
+    # a personal paths.py pointing elsewhere -- see check_pdynamo()'s own
+    # docstring). The bundled submodule needs none of that.
+    if choose_pdynamo_backend() == "separate":
+        check_pdynamo()
+        install_qc_modules()
+    elif not build_pdynamo3_eh():
+        print(c_error("\npdynamo3-eh did not build or import correctly (see the errors "
+                       "above); nothing that needs pDynamo3 will work until this is resolved."))
+        return False
+    else:
+        ensure_scratch_directory()
+        add_pdynamo_env_to_bashrc(PDYNAMO3_EH_PATH)
+    if not check_dyff_1_0eh():
+        print(c_error("\ndyff-1.0eh did not import correctly (see the error above)."))
+        return False
+    if not check_pyfeneb():
+        print(c_error("\npyFENEB did not import correctly (see the error above). It is part of "
+                       "pdynamo3-eh; run `git submodule update --init --recursive src/pdynamo3-eh`."))
         return False
 
-    create_desktop_icon()
+    if profile == "dock" or args.with_dyffdock:
+        print(c_header("\n[Step 4] dyffdock (docking)"))
+        clone_dyffdock()
+        check_dyffdock()
 
+    if profile == "full":
+        # External QC engines (ORCA, xTB, DFTB+) are
+        # optional but commonly used; report their environment-variable
+        # configuration.
+        check_qc_engines()
+
+        # Offer to search PATH and ~/programs/ for each engine's executable
+        # and persist the chosen one into pDynamo's environment script.
+        for engine_name, var in QC_ENGINE_ENV_VARS.items():
+            configure_qc_engine(engine_name, var, QC_ENGINE_BINARY_NAMES[engine_name])
+
+        print(c_header("\n[Step 5] VISMOL graphics engine"))
+        if not install_vismol():
+            print(c_error("\nVISMOL did not build or import correctly (see the errors above); "
+                           "EasyHybrid's 3D visualization will not work until this is resolved."))
+            return False
+
+        ensure_easyhybrid_executable()
+        create_desktop_icon()
+
+    ensure_easyhybrid_executable()
     print(c_ok("\nEasyHybrid has been installed successfully.\n"))
     print(CREDITS_TEXT)
     return True

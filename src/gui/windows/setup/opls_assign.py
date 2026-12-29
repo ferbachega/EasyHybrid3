@@ -141,7 +141,7 @@ def assign_opls ( main, system, cm5_scale = None, after = None, parent = None ):
     main.statusbar_main.push ( 1, "OPLS: analysing the residues of '{}'...".format ( system.label ) )
 
     def work ( ):
-        from pdynamo.opls import prep
+        from ehbackend.opls import prep
         try:
             analysis = prep.analyze_system ( system )
             rows = prep.ligands_to_parametrize ( analysis )
@@ -200,7 +200,7 @@ def _parametrize ( main, system, cm5_scale, after, trust_connectivity = False, a
     say ( "parametrizing '{}'...".format ( system.label ) )
 
     def work ( ):
-        from pdynamo.opls import prep
+        from ehbackend.opls import prep
         try:
             new_system, report = prep.prepare_opls_system ( system, work_dir = work_dir, label = system.label, solvation = None,
                                                             progress = say, cm5_scale = cm5_scale, xtb = xtb, analysis = analysis,

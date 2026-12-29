@@ -69,7 +69,7 @@ from util.geometric_analysis            import get_distance
 from util.geometric_analysis            import get_dihedral 
 from util.geometric_analysis            import get_angle 
 
-from pdynamo.p_methods import LogFile
+from ehbackend.p_methods import LogFile
 
 
 import util.orca_qc_keywords as orca_keys
@@ -87,6 +87,9 @@ import traceback
 VISMOL_HOME      = os.environ.get('VISMOL_HOME')
 HOME             = os.environ.get('HOME')
 PDYNAMO3_SCRATCH = os.environ.get('PDYNAMO3_SCRATCH')
+
+
+from util.window_parent import attach_to_main
 
 
 class SolvateSystemWindow:
@@ -381,7 +384,7 @@ class MakeSolventBoxWindow:
             
             self.window = self.builder.get_object('window')
             self.window.set_title('Make Solvent Box Window')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
             
             # - - - - - - - systems combobox - - - - - - -
             '''--------------------------------------------------------------------------------------------'''

@@ -1,5 +1,5 @@
 """
-Edicoes de diedro POR LIGACAO no DYFF (src/pdynamo/dyff_edits.py,
+Edicoes de diedro POR LIGACAO no DYFF (src/ehbackend/dyff_edits.py,
 parameterEdits["dihedral_bonds"]): usadas pela biblioteca de fragmentos
 (fraglib) para aplicar uma correcao ajustada a todos os diedros em volta de
 uma ligacao, independente dos tipos.

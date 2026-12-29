@@ -70,7 +70,7 @@ from util.geometric_analysis            import get_distance
 from util.geometric_analysis            import get_dihedral 
 from util.geometric_analysis            import get_angle 
 
-from pdynamo.p_methods import LogFile
+from ehbackend.p_methods import LogFile
 
 
 import util.orca_qc_keywords as orca_keys
@@ -165,6 +165,13 @@ class ExportScriptDialog:
                    self.parameters['prod_coordinates'])
             self.parameters['reac_coordinates'] = os.path.join(outputfolder, filename + 'reac_coordinates.pkl')
             self.parameters['prod_coordinates'] = os.path.join(outputfolder, filename + 'prod_coordinates.pkl')
+        # . FENEB "Reactant / Product": same, plus the optional intermediate structure.
+        if self.parameters['simulation_type'] == 'FENEB':
+            for key in ('reac_coordinates', 'prod_coordinates', 'mid_coordinates'):
+                if self.parameters.get(key) is not None and not isinstance(self.parameters[key], str):
+                    path = os.path.join(outputfolder, filename + key + '.pkl')
+                    Pickle(path, self.parameters[key])
+                    self.parameters[key] = path
             
         # Build the Python script header with imports and system loading
         header = ''' 
@@ -195,7 +202,7 @@ import sys
 sys.path.insert(1, '{}')
 #--------------------------------------------------------------------------
 
-from pdynamo import p_methods as pMethods
+from ehbackend import p_methods as pMethods
 
 # Importing system
 system = ImportSystem ('{}')
@@ -250,7 +257,10 @@ system.Summary()
         
         elif self.parameters['simulation_type'] == 'Nudged_Elastic_Band':
             header += '\n\nsimObj =  pMethods.ChainOfStatesOptimizePath()'
-        
+
+        elif self.parameters['simulation_type'] == 'FENEB':
+            header += '\n\nsimObj =  pMethods.FENEBRun()'
+
         # Add execution line
         header += '\nsimObj.run(parameters)' 
         

@@ -43,6 +43,7 @@
 #      +-- reaction_coordinate.py   ReactionCoordinateBox, AdvancedReactionCoordinateBox,
 #      |                            compute_sigma_a1_a3
 #      +-- sequence_viewer_box.py   SequenceViewerBox
+#      +-- parameter_set_box.py     ParameterSetComboBox
 # -----------------------------------------------------------------------------
 
 from gui.widgets.custom_widgets.pixmap_helpers import getColouredPixmap, get_colorful_square_pixel_buffer
@@ -53,3 +54,4 @@ from gui.widgets.custom_widgets.trajectory_frame import VismolTrajectoryFrame
 from gui.widgets.custom_widgets.comboboxes import SystemComboBox, CoordinatesComboBox
 from gui.widgets.custom_widgets.reaction_coordinate import compute_sigma_a1_a3, AdvancedReactionCoordinateBox, ReactionCoordinateBox
 from gui.widgets.custom_widgets.sequence_viewer_box import SequenceViewerBox
+from gui.widgets.custom_widgets.parameter_set_box import ParameterSetComboBox

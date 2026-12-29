@@ -268,7 +268,7 @@ class UmbrellaBrowserWindow:
         grid.attach(Gtk.Label(label="System", xalign=0), 0, 1, 1, 1)
         grid.attach(self.combobox_systems, 1, 1, 1, 1)
         self.combo_source = Gtk.ComboBoxText()
-        from pdynamo.us_data import SOURCES
+        from ehbackend.us_data import SOURCES
         for code, label, _sub in SOURCES:
             self.combo_source.append(code, label)
         self.combo_source.set_active(0)
@@ -317,7 +317,7 @@ class UmbrellaBrowserWindow:
             self._safe(lambda: self._open(path))
 
     def _open(self, folder):
-        from pdynamo import us_data as U
+        from ehbackend import us_data as U
         folder = folder.strip()
         run = U.USRun(folder)
         self.run = run
@@ -364,7 +364,7 @@ class UmbrellaBrowserWindow:
         self._refresh()
 
     def _on_pmf_changed(self):
-        from pdynamo import us_data as U
+        from ehbackend import us_data as U
         self._pmf = None
         if self.run is None:
             return
@@ -575,11 +575,11 @@ class UmbrellaBrowserWindow:
         pairs, data, low = self._overlaps()
         if run.dims == 2:
             return self._view_coverage(note="2D runs: the distributions of all windows are shown as the coverage of the RC plane.")
-        edges = data["edges"]; centers = 0.5 * (edges[1:] + edges[:-1])
+        from ehbackend.us_data import window_densities
+        centers, densities = window_densities([run.rc(k) for k in data["order"]])   # . same grid rule as WHAM / MBAR
         series = []
         for n, k in enumerate(data["order"]):
-            h = data["hist"][k]
-            dens = h / max(1e-12, (edges[1] - edges[0]))
+            dens = densities[n]
             sel = k in self.selected
             series.append({"x": list(centers), "y": list(dens), "label": _fmt_key(k) if sel else None,
                            "color": RED if sel else PALETTE[n % len(PALETTE)], "width": 2.4 if sel else 1.2})
@@ -802,7 +802,7 @@ class UmbrellaBrowserWindow:
             return {"views": [], "summary": "The lowest-barrier path is for 2D runs. In 1D, select a range of windows in the map."}
         if self._pmf is None:
             return {"views": [], "summary": "Choose a PMF above first."}
-        from pdynamo import us_data as U
+        from ehbackend import us_data as U
         xs, ys = self._pmf["x"]; F = self._pmf["F"]
         if self._mep["start"] is None or self._mep["end"] is None:
             self._mep["start"], self._mep["end"] = U.default_endpoints(F)
@@ -1024,7 +1024,7 @@ class UmbrellaBrowserWindow:
         path = self._ask_save("Export frames", ["dcd", "xyz", "pdb"], "umbrella_windows.dcd")
         if not path:
             return
-        from pdynamo import us_data as U
+        from ehbackend import us_data as U
         source = self.combo_source.get_active_id() or "dc"
         frames = []
         for k in self.selected:

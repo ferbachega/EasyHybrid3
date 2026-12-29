@@ -1,6 +1,6 @@
 """
-Biblioteca de residuos do DYFF (src/pdynamo/residue_library.py,
-src/pdynamo/data/dyff_residue_library.json):
+Biblioteca de residuos do DYFF (src/ehbackend/residue_library.py,
+src/ehbackend/data/dyff_residue_library.json):
 
   1) a biblioteca tem os 71 modelos completos (26 internos, 44 terminais N/C,
      CYX), cada residuo com carga inteira;
@@ -74,7 +74,7 @@ def test_crambin_plan():
     pytest.importorskip("pBabel")
     import contextlib, io, tempfile
     from pBabel import ImportSystem
-    from pdynamo.opls import prep
+    from ehbackend.opls import prep
     with contextlib.redirect_stdout(io.StringIO()):
         heavy = ImportSystem(os.path.join(_TESTS_DIR, "data", "crambin_heavy_atoms.pdb"), log=None)
         system, report = prep.prepare_opls_system(heavy, work_dir=tempfile.mkdtemp())

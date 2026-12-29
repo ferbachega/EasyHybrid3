@@ -46,6 +46,9 @@ from gui.widgets.custom_widgets import CoordinatesComboBox
 HOME = os.environ.get('HOME')
 
 
+from util.window_parent import attach_to_main
+
+
 class ConjugatePeakRefinementWindow:
     """ "Conjugate Peak Refinement" (CPR) window. """
 
@@ -69,7 +72,7 @@ class ConjugatePeakRefinementWindow:
 
         self.window = self.builder.get_object('cpr_window')
         self.window.set_title('Conjugate Peak Refinement')
-        self.window.set_keep_above(True)
+        attach_to_main(self.window, self.main)
 
         # -------------------- reactant / product coordinates --------------------
         self.box_coordinates1 = self.builder.get_object('box_coordinates1')

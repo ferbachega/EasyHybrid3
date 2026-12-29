@@ -29,6 +29,7 @@
 #      to facilitate QC/MM partitioning and molecular simulations.
 #
 from util.debug import dprint
+from util.qc_logs import job_qc_log
 import os, sys, time
 import gi 
 import signal
@@ -104,7 +105,7 @@ from util.geometric_analysis import get_simple_distance
 from util.sequence_plot import GtkSequenceViewer
 
 
-from pdynamo.pDynamo2EasyHybrid import pDynamoSession
+from ehbackend.pDynamo2EasyHybrid import pDynamoSession
 import numpy as np
 
 
@@ -119,6 +120,18 @@ from pCore                     import Align                                     
 
 # --- imports entre modulos adicionados na refatoracao ---
 from gui.main.preferences_window import PreferencesWindow
+
+from util.window_parent import attach_to_main
+
+
+def _info_dialog (main, text, secondary):
+    dialog = Gtk.MessageDialog(transient_for=main.window, modal=True,
+                               message_type=Gtk.MessageType.INFO,
+                               buttons=Gtk.ButtonsType.OK, text=text)
+    dialog.format_secondary_text(secondary)
+    dialog.run()
+    dialog.destroy()
+
 
 class TreeViewMenu:
     """ Class doc """
@@ -230,6 +243,13 @@ class TreeViewMenu:
                                 
                                 #'Edit Frames'           : self.call_editframe_window,
                                 'Go To Atom'            : self._menu_go_to_atom ,
+                                # [EN] Glycans in SNFG style: colour the sugar
+                                # carbons with the SNFG colour code and export the
+                                # 2D SNFG diagram. See util/glycan_snfg.py.
+                                'Glycans (SNFG)'        : {
+                                                  'Color Sugars (SNFG)'     : lambda mi: self._menu_glycan_color(mi),
+                                                  'Export SNFG Diagram...'  : lambda mi: self._menu_glycan_diagram(mi),
+                                                  },
                                 '_separator'            : ''      ,
                                 # [NOVO] Mostrar/esconder a parte MM (tudo que
                                 # not in the QC list). Useful to focus on
@@ -266,6 +286,10 @@ class TreeViewMenu:
                                 'View Log'              : self._menu_view_log ,
                                 '_separator'            : ''      ,
                                 'Export As...'          : self._menu_export_data_window ,
+                                # [EN] Export Image / Movie: opens the Export window
+                                # (same styles for the image and for the trajectory movie),
+                                # with this object preselected in its Movie section.
+                                'Export Image / Movie...' : self._menu_export_movie ,
                                 '_separator'            : ''      ,
                                 'Delete'                : self._menu_delete_vm_object ,
 
@@ -310,8 +334,17 @@ class TreeViewMenu:
                                                   },
 
                                 #'Edit Parameters'        : self.f2                         ,
+                                # [EN] Show/hide every visualizable object
+                                # of this system at once (their V checkboxes
+                                # in the Objects panel), surfaces included.
+                                # See main_treeview.set_system_objects_visible().
+                                'Show / Hide Objects'     : {
+                                                  'Show All Objects' : lambda mi: self._menu_set_system_objects_visible(mi, True),
+                                                  'Hide All Objects' : lambda mi: self._menu_set_system_objects_visible(mi, False),
+                                                  },
+
                                 'Export As...'            : self._menu_export_data_window    ,
-                                
+
                                 '_separator'              : ''                              ,
                                 'Merge With...'           : self._menu_merge_system         ,
                                 'Clone System'            : self._menu_clone_system         ,
@@ -922,7 +955,7 @@ class TreeViewMenu:
         window = Gtk.Window ( title = "Surface Setup -- {}".format ( vismol_object.name ) )
         window.set_border_width ( 10 )
         window.set_default_size ( 260, -1 )
-        window.set_keep_above ( True )
+        attach_to_main(window, self.treeview.main)
         self._surf_setup_window = window   # keeps a live reference (pattern already used by self.preferences etc. in this file)
 
         vbox = Gtk.Box ( orientation = Gtk.Orientation.VERTICAL, spacing = 8 )
@@ -1277,7 +1310,7 @@ class TreeViewMenu:
         window = Gtk.Window ( title = "New Molecular Surface" )
         window.set_border_width ( 10 )
         window.set_default_size ( 300, -1 )
-        window.set_keep_above ( True )
+        attach_to_main(window, self.treeview.main)
         self._molecular_surface_setup_window = window   # keeps a live reference (pattern already used by self.preferences etc. in this file)
 
         vbox = Gtk.Box ( orientation = Gtk.Orientation.VERTICAL, spacing = 8 )
@@ -1556,7 +1589,7 @@ class TreeViewMenu:
         window = Gtk.Window ( title = "Cartoon Setup -- {}".format ( title ) )
         window.set_border_width ( 10 )
         window.set_default_size ( 280, -1 )
-        window.set_keep_above ( True )
+        attach_to_main(window, self.treeview.main)
         self._cartoon_setup_window = window   # keeps a live reference, same as _surf_setup_window
 
         vbox = Gtk.Box ( orientation = Gtk.Orientation.VERTICAL, spacing = 8 )
@@ -1751,7 +1784,11 @@ class TreeViewMenu:
             system = self.main.p_session.psystem[vismol_object.e_id]
         except Exception:
             system = None
-        qc_label, qc_text = self._find_qc_log(logfile, system)
+        job = None
+        if system is not None:
+            job = next((j for j in getattr(system, 'e_job_history', {}).values()
+                        if j.get('logfile') == logfile), None)
+        qc_label, qc_text = job_qc_log(logfile, job)
 
         tabs = [("pDynamo", pdynamo_text)]
         if qc_text:
@@ -1759,67 +1796,72 @@ class TreeViewMenu:
 
         TabbedLogWindow(tabs, title="Log: {}".format(vismol_object.name))
 
-    def _find_qc_log(self, pdynamo_logfile, system=None):
-        """Locate and read the QC-program log that belongs to THIS job.
-
-        Robust matching (avoids picking up an unrelated ORCA/xTB log left in the
-        same folder by a previous run):
-          1. by NAME: the QC log has the same basename as the pDynamo log, only
-             swapping '.log' for '.orca.log'/'.xtb.log' (see backup_*_files).
-          2. by QC MODEL: if the by-name match fails, scan the folder but only
-             for the program the system's qcModel actually is -- never return an
-             ORCA log for an xTB job.
-
-        Returns (label, text); text is None when nothing suitable is found.
-        """
-        import glob
-        folder = os.path.dirname(pdynamo_logfile)
-        base = os.path.basename(pdynamo_logfile)
-        if base.endswith(".log"):
-            base = base[:-4]
-
-        engine = None
-        try:
-            if system is not None and getattr(system, "qcModel", None):
-                tag = system.qcModel.SummaryItems()[0][0]
-                if "ORCA" in tag.upper():
-                    engine = "ORCA"
-                elif "XTB" in tag.upper():
-                    engine = "XTB"
-        except Exception:
-            engine = None
-
-        # 1) exact name match
-        name_candidates = []
-        if engine == "ORCA" or engine is None:
-            name_candidates.append((os.path.join(folder, base + ".orca.log"), "ORCA"))
-        if engine == "XTB" or engine is None:
-            name_candidates.append((os.path.join(folder, base + ".xtb.log"), "xTB"))
-        for path, label in name_candidates:
-            if os.path.isfile(path):
-                text = self._read_text(path)
-                if text is not None:
-                    return label, text
-
-        # 2) fallback: scan folder, restricted to the engine this job used
-        if folder and os.path.isdir(folder) and engine is not None:
-            pattern = "*.orca.log" if engine == "ORCA" else "*.xtb.log"
-            label = "ORCA" if engine == "ORCA" else "xTB"
-            for path in sorted(glob.glob(os.path.join(folder, pattern))):
-                if path == pdynamo_logfile:
-                    continue
-                text = self._read_text(path)
-                if text is not None:
-                    return label, text
-
-        return "QC", None
-
     def _read_text(self, path):
         try:
             with open(path, 'r', errors='replace') as f:
                 return f.read()
         except Exception:
             return None
+
+    def _menu_export_movie (self, menu_item = None):
+        """Export Image / Movie...: the Export window, with this object's trajectory selected."""
+        vobject = self._current_vobject_from_menu()
+        if vobject is None:
+            return
+        self.treeview.main.save_glArea_image(movie_object=vobject)
+
+    def _current_vobject_from_menu (self):
+        index = getattr(self, "vobject_index", None)
+        if index is None or index == -1:
+            return None
+        return self.treeview.main.vm_session.vm_objects_dic.get(index)
+
+    def _menu_glycan_color (self, menu_item = None):
+        """Glycans (SNFG) > Color Sugars: sugar carbons get their SNFG colour."""
+        from util import glycan_snfg as gs
+        vobject = self._current_vobject_from_menu()
+        if vobject is None:
+            return
+        tree = gs.snfg_tree(vobject)
+        if not tree["sugars"]:
+            _info_dialog(self.treeview.main, "No sugars found",
+                         "No sugar residues (NAG, MAN, BMA, GAL, FUC, SIA, XYP, ...) in this object.")
+            return
+        for indexes, colour in gs.carbon_colour_groups(tree):
+            self.treeview.main.vm_session.set_color_by_index(vobject, indexes, colour)
+        self.treeview.main.vm_session.vm_glcore.queue_draw()
+
+    def _menu_glycan_diagram (self, menu_item = None):
+        """Glycans (SNFG) > Export SNFG Diagram...: writes the 2D diagram as PNG."""
+        from util import glycan_snfg as gs
+        vobject = self._current_vobject_from_menu()
+        if vobject is None:
+            return
+        tree = gs.snfg_tree(vobject)
+        if not tree["sugars"]:
+            _info_dialog(self.treeview.main, "No sugars found",
+                         "No sugar residues (NAG, MAN, BMA, GAL, FUC, SIA, XYP, ...) in this object.")
+            return
+        dialog = Gtk.FileChooserDialog(title="Export SNFG Diagram", parent=self.treeview.main.window,
+                                       action=Gtk.FileChooserAction.SAVE)
+        dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Save", Gtk.ResponseType.OK)
+        dialog.set_current_name("{}_snfg.png".format(vobject.name))
+        response = dialog.run()
+        path = dialog.get_filename()
+        dialog.destroy()
+        if response != Gtk.ResponseType.OK or not path:
+            return
+        if not path.lower().endswith(".png"):
+            path += ".png"
+        gs.draw_diagram(tree, path)
+
+    def _menu_set_system_objects_visible (self, menu_item = None, visible = True):
+        """Show / Hide Objects submenu of a system's right-click menu:
+        sets the V checkbox of every visualizable object of that system."""
+        e_id = getattr(self, "system_e_id", None)
+        if e_id is None:
+            return
+        self.treeview.set_system_objects_visible(e_id, visible)
 
     def _menu_delete_system (self, widget):
         """ Function doc """

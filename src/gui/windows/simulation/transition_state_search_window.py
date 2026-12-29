@@ -51,6 +51,9 @@ from gui.widgets.custom_widgets import CoordinatesComboBox
 HOME = os.environ.get('HOME')
 
 
+from util.window_parent import attach_to_main
+
+
 class TransitionStateSearchWindow:
     """ "Search Transition State" (Baker) window. """
 
@@ -74,7 +77,7 @@ class TransitionStateSearchWindow:
 
         self.window = self.builder.get_object('transition_state_search_window')
         self.window.set_title('Search Transition State (Baker)')
-        self.window.set_keep_above(True)
+        attach_to_main(self.window, self.main)
 
         # -------------------- starting coordinates --------------------
         self.box_coordinates = self.builder.get_object('box_coordinates')

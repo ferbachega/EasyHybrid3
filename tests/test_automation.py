@@ -29,7 +29,9 @@ def server(tmp_path, monkeypatch):
     loop = GLib.MainLoop()
     thread = threading.Thread(target=loop.run, daemon=True)
     thread.start()
-    srv = server_module.ControlServer(_FakeMain(), path=str(tmp_path / "eh.sock"), exit_handlers=False)
+    from automation import settings as ai_settings
+    srv = server_module.ControlServer(_FakeMain(), path=str(tmp_path / "eh.sock"), exit_handlers=False,
+                                      settings=dict(ai_settings.DEFAULTS, allow_python=True))
     srv.start()
     yield srv
     srv.stop()
@@ -102,6 +104,20 @@ def test_events_returned_with_reply(server):
         reply = client.request("python", {"code": "from automation import events\nevents.record('info', 'hello')\nresult = 41 + 1"})
     assert reply["ok"] and reply["result"]["result"] == 42
     assert [e["text"] for e in reply["events"]] == ["hello"]
+
+
+def test_python_off_by_default(server):
+    from automation import settings as ai_settings
+    from automation.client import EasyHybridClient
+    from automation.mcp_server import tool_list
+    assert ai_settings.DEFAULTS["allow_python"] is False
+    assert "python" not in [t["name"] for t in tool_list(dict(ai_settings.DEFAULTS))]
+    server.apply_settings(dict(ai_settings.DEFAULTS))
+    with EasyHybridClient(server.path, timeout=10) as client:
+        reply = client.request("python", {"code": "result = 1"})
+        assert reply["ok"] is False and "is off" in reply["error"]
+        assert "python" not in [s["name"] for s in client.call("describe")]
+    server.apply_settings(dict(ai_settings.DEFAULTS, allow_python=True))
 
 
 def test_mcp_server(server, monkeypatch):
@@ -196,6 +212,13 @@ def test_us_check_synthetic(tmp_path):
     _synthetic_us(good)
     _synthetic_us(bad, shift_window=7)
     api = AutomationAPI(None)
+    from ehbackend.us_data import USRun
+    import numpy as np
+    run = USRun(str(good))
+    grid, _ = run.wham()
+    for part in ((0., .5), (.5, 1.)):
+        centers, _ = run.wham(part=part, shared_grid=True)
+        np.testing.assert_array_equal(centers, grid)
     ok = api.us_check(folder=str(good))
     assert ok["verdict"] == "OK" and ok["windows_found"] == 20 and not ok["deviating_windows"]
     assert ok["min_overlap"] > 0.03 and ok["halves_difference_within_targets"] < 4.0
@@ -349,10 +372,10 @@ def test_ai_control_dialog_presets():
 
 
 def test_neighbour_overlaps_from_files(tmp_path):
-    """ The overlap the WHAM tool now checks (pdynamo.us_data.neighbour_overlaps)
+    """ The overlap the WHAM tool now checks (ehbackend.us_data.neighbour_overlaps)
         matches the Browser's, and k = 4000 with 0.05 A spacing gives gaps. """
     import glob
-    from pdynamo.us_data import USRun, neighbour_overlaps
+    from ehbackend.us_data import USRun, neighbour_overlaps
     good, stiff = tmp_path / "good", tmp_path / "stiff"
     good.mkdir(), stiff.mkdir()
     _synthetic_us(good)                          # . k = 500: sigma 0.050, spacing 0.05

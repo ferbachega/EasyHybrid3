@@ -363,6 +363,15 @@
                       </object>
                     </child>
                     <child>
+                      <object class="GtkMenuItem" id="menuitem_fetch_structure">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="label" translatable="yes">Fetch Structure (PDB / AlphaFold)...</property>
+                        <property name="use-underline">True</property>
+                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                      </object>
+                    </child>
+                    <child>
                       <object class="GtkSeparatorMenuItem" id="separatormenuitem1">
                         <property name="visible">True</property>
                         <property name="can-focus">False</property>
@@ -420,7 +429,7 @@
                       <object class="GtkCheckMenuItem" id="menuitem_control_server">
                         <property name="visible">True</property>
                         <property name="can-focus">False</property>
-                        <property name="tooltip-text" translatable="yes">Lets scripts and AI assistants (ehctl, the MCP server) drive this window through a local socket that only your user can open. See docs/AI_CONTROL.md.</property>
+                        <property name="tooltip-text" translatable="yes">Lets scripts and AI assistants (ehctl, the MCP server) drive this window through a local socket that only your user can open. See src/automation/README.md.</property>
                         <property name="label" translatable="yes">AI Control Server</property>
                         <property name="use-underline">True</property>
                         <signal name="toggled" handler="on_menuitem_control_server_toggled" swapped="no"/>
@@ -778,6 +787,30 @@
                         <signal name="toggled" handler="on_main_menu_activate" swapped="no"/>
                       </object>
                     </child>
+                    <child>
+                      <object class="GtkSeparatorMenuItem">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkMenuItem" id="menuitem_show_all_objects">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="label" translatable="yes">Show All Objects</property>
+                        <property name="use-underline">True</property>
+                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkMenuItem" id="menuitem_hide_all_objects">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="label" translatable="yes">Hide All Objects</property>
+                        <property name="use-underline">True</property>
+                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                      </object>
+                    </child>
                   </object>
                 </child>
               </object>
@@ -1085,6 +1118,36 @@
                                       </object>
                                     </child>
                                     <child>
+                                      <object class="GtkMenuItem" id="menuitem_combine_opls_parameters">
+                                        <property name="visible">True</property>
+                                        <property name="can-focus">False</property>
+                                        <property name="tooltip-text" translatable="yes">Merges an externally-parametrized ligand (Tinker .key + .xyz, e.g. LigParGen's TINKER output) into a copy of a native pDynamo OPLS parameter set (e.g. protein), for a residue not in that set's library. Only genuinely new material is added; nothing already present is ever overwritten.</property>
+                                        <property name="label" translatable="yes">Combine OPLS Parameters...</property>
+                                        <property name="use-underline">True</property>
+                                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkMenuItem" id="menuitem_prepare_charmm_system">
+                                        <property name="visible">True</property>
+                                        <property name="can-focus">False</property>
+                                        <property name="tooltip-text" translatable="yes">Builds a CHARMM (c36a2) system from the loaded structure: hydrogens, termini, disulfides and protonation states, using pDynamo3's native CHARMM parameter library. Standard amino acids, water and Na/K/Cl only -- no ligands, cofactors or metals (see Prepare AMBER System for metalloproteins, or Prepare OPLS System for small molecules).</property>
+                                        <property name="label" translatable="yes">Prepare CHARMM System...</property>
+                                        <property name="use-underline">True</property>
+                                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkMenuItem" id="menuitem_combine_charmm_parameters">
+                                        <property name="visible">True</property>
+                                        <property name="can-focus">False</property>
+                                        <property name="tooltip-text" translatable="yes">Merges an external CHARMM .prm (parameters) + .psf (structure) pair into a copy of a native pDynamo CHARMM parameter set (e.g. c36a2), for a ligand/residue not in that set's library. Impropers are only auto-converted when planar; anything else is reported for manual review, never guessed.</property>
+                                        <property name="label" translatable="yes">Combine CHARMM Parameters...</property>
+                                        <property name="use-underline">True</property>
+                                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                                      </object>
+                                    </child>
+                                    <child>
                                       <object class="GtkMenuItem" id="menuitem_prepare_dyff_system">
                                         <property name="visible">True</property>
                                         <property name="can-focus">False</property>
@@ -1336,6 +1399,26 @@
                       </object>
                     </child>
                     <child>
+                      <object class="GtkMenuItem" id="menuitem_metadynamics">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="tooltip-text" translatable="yes">Gaussian hills on a collective variable, added during a Langevin MD.</property>
+                        <property name="label" translatable="yes">Metadynamics...</property>
+                        <property name="use-underline">True</property>
+                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkMenuItem" id="menuitem_feneb">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="tooltip-text" translatable="yes">Free-energy nudged elastic band: relaxes a band of restrained-MD windows toward the minimum free-energy path, no single reaction coordinate picked up front.</property>
+                        <property name="label" translatable="yes">FENEB...</property>
+                        <property name="use-underline">True</property>
+                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                      </object>
+                    </child>
+                    <child>
                       <object class="GtkSeparatorMenuItem">
                         <property name="visible">True</property>
                         <property name="can-focus">False</property>
@@ -1487,6 +1570,16 @@
                       </object>
                     </child>
                     <child>
+                      <object class="GtkMenuItem" id="menuitem_ligplot">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="tooltip-text" translatable="yes">LigPlot-style view of a ligand in a complex: hydrogen bonds, salt bridges, pi stacking and hydrophobic contacts, with a text report</property>
+                        <property name="label" translatable="yes">Ligand Interactions...</property>
+                        <property name="use-underline">True</property>
+                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                      </object>
+                    </child>
+                    <child>
                       <object class="GtkMenuItem" id="menuitem_trajectory_analysis">
                         <property name="visible">True</property>
                         <property name="can-focus">False</property>
@@ -1554,10 +1647,39 @@
                       </object>
                     </child>
                     <child>
+                      <object class="GtkMenuItem" id="menuitem_feneb_analysis">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="label" translatable="yes">FENEB Analysis</property>
+                        <property name="use-underline">True</property>
+                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                      </object>
+                    </child>
+                    <child>
                       <object class="GtkMenuItem" id="menuitem_WHAM">
                         <property name="visible">True</property>
                         <property name="can-focus">False</property>
                         <property name="label" translatable="yes">WHAM</property>
+                        <property name="use-underline">True</property>
+                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkMenuItem" id="menuitem_mbar">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="tooltip-text" translatable="yes">The PMF of an umbrella sampling run by MBAR.</property>
+                        <property name="label" translatable="yes">MBAR Free Energy...</property>
+                        <property name="use-underline">True</property>
+                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkMenuItem" id="menuitem_metadynamics_analysis">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="tooltip-text" translatable="yes">Free-energy profile and convergence of a metadynamics run.</property>
+                        <property name="label" translatable="yes">Metadynamics Analysis...</property>
                         <property name="use-underline">True</property>
                         <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
                       </object>
@@ -1610,6 +1732,15 @@
                                 <property name="visible">True</property>
                                 <property name="can-focus">False</property>
                                 <property name="label" translatable="yes">Prepare AMBER System (tLeap)...</property>
+                                <property name="use-underline">True</property>
+                                <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkMenuItem" id="menuitem_prepare_amber_metal_system">
+                                <property name="visible">True</property>
+                                <property name="can-focus">False</property>
+                                <property name="label" translatable="yes">Prepare AMBER System (Metalloprotein)...</property>
                                 <property name="use-underline">True</property>
                                 <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
                               </object>
@@ -4211,10 +4342,34 @@
                               </packing>
                             </child>
                             <child>
-                              <placeholder/>
+                              <object class="GtkLabel">
+                                <property name="visible">True</property>
+                                <property name="can-focus">False</property>
+                                <property name="label" translatable="yes">Non-bonded LJ</property>
+                                <property name="wrap">True</property>
+                                <property name="max-width-chars">30</property>
+                                <property name="xalign">0</property>
+                              </object>
+                              <packing>
+                                <property name="left-attach">0</property>
+                                <property name="top-attach">2</property>
+                              </packing>
                             </child>
                             <child>
-                              <placeholder/>
+                              <object class="GtkComboBoxText" id="ff_lj_model_combo">
+                                <property name="visible">True</property>
+                                <property name="can-focus">False</property>
+                                <property name="tooltip-text" translatable="yes">DYFF native: UFF-derived per-element Lennard-Jones, polar hydrogens softened. DYFF-G2LJ-1.0: sigma/epsilon derived entirely from the system's own GFN2-xTB calculation (no UFF value) -- a separate, independently versioned potential built on top of DYFF, experimental; liquid water over-binds with it, so water oxygens still keep the TIP3P Lennard-Jones either way.</property>
+                                <property name="hexpand">True</property>
+                                <items>
+                                  <item id="native" translatable="yes">DYFF native (default)</item>
+                                  <item id="g2lj" translatable="yes">DYFF-G2LJ-1.0 (experimental)</item>
+                                </items>
+                              </object>
+                              <packing>
+                                <property name="left-attach">1</property>
+                                <property name="top-attach">2</property>
+                              </packing>
                             </child>
                             <child>
                               <placeholder/>

@@ -22,9 +22,9 @@ from automation import settings as ai_settings
 # . what a local model may do
 READ_ONLY = {"ping", "state", "atoms", "measure", "energy", "pes", "job_summary", "us_check", "jobs", "job_status",
              "events", "dialogs", "windows", "remotes", "remote_jobs", "remote_partitions", "set_visible", "set_frame",
-             "us_browser"}
+             "us_browser", "mbar"}
 ACTIONS = {"load", "new_system", "save_session", "activate", "set_qc", "fix_atoms", "optimize", "scan", "md", "neb",
-           "umbrella", "wham", "import_result", "terminal", "run_on", "remote_fetch", "remote_cancel", "dialog_respond",
+           "umbrella", "feneb", "wham", "import_result", "terminal", "run_on", "remote_fetch", "remote_cancel", "dialog_respond",
            "result"}
 EXCLUDED = {"python", "simulate", "remote_save", "remote_test", "remote_detect", "screenshot", "launch"}
 
@@ -40,7 +40,8 @@ You act through the tools, which operate the EasyHybrid window the user is looki
 - Start with `state` when you need ids: systems (sys=) and objects (obj=). Atom indices are 0-based.
 - Simulations (optimize, scan, md, neb, umbrella) start a job; with wait=true the call returns its
   result. Otherwise call `wait`, then `import_result` and `pes` / `job_summary`.
-- Umbrella sampling: check `us_check` before trusting a PMF ("fail" means it is not a result).
+- Umbrella sampling: check `us_check` before trusting a PMF ("fail" means it is not a result);
+  `mbar` gives the barrier and reaction free energy with warnings: report the warnings.
 - Energies are in kJ/mol, distances in Angstrom. Write "QC/MM", never "QM/MM".
 - Before an action the user is asked to confirm it; if it is refused, do not repeat it, ask what to do.
 - Be brief. Give the numbers. Answer in the language of the user.

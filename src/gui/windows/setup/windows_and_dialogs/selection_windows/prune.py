@@ -69,7 +69,7 @@ from util.geometric_analysis            import get_distance
 from util.geometric_analysis            import get_dihedral 
 from util.geometric_analysis            import get_angle 
 
-from pdynamo.p_methods import LogFile
+from ehbackend.p_methods import LogFile
 
 
 import util.orca_qc_keywords as orca_keys

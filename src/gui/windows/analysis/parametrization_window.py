@@ -269,7 +269,7 @@ class ParametrizationWindow:
             return
         path = os.path.join(self.data["_folder"], "report.html")
         if not os.path.exists(path):
-            from pdynamo import param_report as PR
+            from ehbackend import param_report as PR
             data = dict(self.data); data.pop("_folder", None)
             PR.write(self.data["_folder"], data)
         self.main._open_in_browser(path)
@@ -288,7 +288,7 @@ class ParametrizationWindow:
     #  Data -> tree of views
     # =====================================================================
     def _load(self, folder):
-        from pdynamo import param_report as PR
+        from ehbackend import param_report as PR
         self.data = None
         self.store.clear()
         if folder is not None:
@@ -309,7 +309,7 @@ class ParametrizationWindow:
         d["_by_index"] = {a["index"]: a for a in d["atoms"]}
         rep = d.get("report") or {}
         system = self._system()
-        from pdynamo import param_report as PR
+        from ehbackend import param_report as PR
         self._matches = system is not None and PR.check_system(d, system) is None
         info = "{}  ·  {}  ·  EasyHybrid {}  ·  {} atoms outside the library of {}  ·  total charge {:+.3f}".format(
             d["system"]["name"], d["created"].replace("T", " "), d["easyhybrid_version"], len(d["rest_atoms"]),
@@ -512,7 +512,7 @@ class ParametrizationWindow:
                 "summary": self._hessian_summary(), "hint": "Double-click a row (or click a bar) to select the bond."}
 
     def _view_angles(self):
-        from pdynamo.param_report import _angle_from_pairs
+        from ehbackend.param_report import _angle_from_pairs
         terms = self._sorted_terms("angle_terms")
         values = [_angle_from_pairs(v) for _, v in terms]
         labels = ["–".join(self._short(int(x)) for x in k.split("-")) for k, _ in terms]
@@ -1052,7 +1052,7 @@ class ParametrizationWindow:
         threading.Thread(target=work, daemon=True).start()
 
     def _save(self, data):
-        from pdynamo import param_report as PR
+        from ehbackend import param_report as PR
         clean = {k: v for k, v in data.items() if not k.startswith("_")}
         PR.write(data["_folder"], clean)
 

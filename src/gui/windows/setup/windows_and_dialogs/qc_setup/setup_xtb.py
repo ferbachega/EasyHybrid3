@@ -70,7 +70,7 @@ from util.geometric_analysis            import get_distance
 from util.geometric_analysis            import get_dihedral 
 from util.geometric_analysis            import get_angle 
 
-from pdynamo.p_methods import LogFile
+from ehbackend.p_methods import LogFile
 
 
 import util.orca_qc_keywords as orca_keys
@@ -88,6 +88,9 @@ import traceback
 VISMOL_HOME      = os.environ.get('VISMOL_HOME')
 HOME             = os.environ.get('HOME')
 PDYNAMO3_SCRATCH = os.environ.get('PDYNAMO3_SCRATCH')
+
+
+from util.window_parent import attach_to_main
 
 
 class SetupXTBWindow:
@@ -111,11 +114,13 @@ class SetupXTBWindow:
                           'iterations'   : 300,
                           'fermi_temp'   : 300.0,
                           'add_keywords' : '',
+                          # . "embedding" (default) or "ignore" (g-xTB only): see QCModelXTB.
+                          'pointCharges' : 'embedding',
                           'scratch'      : None,#os.path.join(scratch,'XTBScratch')
                           # . Which xTB job files to keep a copy of whenever
                           #   xTB is used to calculate the energy (see
                           #   "Backup Files" in this window, and
-                          #   pdynamo.p_methods._common.backup_xtb_files).
+                          #   ehbackend.p_methods._common.backup_xtb_files).
                           'backup_files' : [ 'log' ],
                           }
         
@@ -130,7 +135,7 @@ class SetupXTBWindow:
             
             self.window = self.builder.get_object('window_setup_xtb')
             self.window.set_title('xTB Setup')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main_session)
             self.window.set_default_size(450, 360)
             
             self.button_ok         = self.builder.get_object('btn_xtb_ok') 
@@ -151,6 +156,15 @@ class SetupXTBWindow:
             self.gfn_cbox.append_text("g-xTB")
             #self.gfn_cbox.append_text("Option 3")
             self.box_gfn.pack_start(self.gfn_cbox, False, False, 0)
+
+            # . Ignore the QC/MM point charges (g-xTB only).
+            self.checkbox_xtb_ignore_pc = Gtk.CheckButton(label="Ignore MM point charges (g-xTB only)")
+            self.checkbox_xtb_ignore_pc.set_tooltip_text(
+                "Ignores the MM point charges in g-xTB, so the QC/MM electrostatic forces on the MM atoms "
+                "are zero. Not every g-xTB method embeds the point charges: check the official xtb "
+                "documentation before using this option.")
+            self.box_gfn.pack_start(self.checkbox_xtb_ignore_pc, False, False, 0)
+            self.gfn_cbox.connect("changed", self.on_gfn_changed)
             
             #.Interface Widgets
             self.spinbtn_parallel     = self.builder.get_object('spinbtn_parallel')
@@ -180,6 +194,8 @@ class SetupXTBWindow:
             
             #.Assigning the previously adjusted parameters to the respective widgets.            
             self.gfn_cbox.set_active(self.parameters['gfn']-1)
+            self.checkbox_xtb_ignore_pc.set_active(self.parameters.get('pointCharges') == 'ignore')
+            self.checkbox_xtb_ignore_pc.set_sensitive(self.parameters['gfn'] == 3)
             self.spinbtn_parallel.set_value(self.parameters['parallel'])
             
             if self.parameters['scratch'] is not None:
@@ -221,9 +237,19 @@ class SetupXTBWindow:
             #self.refresh_orca_parameters (None)
             self.Visible  =  True
             
+    def on_gfn_changed (self, combobox):
+        """The point-charge option only applies to g-xTB."""
+        isGxTB = (combobox.get_active() + 1) == 3
+        self.checkbox_xtb_ignore_pc.set_sensitive(isGxTB)
+        if not isGxTB:
+            self.checkbox_xtb_ignore_pc.set_active(False)
+
     def on_button_ok (self, widget):
         """ Function doc """
         self.parameters['gfn']      = (self.gfn_cbox        .get_active() + 1)
+        # . Only g-xTB (gfn = 3) can ignore the point charges.
+        ignorePC = self.checkbox_xtb_ignore_pc.get_active() and self.parameters['gfn'] == 3
+        self.parameters['pointCharges'] = 'ignore' if ignorePC else 'embedding'
         self.parameters['parallel'] = int(self.spinbtn_parallel.get_value ())
         
         self.parameters['acc'         ] = float(self.entry_xtb_acc       .get_text())

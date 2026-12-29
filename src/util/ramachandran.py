@@ -127,6 +127,7 @@ def compute_phi_psi(vismol_object, frame_indices=None):
             'chain'   : chain name (str, as read from the file)
             'resname' : residue name (str, e.g. "ALA")
             'resnum'  : residue number (as read from the file)
+            'atom_indices': indices of every atom of the residue (into vobject.atoms)
             'frame'   : the frame index this point was computed from
                         (None if frame_indices was left as None)
             'phi'     : float, degrees
@@ -215,6 +216,7 @@ def compute_phi_psi(vismol_object, frame_indices=None):
                     "phi": phi,
                     "psi": psi,
                     "category": category,
+                    "atom_indices": [atom.index for atom in residue.atoms.values()],
                 })
 
     return results

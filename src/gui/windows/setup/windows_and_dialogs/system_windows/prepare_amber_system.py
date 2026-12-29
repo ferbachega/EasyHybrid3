@@ -48,7 +48,7 @@ from gui.widgets.custom_widgets import SystemComboBox
 from gui.widgets.custom_widgets import CoordinatesComboBox
 from gui.widgets.custom_widgets import FolderChooserButton
 from util import tleap_runner
-from pdynamo.pDynamo2EasyHybrid.helpers import export_special_PDB
+from ehbackend.pDynamo2EasyHybrid.helpers import export_special_PDB
 
 
 class PrepareAmberSystemWindow:

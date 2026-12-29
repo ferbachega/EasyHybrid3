@@ -70,7 +70,7 @@ from util.geometric_analysis            import get_distance
 from util.geometric_analysis            import get_dihedral 
 from util.geometric_analysis            import get_angle 
 
-from pdynamo.p_methods import LogFile
+from ehbackend.p_methods import LogFile
 
 
 import util.orca_qc_keywords as orca_keys
@@ -88,6 +88,9 @@ import traceback
 VISMOL_HOME      = os.environ.get('VISMOL_HOME')
 HOME             = os.environ.get('HOME')
 PDYNAMO3_SCRATCH = os.environ.get('PDYNAMO3_SCRATCH')
+
+
+from util.window_parent import attach_to_main
 
 
 class EasyHybridSelectionWindow:
@@ -148,7 +151,7 @@ class EasyHybridSelectionWindow:
             
             self.window = self.builder.get_object('modify_selection_window')
             self.window.set_title('Extend Selection')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
              
             
             self.box_combo_methods = self.builder.get_object('box_combo_methods')
@@ -282,7 +285,7 @@ class PDynamoSelectionWindow:
             
             self.window = self.builder.get_object('pdynamo_selection_window')
             self.window.set_title('pDynamo Selection')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
             
             #self.chain_entry  = self.builder.get_object('chain_entry')
             #self.resn_entry   = self.builder.get_object('resn_entry' )

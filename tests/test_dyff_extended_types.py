@@ -1,5 +1,5 @@
 """
-EasyHybrid's DYFF parameter set dyff-1.0-eh (src/pdynamo/data/forcefields/dyff/dyff-1.0-eh):
+EasyHybrid's DYFF parameter set dyff-1.0-eh (src/ehbackend/data/forcefields/dyff/dyff-1.0-eh):
 pDynamo3 dyff-1.0 plus ADDED types/patterns.
 
   1) molecules dyff-1.0 cannot type get the expected types: phosphinine P:Res, borazine B:Tri,

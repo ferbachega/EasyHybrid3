@@ -1,5 +1,5 @@
 """
-Codigos de ambiente sem RDKit (src/pdynamo/env_codes.py), 2026-10-14.
+Codigos de ambiente sem RDKit (src/ehbackend/env_codes.py), 2026-10-14.
 
 Os invariantes de atomo (aromaticidade, anel, hibridizacao, cargas apos o
 "cleanUp" de nitro/P/halogenios) e os codigos r1/r2 de cada ligacao devem ser

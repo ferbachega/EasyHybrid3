@@ -109,18 +109,6 @@ Você não precisa instalar nada.Ele implementa expressões regulares
 '''
 
 
-'''
-os.environ["PDYNAMO3_HOME"]         = "/home/fernando/programs/pDynamo3"
-os.environ["PDYNAMO3_PARAMETERS"]   = "/home/fernando/programs/pDynamo3/parameters"
-os.environ["PDYNAMO3_SCRATCH"]      = "/home/fernando/programs/pDynamo3/scratch"
-os.environ["PDYNAMO3_ORCACOMMAND"]  = "/home/fernando/programs/orca_6_1_0_linux_x86-64_shared_openmpi418/orca"
-os.environ["PDYNAMO3_XTBCOMMAND"]   = "/home/fernando/programs/xtb-6.6.1/bin/xtb"
-os.environ["PDYNAMO3_MOPACCOMMAND"] = "/home/fernando/programs/MOPAC2016A/bin/mopac"
-os.environ["PDYNAMO3_DFTBCOMMAND"]  = "/home/fernando/programs/dftbplus-24.1.x86_64-linux/bin/dftb+"
-sys.path.append("/home/fernando/programs/pDynamo3")
-#sys.path.append("/home/fernando/programs/amber24_src/lib/python3.12/site-packages")
-'''
-
 #filepath = '/home/fernando/programs/pDynamo3/installation/shellScripts/environment_bash.com'
 
 def parse_bash_env_file(filepath):
@@ -140,13 +128,23 @@ def parse_bash_env_file(filepath):
             # Remove inline comments
             line = line.split("#")[0].strip()
 
-            # Remove "; export VAR"
+            # Remove "; export VAR" (pDynamo3's own template style:
+            # "VAR=value ; export VAR")
             line = re.sub(r";\s*export\s+\w+", "", line)
+
+            # Remove a leading "export " keyword (the other common style,
+            # "export VAR=value" -- e.g. what install.py's
+            # _write_env_var_to_script() writes; without this the variable
+            # name ends up as "export VAR" and is never actually set)
+            line = re.sub(r"^export\s+", "", line.strip())
 
             if "=" in line:
                 var, value = line.split("=", 1)
                 var = var.strip()
                 value = value.strip()
+                # Strip one matching pair of surrounding quotes
+                if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+                    value = value[1:-1]
 
                 env_vars[var] = value
 
@@ -160,21 +158,31 @@ def parse_bash_env_file(filepath):
         # Add to environment
         os.environ[var] = value
 
-    # Add pDynamo to python path
+    # Add pDynamo to python path. insert(0, ...), not append(): a stray
+    # PYTHONPATH env var pointing at a different pDynamo3 (e.g. set in the
+    # user's shell profile) sits ahead of anything appended here, and would
+    # otherwise silently shadow the one EasyHybrid actually means to use.
     if "PDYNAMO3_HOME" in env_vars:
-        sys.path.append(env_vars["PDYNAMO3_HOME"])
+        sys.path.insert(0, env_vars["PDYNAMO3_HOME"])
 
     return env_vars
 
 
 try:
     from paths import PDYNAMO_HOME
+except Exception:
+    # . No personal paths.py (e.g. a fresh clone): fall back to the bundled
+    # src/pdynamo3-eh submodule, the same way src/graphics_engine (vismol) is
+    # already bundled -- built with its own installation/Install.py -f.
+    PDYNAMO_HOME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "src", "pdynamo3-eh")
+
+try:
     shell_scripts = os.path.join(PDYNAMO_HOME, 'installation/shellScripts/environment_bash.com')
     parse_bash_env_file(shell_scripts)
     logging.info('Importing environment variables from: %s', shell_scripts)
 except Exception as e:
-    logging.warning('paths.py / PDYNAMO_HOME not found -- pDynamo3 environment '
-                     'variables were not imported (%s).', e)
+    logging.warning('pDynamo3 environment variables were not imported from %s (%s).',
+                     PDYNAMO_HOME, e)
 
 
 
@@ -209,6 +217,20 @@ EASYHYBRID_HOME = os.path.dirname(easy_main_file)
 #.Adding GRAPHIC ENGINE LIB
 sys.path.append(os.path.join(EASYHYBRID_HOME,"src/graphics_engine/src"))
 sys.path.append(os.path.join(EASYHYBRID_HOME,"src/"))
+
+#.src/dyffdock is its own repository (github.com/ferbachega/dyffdock), cloned by
+# install.py (not a submodule): the "dyffdock" package lives one level deeper than before
+# (src/dyffdock/dyffdock/, not src/dyffdock/), so its own root needs its own
+# sys.path entry for "import dyffdock" to keep resolving.
+sys.path.append(os.path.join(EASYHYBRID_HOME,"src/dyffdock"))
+
+#.src/dyff-1.0eh is now its own repository (github.com/ferbachega/dyff-1.0eh),
+# added as a submodule: it keeps the package name "pdynamo" (every GUI/
+# automation call site already imports it that way) and relies on PEP 420
+# namespace packages to merge with this repo's own src/ehbackend/ (the GUI-
+# coupled bridge code that stayed behind) -- both need to be on sys.path,
+# neither has an __init__.py. See src/dyff-1.0eh/README.md.
+sys.path.append(os.path.join(EASYHYBRID_HOME,"src/dyff-1.0eh"))
 
 
 from gui.main import MainWindow
@@ -458,21 +480,30 @@ def main():
         #main_window.builder.get_object('menuitem_rdf_analysis')   .hide() # RDF Analysis (g(r))
         
         main_window.builder.get_object('menuitem_advanced_rc_scans')   .hide() # RDF Analysis (g(r))
+        main_window.builder.get_object('menuitem_metadynamics')   .hide() # RDF Analysis (g(r))
+        
+        
+        main_window.builder.get_object('menuitem_ligplot')   .hide() # RDF Analysis (g(r))
+        main_window.builder.get_object('menuitem_molecular_properties')   .hide() # RDF Analysis (g(r))
+        #main_window.builder.get_object('menuitem_mbar')   .hide() # RDF Analysis (g(r))
+        main_window.builder.get_object('menuitem_metadynamics_analysis')   .hide() # RDF Analysis (g(r))
         
         
         
         
-        #'''AI assistent'''
-        main_window.builder.get_object('menuitem_control_server')   .hide()  
-        main_window.builder.get_object('menuitem_control_settings')   .hide()  
-        main_window.builder.get_object('menuitem_ai_assistant')   .hide()  
+        ##'''AI assistent'''
+        #main_window.builder.get_object('menuitem_control_server')   .hide()  
+        #main_window.builder.get_object('menuitem_control_settings')   .hide()  
+        #main_window.builder.get_object('menuitem_ai_assistant')   .hide()  
+        #
+        ##
+        
+        #'''Remote jobs'''
+        #main_window.builder.get_object('menuitem_remote_machines')   .hide()
+        #main_window.builder.get_object('menuitem_run_on')   .hide()
         
         #
-        #'''Remote jobs'''
-        main_window.builder.get_object('menuitem_remote_machines')   .hide()  
-        main_window.builder.get_object('menuitem_run_on')   .hide()  
-        
-        #'''extras'''
+        ##'''extras'''
         main_window.builder.get_object('menuitem_extras') .hide() # Extras
         
         
@@ -501,7 +532,7 @@ def main():
         #   instead of vm_session.load_molecule(); a genuine failure is
         #   now printed instead of silently disappearing.
         # . 2026-10-28: control server for scripts and AI assistants (src/automation,
-        #   docs/AI_CONTROL.md): --control, or EASYHYBRID_CONTROL=1. With
+        #   src/automation/README.md): --control, or EASYHYBRID_CONTROL=1. With
         #   --control-dialogs the information/"Finished!" dialogs are still shown.
         if _CONTROL_REQUESTED:
             try:

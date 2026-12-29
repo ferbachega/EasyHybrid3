@@ -1,6 +1,6 @@
 """
 Ajuste de diedros OPLS contra uma varredura xTB
-(src/pdynamo/opls/torsion_fit.py + src/pdynamo/torsion_fit.py):
+(src/ehbackend/opls/torsion_fit.py + src/ehbackend/torsion_fit.py):
 
   1) a energia MM com o parametro trocado (fragmento podado - termo atual +
      serie ajustada) e' igual, a menos de uma constante, a energia do modelo
@@ -29,12 +29,12 @@ if not os.getenv("PDYNAMO3_PARAMETERS"):
     os.environ["PDYNAMO3_PARAMETERS"] = os.path.join(_PDYNAMO, "parameters")
 
 from pdynamo import torsion_fit as F                  # noqa: E402
-from pdynamo.opls import torsion_fit as OT            # noqa: E402
+from ehbackend.opls import torsion_fit as OT            # noqa: E402
 
 
 def _have_tools():
     import shutil
-    from pdynamo.opls import ligand
+    from ehbackend.opls import ligand
     return ligand.find_xtb() is not None and shutil.which("obabel") is not None
 
 
@@ -44,7 +44,7 @@ needs_tools = pytest.mark.skipif(not _have_tools(), reason="xtb and obabel neede
 @pytest.fixture(scope="module")
 def adenosine_opls(tmp_path_factory):
     from pBabel import ImportSystem
-    from pdynamo.opls import prep, editor
+    from ehbackend.opls import prep, editor
     work = tmp_path_factory.mktemp("ado")
     system = ImportSystem(os.path.join(_TESTS_DIR, "data", "adenosine.mol2"), log=None)
     new_system, report = prep.prepare_opls_system(system, work_dir=str(work / "w"))
@@ -84,7 +84,7 @@ def test_fourier_conversion():
 @needs_tools
 def test_replaced_parameter_energy_matches_a_real_rebuild(adenosine_opls, tmp_path):
     import shutil
-    from pdynamo.opls import editor
+    from ehbackend.opls import editor
     system = adenosine_opls
     tables = editor.build_tables(system)
     row, quad = _rotatable_row(system, tables)
@@ -111,7 +111,7 @@ def test_replaced_parameter_energy_matches_a_real_rebuild(adenosine_opls, tmp_pa
 
 @needs_tools
 def test_adenosine_torsion_fit_and_apply(adenosine_opls):
-    from pdynamo.opls import editor
+    from ehbackend.opls import editor
     system = adenosine_opls
     tables = editor.build_tables(system)
     row, quad = _rotatable_row(system, tables)

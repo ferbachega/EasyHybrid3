@@ -69,7 +69,7 @@ def build_dyff_system ( vismol_object, parameter_set = "dyff-1.0", edits = _AS_O
     """ ( system or None, error text ). Same typing as define_MMModel('DYFF');
         the parameter edits are the object's unless given. """
     from gui.windows.builder.empty_object import _build_pdynamo_system_from_vismol_object
-    from pdynamo.pDynamo2EasyHybrid.session import ( _apply_dyff_guanidinium_correction,
+    from ehbackend.pDynamo2EasyHybrid.session import ( _apply_dyff_guanidinium_correction,
                                                      _apply_manual_atom_type_overrides )
     from pdynamo.dyff_edits import dyff_model
     system = _build_pdynamo_system_from_vismol_object ( vismol_object, label = vismol_object.name )
@@ -86,7 +86,7 @@ def build_dyff_system ( vismol_object, parameter_set = "dyff-1.0", edits = _AS_O
         return system, str ( error ).split ( "\n" )[0]
     finally:
         if added:
-            from pBabel import MOL2AtomTypesToDYFF
+            from pdynamo import mol2_dyff_types as MOL2AtomTypesToDYFF
             for key in added: MOL2AtomTypesToDYFF.TriposMOL2AtomTypes.pop ( key, None )
     return system, None
 
@@ -339,7 +339,7 @@ def compute_cm5_charges ( vismol_object, total_charge = None, multiplicity = 1, 
         protocol as the OPLS ligands: symmetrized, exact total) stored on
         atom.mm_charge. total_charge defaults to the sum of the formal
         charges. Returns the list of charges. """
-    from pdynamo.opls import ligand as L
+    from ehbackend.opls import ligand as L
     from gui.windows.builder.atom_ops import push_undo_snapshot
     ids = sorted ( vismol_object.atoms )
     lig = L.LigandParameters ( "MOL" )
@@ -352,7 +352,7 @@ def compute_cm5_charges ( vismol_object, total_charge = None, multiplicity = 1, 
     orders = getattr ( vismol_object, "manual_bond_orders", None ) or { }
     lig.bonds = [ ( position[a], position[b], int ( orders.get ( ( a, b ), 1 ) ) )
                   for ( a, b ) in ( getattr ( vismol_object, "manual_bonds", None ) or set ( ) ) if a in position and b in position ]
-    from pdynamo.opls.ligand import equivalence_classes, _neighbors, Z_ELEMENT
+    from ehbackend.opls.ligand import equivalence_classes, _neighbors, Z_ELEMENT
     lig.equivalence = equivalence_classes ( [ Z_ELEMENT[z] for ( _, z, _ ) in lig.atoms ], _neighbors ( len ( lig.atoms ), lig.bonds ) )
     L.apply_user_charge ( lig, total_charge, multiplicity )
     charges = L.cm5_charges ( lig, xtb = xtb, scale = scale )
@@ -519,17 +519,19 @@ def carry_builder_customizations ( source, target ):
             target.atoms[i].formal_charge = int ( getattr ( atom, "formal_charge", 0 ) or 0 )
             target.atoms[i].mm_charge = getattr ( atom, "mm_charge", None )
 
-def incorporate_with_dyff ( main, vismol_object ):
+def incorporate_with_dyff ( main, vismol_object, lj_model = "native" ):
     """ Assigns DYFF, with the Builder customizations of vismol_object, to its
         pDynamo system (session.define_MMModel picks the edits, overrides and
-        partial charges up from the vobject by e_id). ( ok, message ). """
+        partial charges up from the vobject by e_id). lj_model: "native" (default)
+        or "g2lj" (DYFF-G2LJ, experimental) -- see session.define_MMModel.
+        ( ok, message ). """
     p_session = main.p_session
     system = p_session.psystem.get ( getattr ( vismol_object, "e_id", None ) )
     if system is None:
         return False, "No pDynamo system for '{}'.".format ( vismol_object.name )
     if getattr ( system, "qcModel", None ) is not None:
         return False, "'{}' has a QC model: DYFF was not assigned.".format ( system.label )
-    ok, message = p_session.define_MMModel ( force_field = "DYFF", system = system )
+    ok, message = p_session.define_MMModel ( force_field = "DYFF", system = system, lj_model = lj_model )
     if ok and getattr ( vismol_object, "dyff_parameter_edits", None ):
         n = sum ( len ( t ) for t in vismol_object.dyff_parameter_edits.values ( ) )
         if n: message += " ({} edited DYFF parameter(s).)".format ( n )
@@ -565,7 +567,7 @@ def hessian_calibration ( vismol_object ):
         return None
 
 def hessian_bonds_angles ( vismol_object, total_charge = None, multiplicity = 1, adopt_geometry = False, threads = 4,
-                           solvent = None, progress = None ):
+                           solvent = None, progress = None, method = "gfn2" ):
     """ xtb --ohess on the Builder molecule (its own atoms and bonds: no
         typing, metals included), modified Seminario on the Hessian
         (pdynamo/seminario.py) and per-term DYFF edits "bond_terms" /
@@ -574,19 +576,24 @@ def hessian_bonds_angles ( vismol_object, total_charge = None, multiplicity = 1,
         the Builder coordinates become the xTB minimum.
         The xTB part can run in a worker thread (compute_hessian_edits);
         store_hessian_edits() must run in the GTK thread. """
-    result = compute_hessian_edits ( vismol_object, total_charge, multiplicity, threads, solvent )
+    result = compute_hessian_edits ( vismol_object, total_charge, multiplicity, threads, solvent, method = method )
     return store_hessian_edits ( vismol_object, result, adopt_geometry )
 
-def compute_hessian_edits ( vismol_object, total_charge = None, multiplicity = 1, threads = 4, solvent = None, calibrate = True ):
+def compute_hessian_edits ( vismol_object, total_charge = None, multiplicity = 1, threads = 4, solvent = None, calibrate = True, method = "gfn2" ):
+    """ method: "gfn2" (GFN2-xTB, implicit water allowed) or "gxtb" (g-xTB through
+        tblite: more accurate, gas phase only -- `solvent` is then ignored, as in
+        seminario.xtb_hessian). """
     from pdynamo import seminario as SM
     symbols, coordinates, bonds = scan_inputs ( vismol_object )
     if total_charge is None:
         total_charge = sum ( int ( getattr ( a, "formal_charge", 0 ) or 0 ) for a in vismol_object.atoms.values ( ) )
     xyz, hessian, freqs = SM.xtb_hessian ( symbols, coordinates, charge = total_charge, multiplicity = multiplicity,
-                                           threads = threads, solvent = solvent )
+                                           threads = threads, solvent = solvent, gfn = "gxtb" if method == "gxtb" else 2 )
     skipped = [ ]
     calibration = hessian_calibration ( vismol_object ) if calibrate else None
     edits = SM.dyff_edits_from_hessian ( hessian, xyz, bonds, skipped, calibration = calibration )
+    from pScientific import PeriodicTable
+    SM.drop_metal_centered_angles ( edits, [ PeriodicTable.AtomicNumberFromSymbol ( s ) for s in symbols ] )
     n_imag = int ( sum ( 1 for f in freqs if f < -50.0 ) )
     return { "edits": edits, "xyz": xyz, "n_atoms": len ( symbols ), "bonds": bonds, "n_imaginary": n_imag,
              "frequencies": freqs, "skipped": skipped, "solvent": solvent,
@@ -755,61 +762,10 @@ def refine_torsions ( vismol_object, total_charge = None, multiplicity = 1, solv
     targets = rotatable_bonds ( vismol_object )
     library = [ ]
     if use_library: library, targets = library_torsion_results ( vismol_object, targets, say )
+    from pdynamo.dyff_bond_fit import scan_and_fit as _scan_and_fit
     return library + _scan_and_fit ( symbols, coordinates, bonds, targets, system_factory ( vismol_object ), base_edits, total_charge,
                                      multiplicity, solvent, step, threads, workers, say, cancel )
 
-
-def _scan_and_fit ( symbols, coordinates, bonds, targets, make, base_edits, charge, multiplicity, solvent, step, threads,
-                    workers, say, cancel = None, report_bond = None, log_dir_of = None ):
-    """ Relaxed xTB scans of the targets ( ( bond, quad ) ) in parallel, then the
-        self-consistent per-bond fit on the MM system given by make ( edits ).
-        report_bond ( bond ) -> the bond as reported (e.g. mapped to parent indices).
-        log_dir_of ( bond ) -> folder for the original xtb outputs of that scan (or None). """
-    import concurrent.futures
-    from pdynamo import torsion_fit as TF
-    from pdynamo import dyff_bond_fit as BF
-    if not targets: return [ ]
-    say ( "{} rotatable bond(s): xTB scans...".format ( len ( targets ) ) )
-    def scan ( item ):
-        bond, quad = item
-        if cancel is not None and cancel ( ): return bond, quad, None
-        runner = TF.XTBRunner ( gfn = 2, charge = charge, multiplicity = multiplicity, solvent = solvent, threads = threads,
-                                log_dir = log_dir_of ( bond ) if log_dir_of else None )
-        return bond, quad, TF.run_scan ( symbols, coordinates, bonds, quad, step = step, relaxed = True, runner = runner )
-    scans = [ ]
-    with concurrent.futures.ThreadPoolExecutor ( max_workers = max ( 1, workers ) ) as pool:
-        for n, ( bond, quad, result ) in enumerate ( pool.map ( scan, targets ), 1 ):
-            scans.append ( ( bond, quad, result ) )
-            say ( "xTB scans {}/{}".format ( n, len ( targets ) ) )
-    results = [ ]
-    for n, ( bond, quad, scan_result ) in enumerate ( scans, 1 ):
-        if scan_result is None: continue
-        if cancel is not None and cancel ( ): break
-        reported = report_bond ( bond ) if report_bond else bond
-        say ( "fitting torsion {}/{} (bond {}-{})".format ( n, len ( scans ), *reported ) )
-        e_qm = np.array ( scan_result["e_qm"], dtype = float )            # torsion_fit.run_scan: already kJ/mol
-        broken = TF.broken_bonds ( symbols, bonds, scan_result["geometries"] )
-        if broken:
-            p, ( a, b ), d = broken[0]
-            results.append ( { "bond": reported, "quad": quad, "error": "the xTB scan changed the bonding (atoms {}-{} at {:.2f} A: "
-                               "proton transfer?) -- try implicit solvent (ALPB) or check charges/protonation".format ( a + 1, b + 1, d ) } )
-            continue
-        try:
-            pairs, wrmse, dropped = BF.fit_bond ( make, base_edits, bonds, quad, scan_result["geometries"], scan_result["phi"], e_qm )
-            before = BF.profile_error ( make, base_edits, quad, scan_result["geometries"], scan_result["phi"], e_qm )
-            # . 2026-10-23: the profiles too (kcal/mol, relative to each minimum), for plots and reports
-            after = BF.profile_error ( make, BF._with_bond ( base_edits, quad[1], quad[2], pairs ), quad,
-                                       scan_result["geometries"], scan_result["phi"], e_qm )
-            results.append ( { "bond": reported, "quad": quad, "pairs": pairs, "fit_rmse": wrmse / 4.184, "before_rmse": before["rmse"] / 4.184,
-                               "barrier_xtb": float ( ( e_qm.max ( ) - e_qm.min ( ) ) / 4.184 ), "dropped": dropped,
-                               "profiles": { "phi": [ float ( x ) for x in scan_result["phi"] ],
-                                             "xtb": [ float ( x ) for x in ( e_qm - e_qm.min ( ) ) / 4.184 ],
-                                             "dyff_before": [ x / 4.184 for x in before["mm"] ],
-                                             "dyff_after": [ x / 4.184 for x in after["mm"] ],
-                                             "after_rmse": after["rmse"] / 4.184 } } )
-        except Exception as error:
-            results.append ( { "bond": reported, "quad": quad, "error": str ( error ).split ( "\n" )[0][:160] } )
-    return results
 
 
 def store_torsion_edits ( vismol_object, results, hessian_result = None ):
@@ -865,7 +821,7 @@ def subsystem_factory ( vismol_object, sub ):
     from pMolecule.NBModel import NBModelFull
     from pdynamo import subsystem as SS
     from pdynamo.dyff_edits import dyff_model
-    from pdynamo.pDynamo2EasyHybrid.session import _apply_dyff_guanidinium_correction, _apply_manual_atom_type_overrides
+    from ehbackend.pDynamo2EasyHybrid.session import _apply_dyff_guanidinium_correction, _apply_manual_atom_type_overrides
     ids = sorted ( vismol_object.atoms )
     local = { p: k for k, p in enumerate ( sub["parent_index"] ) if p >= 0 }
     overrides = { local[ids.index ( aid )]: label for aid, label in
@@ -884,7 +840,7 @@ def subsystem_factory ( vismol_object, sub ):
                 system.DefineMMModel ( dyff_model ( "dyff-1.0", edits ), log = None )
             finally:
                 if added:
-                    from pBabel import MOL2AtomTypesToDYFF
+                    from pdynamo import mol2_dyff_types as MOL2AtomTypesToDYFF
                     for key in added: MOL2AtomTypesToDYFF.TriposMOL2AtomTypes.pop ( key, None )
             if has_charges:
                 for k, p in enumerate ( sub["parent_index"] ):
@@ -896,11 +852,12 @@ def subsystem_factory ( vismol_object, sub ):
 
 
 def refine_selection ( vismol_object, selection_ids, multiplicity = 1, solvent = None, shell = SELECTION_SHELL, do_hessian = True,
-                       step = 15.0, workers = 4, progress = None, cancel = None, use_library = True ):
+                       step = 15.0, workers = 4, progress = None, cancel = None, use_library = True, method = "gfn2" ):
     """ xTB refinement of the selected atoms only, computed on a capped subsystem
         (selection + `shell` bonds): Hessian bonds/angles and the rotatable bonds
         whose two central atoms are selected; only terms with ALL atoms in the
-        selection are returned, in system indices. Worker-thread safe. """
+        selection are returned, in system indices. Worker-thread safe.
+        method: "gfn2" or "gxtb" for the Hessian (do_hessian); see compute_hessian_edits. """
     import copy
     from pScientific import PeriodicTable
     from pdynamo import seminario as SM
@@ -918,13 +875,24 @@ def refine_selection ( vismol_object, selection_ids, multiplicity = 1, solvent =
     hessian_parent, skipped = None, [ ]
     if do_hessian:
         say ( "xTB Hessian of the subsystem..." )
+        # . anchors: real atoms (not a cap) directly bonded to a cap, held fixed during
+        #   the xtb optimization so the subsystem does not relax away from the structure
+        #   it was cut from before the Hessian is taken (seminario.xtb_hessian docstring,
+        #   2026-11-16); their own bonds/angles are left to the plain DYFF defaults below.
+        cap = set ( i for i, p in enumerate ( sub["parent_index"] ) if p < 0 )
+        anchors = set ( )
+        for a, b in pairs:
+            if ( a in cap ) != ( b in cap ): anchors.add ( b if a in cap else a )
         xyz, hessian, freqs = SM.xtb_hessian ( symbols, sub["coordinates"], charge = sub["charge"], multiplicity = multiplicity,
-                                               threads = 2, solvent = solvent )
+                                               threads = 2, solvent = solvent, fixed = sorted ( anchors ),
+                                               gfn = "gxtb" if method == "gxtb" else 2 )
         calibration = hessian_calibration ( vismol_object )
         if calibration is not None:
             from pdynamo.bond_library import HessianCalibration
             calibration = HessianCalibration.mapped ( calibration, sub["parent_index"] )
-        sem = SM.dyff_edits_from_hessian ( hessian, xyz, pairs, skipped, calibration = calibration )
+        fit_pairs = [ ( a, b ) for a, b in pairs if a not in anchors and b not in anchors ]
+        sem = SM.dyff_edits_from_hessian ( hessian, xyz, fit_pairs, skipped, calibration = calibration )
+        SM.drop_metal_centered_angles ( sem, sub["atomic_numbers"] )
         base["bond_terms"] = dict ( base.get ( "bond_terms", { } ), **sem["bond_terms"] )
         base["angle_terms"] = dict ( base.get ( "angle_terms", { } ), **sem["angle_terms"] )
         hessian_parent = SS.map_term_edits_to_parent ( sem, sub["parent_index"], selection )
@@ -941,6 +909,7 @@ def refine_selection ( vismol_object, selection_ids, multiplicity = 1, solvent =
             q = tuple ( local[a] for a in quad )
             targets.append ( ( ( min ( q[1], q[2] ), max ( q[1], q[2] ) ), q ) )
     parent = sub["parent_index"]
+    from pdynamo.dyff_bond_fit import scan_and_fit as _scan_and_fit
     results = library + _scan_and_fit ( symbols, sub["coordinates"], pairs, targets, subsystem_factory ( vismol_object, sub ), base,
                                         sub["charge"], multiplicity, solvent, step, 1, workers, say, cancel,
                                         report_bond = lambda b: ( min ( parent[b[0]], parent[b[1]] ), max ( parent[b[0]], parent[b[1]] ) ) )

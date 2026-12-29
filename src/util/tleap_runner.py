@@ -195,8 +195,23 @@ def build_tleap_script(pdb_path, protein_ff=None, glycam_ff=None, gaff_ff=None,
         lines.append("source leaprc.{}".format(gaff_ff))
     if glycam_ff:
         lines.append("source leaprc.{}".format(glycam_ff))
+    # A leaprc.water.* file is needed whenever the structure has ANY
+    # crystallographic water left in it -- not just when solvating/adding
+    # ions: a plain "HOH"/"WAT" residue has no AMBER type at all without
+    # one (its own residue template, e.g. "HOH = TP3", lives only in
+    # leaprc.water.*), and most X-ray structures carry ordered waters.
+    # Confirmed on a real tleap run (1PLC, 2026-11-22): the atom-type-probe
+    # pass (protein_ff + gaff_ff only, no solvate/ions) FATAL-ed on its own
+    # 110 crystallographic waters with "does not have a type" because this
+    # was previously sourced only `if solvate / elif ions`. It is also
+    # needed for addIons regardless of solvation (it loads atomic_ions.lib;
+    # without it addIons fails with "Argument #2 is of type String must be
+    # of type: [unit]") -- both cases are covered by always sourcing it
+    # whenever a protein force field is loaded at all.
     if solvate:
         lines.append("source leaprc.water.{}".format(solvate["water_model"]))
+    elif protein_ff or ions:
+        lines.append("source leaprc.water.tip3p")
 
     for extra_file in (extra_files or []):
         ext = os.path.splitext(extra_file)[1].lower()
@@ -246,6 +261,9 @@ def build_tleap_script(pdb_path, protein_ff=None, glycam_ff=None, gaff_ff=None,
 _SOLVENT_RESIDUE_NAMES = {"HOH", "WAT", "TIP3", "TIP", "T3P", "T4P", "SPC"}
 
 
+PEPTIDE_BOND_MAX = 2.0   # A, C(i)-N(i+1) above this = chain break (same cutoff as structure_prep.py)
+
+
 def insert_ter_records(pdb_path):
     """ Inserts PDB "TER" records at chain-polymer boundaries in-place.
 
@@ -261,45 +279,75 @@ def insert_ter_records(pdb_path):
         type." -- the last protein residue was silently treated as a
         middle-of-chain residue.
 
-        Only handles the two boundary kinds actually observed/common:
-        a chain ID change, and the transition into a solvent residue
-        (HOH/WAT/...). This is a pragmatic default for the common
-        "protein (+ crystallographic waters)" case, not a general PDB
-        sanitizer -- more exotic inputs (multiple ligands packed into
-        one chain with no separator, etc.) may still need the user to
-        pre-clean the structure (e.g. with AmberTools' own pdb4amber)
-        before using this window.
+        Handles three boundary kinds: a chain ID change, the transition
+        into a solvent residue (HOH/WAT/...), and -- within the SAME
+        chain ID -- a real spatial break between consecutive amino-acid
+        residues (C(i)-N(i+1) farther apart than PEPTIDE_BOND_MAX; same
+        test and threshold as structure_prep.py's own chain-break
+        detection). The third case covers a short HETATM peptide
+        fragment sharing its chain letter with an unrelated residue next
+        to it in the file -- confirmed on a real tleap run (8TLN,
+        2026-11-22): two single-residue fragments 28 A apart, same chain
+        ID, were otherwise read as one unbroken chain and FATAL-ed on
+        both the missing C-terminal OXT and the missing N-terminal
+        H1/H2/H3. Not a general PDB sanitizer beyond that -- more exotic
+        inputs (multiple ligands packed into one chain with no
+        separator, etc.) may still need the user to pre-clean the
+        structure (e.g. with AmberTools' own pdb4amber) before using
+        this window.
     """
     with open(pdb_path, "r") as pdb_file:
         lines = pdb_file.readlines()
 
+    def _coords(line):
+        return (float(line[30:38]), float(line[38:46]), float(line[46:54]))
+
+    # . Pass 1: group ATOM/HETATM lines into residues (by (chain, resnum,
+    #   resname), in file order), keeping each residue's "C"/"N" atom
+    #   coordinates (first one seen, whatever their position in the file).
+    residues = []     # [ {"chain", "resname", "first_index", "last_index", "c", "n"} ]
+    previous_key = None
+    for index, line in enumerate(lines):
+        if not line.startswith(("ATOM", "HETATM")):
+            continue
+        key = (line[21:22], line[22:26], line[17:20].strip())
+        atom_name = line[12:16].strip()
+        if key != previous_key:
+            residues.append({"chain": key[0], "resname": key[2], "first_index": index, "last_index": index,
+                              "c": None, "n": None})
+            previous_key = key
+        residue = residues[-1]
+        residue["last_index"] = index
+        if atom_name == "C" and residue["c"] is None:
+            residue["c"] = _coords(line)
+        elif atom_name == "N" and residue["n"] is None:
+            residue["n"] = _coords(line)
+
+    # . Pass 2: decide which residues need a TER right before their first line.
+    ter_before_index = set()
+    previous = None
+    for residue in residues:
+        if previous is not None:
+            is_solvent = residue["resname"] in _SOLVENT_RESIDUE_NAMES
+            was_solvent = previous["resname"] in _SOLVENT_RESIDUE_NAMES
+            spatial_break = False
+            if residue["chain"] == previous["chain"] and previous["c"] is not None and residue["n"] is not None:
+                d = sum((a - b) ** 2 for a, b in zip(previous["c"], residue["n"])) ** 0.5
+                spatial_break = d > PEPTIDE_BOND_MAX
+            if residue["chain"] != previous["chain"] or (is_solvent and not was_solvent) or spatial_break:
+                ter_before_index.add(residue["first_index"])
+        previous = residue
+
+    # . Pass 3: rewrite the file, inserting TER before each flagged line
+    #   (and once at the very end, after the last atom line).
     out_lines = []
-    previous_chain = None
-    previous_resname = None
-    previous_atom_line = None
-
-    for line in lines:
-        if line.startswith(("ATOM", "HETATM")):
-            chain = line[21:22]
-            resname = line[17:20].strip()
-            is_solvent = resname in _SOLVENT_RESIDUE_NAMES
-            was_solvent = previous_resname in _SOLVENT_RESIDUE_NAMES
-
-            boundary = (
-                previous_chain is not None
-                and (chain != previous_chain or (is_solvent and not was_solvent))
-            )
-            if boundary and previous_atom_line is not None:
-                out_lines.append("TER\n")
-
-            previous_chain = chain
-            previous_resname = resname
-            previous_atom_line = line
-
+    last_atom_index = residues[-1]["last_index"] if residues else None
+    for index, line in enumerate(lines):
+        if index in ter_before_index:
+            out_lines.append("TER\n")
         out_lines.append(line)
-
-    if previous_atom_line is not None:
-        out_lines.append("TER\n")
+        if index == last_atom_index:
+            out_lines.append("TER\n")
 
     with open(pdb_path, "w") as pdb_file:
         pdb_file.writelines(out_lines)

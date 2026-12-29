@@ -131,9 +131,11 @@ def _headless_charge_multiplicity ( system, options ):
 
 def prepare_dyff_headless ( main, system, version = "modified", new = True, name = None, ph = 7.4, water = True,
                             method = "gfn2", scale = 1.0, scan = False, complete = True, remove_caps = True,
-                            charge = None, mult = None, ligand_charges = "cm5" ):
+                            charge = None, mult = None, ligand_charges = "cm5", lj_model = "native" ):
     """ 2026-10-22: Prepare DYFF System without dialogs (terminal command 'dyff').
         ligand_charges (2026-10-23): cm5 | resp-xtb | resp-hf (residue_library.LIGAND_CHARGE_MODELS).
+        lj_model (2026-11-25): native (default) | g2lj (DYFF-G2LJ, experimental
+        GFN2-xTB-native Lennard-Jones -- see session.define_MMModel's docstring).
         Same paths as the menu entry: "eh"/"pdynamo" define DYFF from the bond orders;
         "modified" = residue library + xTB for the rest -- a raw structure (no bond
         orders) is built first by dyff_prep (hydrogens, protonation, metal sites with
@@ -147,6 +149,8 @@ def prepare_dyff_headless ( main, system, version = "modified", new = True, name
         return "The system has a QC model: remove the QC region before redefining the MM model."
     if method not in ( "gfn2", "gxtb" ):
         return "method must be gfn2 or gxtb."
+    if lj_model not in ( "native", "g2lj" ):
+        return "lj_model must be native or g2lj."
     if name and any ( s is not None and s.label == name for s in main.p_session.psystem.values ( ) ):
         return "A system named '{}' already exists: choose another name=.".format ( name )
     vobject = next ( ( v for v in main.vm_session.vm_objects_dic.values ( ) if getattr ( v, "e_id", None ) == system.e_id ), None )
@@ -159,7 +163,7 @@ def prepare_dyff_headless ( main, system, version = "modified", new = True, name
         if vobject is not None:
             vobject.dyff_parameter_edits = None
             vobject.dyff_library_options = None
-        ok, msg = main.p_session.define_MMModel ( force_field = "DYFF", system = system,
+        ok, msg = main.p_session.define_MMModel ( force_field = "DYFF", system = system, lj_model = lj_model,
                                                   parameter_set = EH_DYFF_SET if version == "eh" else PDYNAMO_DYFF_SET )
         main.refresh_main_statusbar ( )
         if ok:
@@ -170,7 +174,7 @@ def prepare_dyff_headless ( main, system, version = "modified", new = True, name
         return "version must be modified, eh or pdynamo."
     options = { "complete": bool ( complete ), "ph": float ( ph ), "water": bool ( water ), "method": method,
                 "scale": float ( scale ), "scan_torsions": bool ( scan ), "headless": True, "charge": charge, "mult": mult,
-                "ligand_charges": ligand_charges,
+                "ligand_charges": ligand_charges, "lj_model": lj_model,
                 "name": name or "{}_DYFF".format ( system.label or "system" ) }
     if main._dyff_needs_preparation ( system ):
         from pdynamo import dyff_prep as DP
@@ -178,8 +182,11 @@ def prepare_dyff_headless ( main, system, version = "modified", new = True, name
         if remove_caps and info["covalent"]:
             DP.remove_residues ( info, list ( info["covalent"] ) )
         PrepareDYFFDialog ( main )._build ( system, info, options )
-        sites = ", ".join ( "{} {}{:+d} {} (mult {})".format ( s["label"], s["element"], s["charge"], s["model"], s["multiplicity"] )
-                            for s in info["metals"] ) or "none"
+        sites_list = [ "{} {}{:+d} {} (mult {})".format ( s["label"], s["element"], s["charge"], s["model"], s["multiplicity"] )
+                      for s in info["metals"] ]
+        sites_list += [ "{} [{}Fe-{}S]{:+d} (mult {})".format ( c["label"], len ( c["irons"] ), len ( c["irons"] ), c["charge"], c["multiplicity"] )
+                       for c in info.get ( "metal_clusters", [ ] ) ]
+        sites = ", ".join ( sites_list ) or "none"
         return ( "Prepare DYFF System started: new system '{}' (raw structure: hydrogens, protonation at pH {:.1f}, metal sites: {}). "
                  "xTB runs in the background; the result appears in the Status panel.".format ( options["name"], options["ph"], sites ) )
     # . bond orders already known: residue library directly
@@ -201,7 +208,7 @@ def prepare_dyff_headless ( main, system, version = "modified", new = True, name
         q, m = answer
     main._run_dyff_library ( system, vobject, p, use_water = options["water"], use_bonded = True, method = method,
                              cm5_scale = options["scale"], scan_torsions = options["scan_torsions"], total_charge = q, multiplicity = m,
-                             ligand_charges = ligand_charges )
+                             ligand_charges = ligand_charges, lj_model = lj_model )
     s = p["summary"]
     return ( "DYFF modified started on '{}': {}/{} residues from the library, {} atoms with xTB in the background; "
              "the result appears in the Status panel.".format ( system.label, s["matched"], s["residues"], s["rest_atoms"] ) )
@@ -289,10 +296,27 @@ class PrepareDYFFDialog:
                 cell.connect ( "edited", edited )
                 view.append_column ( Gtk.TreeViewColumn ( title, cell, text = idx ) )
             box.pack_start ( view, False, False, 0 )
+        if info.get ( "metal_clusters" ):
+            box.pack_start ( label ( "Fe-S cluster(s)", True ), False, False, 0 )
+            for c in info["metal_clusters"]:
+                donors = "; ".join ( "{}: {}".format ( ir["name"], ", ".join ( "{} {}".format ( residues[j].label.split ( ":" )[-1], n )
+                                     for j, n, d in ir["donors"] ) or "none found" ) for ir in c["irons"] )
+                box.pack_start ( label ( "{} -- [{}Fe-{}S], core charge {:+d}, mult {} (literature oxidized default, not editable here yet). "
+                                         "{}.".format ( c["label"], len ( c["irons"] ), len ( c["irons"] ), c["charge"], c["multiplicity"], donors ) ),
+                                 False, False, 0 )
         if info["metal_cofactors"]:
             names = sorted ( { residues[i].name for i in info["metal_cofactors"] } )
-            box.pack_start ( label ( "Not supported yet: metal-containing cofactors {} (heme, Fe-S clusters...). Remove them or use "
-                                     "Prepare OPLS System / an active-site model in the Builder.".format ( ", ".join ( names ) ) ), False, False, 0 )
+            box.pack_start ( label ( "Not supported yet: metal-containing cofactors {} (heme, a [3Fe-4S]/[4Fe-4S] cubane, ...). Remove "
+                                     "them or use Prepare OPLS System / an active-site model in the Builder.".format ( ", ".join ( names ) ) ),
+                             False, False, 0 )
+        if info.get ( "unrecognized_metals" ):
+            box.pack_start ( label ( "Metal(s) without a default model: {}. This version has default charges/multiplicities for the "
+                                     "common biological metals only (Zn, Cu, Fe, Ni, Co, Mn, Cd, Hg, Mo, W, V, Cr, Pt, Ag, Au, Mg, Ca); these "
+                                     "will be kept as plain point ions, with no metal-donor bonds and no CM5/Hessian refinement. If the site "
+                                     "needs a bonded model, set its charge with System > Set Formal Charges and build the metal-donor bonds "
+                                     "by hand in the Builder after this preparation.".format (
+                                     ", ".join ( "{} ({})".format ( residues[i].label, e ) for i, _, e in info["unrecognized_metals"] ) ), True ),
+                             False, False, 0 )
 
         free_ligands = [ i for i in info["ligands"] if i not in set ( info["covalent"] ) ]
         if free_ligands:
@@ -310,6 +334,16 @@ class PrepareDYFFDialog:
         grid.attach ( scan, 0, 5, 2, 1 )
         grid.attach ( Gtk.Label ( label = "Ligand charges:", xalign = 0 ), 0, 6, 1, 1 )
         ligand_combo = self.main._dyff_ligand_charges_widget ( ); grid.attach ( ligand_combo, 1, 6, 1, 1 )
+        grid.attach ( Gtk.Label ( label = "Non-bonded LJ:", xalign = 0 ), 0, 7, 1, 1 )
+        lj_combo = Gtk.ComboBoxText ( )
+        lj_combo.append ( "native", "DYFF native (default)" )
+        lj_combo.append ( "g2lj", "DYFF-G2LJ-1.0 (experimental)" )
+        lj_combo.set_active_id ( "native" )
+        lj_combo.set_tooltip_text ( "DYFF native: UFF-derived per-element Lennard-Jones, polar hydrogens softened. DYFF-G2LJ-1.0: "
+                                    "sigma/epsilon derived entirely from the system's own GFN2-xTB calculation (no UFF value) -- a "
+                                    "separate, independently versioned potential built on top of DYFF, experimental; liquid water "
+                                    "over-binds with it, so water oxygens still keep the TIP3P Lennard-Jones either way." )
+        grid.attach ( lj_combo, 1, 7, 1, 1 )
         grid.attach ( Gtk.Label ( label = "New system name:", xalign = 0 ), 0, 4, 1, 1 )
         name_entry = Gtk.Entry ( ); name_entry.set_text ( "{}_DYFF".format ( system.label or "system" ) ); grid.attach ( name_entry, 1, 4, 1, 1 )
         box.pack_start ( grid, False, False, 0 )
@@ -321,6 +355,7 @@ class PrepareDYFFDialog:
                     "water": water.get_active ( ), "method": method_combo.get_active_id ( ), "scale": scale_spin.get_value ( ),
                     "scan_torsions": scan.get_active ( ),
                     "ligand_charges": ligand_combo.get_active_id ( ) or "cm5",
+                    "lj_model": lj_combo.get_active_id ( ) or "native",
                     "name": name_entry.get_text ( ).strip ( ) or "{}_DYFF".format ( system.label ) }
         if store is not None:
             for k, row in enumerate ( store ):
@@ -406,5 +441,6 @@ class PrepareDYFFDialog:
                                       site_states = site_states, cm5_scale = options["scale"], extra_message = extra,
                                       scan_torsions = options.get ( "scan_torsions", False ),
                                       ligand_charges = options.get ( "ligand_charges", "cm5" ),
+                                      lj_model = options.get ( "lj_model", "native" ),
                                       total_charge = total_charge, multiplicity = multiplicity, open_report = True )
         return False

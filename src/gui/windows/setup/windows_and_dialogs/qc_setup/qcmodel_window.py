@@ -70,7 +70,7 @@ from util.geometric_analysis            import get_distance
 from util.geometric_analysis            import get_dihedral 
 from util.geometric_analysis            import get_angle 
 
-from pdynamo.p_methods import LogFile
+from ehbackend.p_methods import LogFile
 
 
 import util.orca_qc_keywords as orca_keys
@@ -89,11 +89,15 @@ from gui.windows.setup.windows_and_dialogs.qc_setup.setup_orca import SetupORCAW
 from gui.windows.setup.windows_and_dialogs.qc_setup.setup_dftbplus import SetupDFTBplusWindow
 from gui.windows.setup.windows_and_dialogs.qc_setup.setup_xtb import SetupXTBWindow
 from gui.windows.setup.windows_and_dialogs.qc_setup.setup_mopac import SetupMOPACWindow
+from gui.windows.setup.windows_and_dialogs.qc_setup.setup_pyscf import SetupPySCFWindow
 
 
 VISMOL_HOME      = os.environ.get('VISMOL_HOME')
 HOME             = os.environ.get('HOME')
 PDYNAMO3_SCRATCH = os.environ.get('PDYNAMO3_SCRATCH')
+
+
+from util.window_parent import attach_to_main
 
 
 class EasyHybridSetupQCModelWindow:
@@ -131,9 +135,10 @@ class EasyHybridSetupQCModelWindow:
                           0:'pDynamo',
                           1:'ORCA'   ,
                           2:'DFTB+'  ,
-                          3:'xTB'    ,  
-                          #4:'MOPAC'  ,
-                          #5:'sparrow',
+                          3:'xTB'    ,
+                          #4:'PySCF' ,   # hidden 2026-11-16: window/options still being refined
+                          #5:'MOPAC'  ,
+                          #6:'sparrow',
                           }
         
         
@@ -154,6 +159,7 @@ class EasyHybridSetupQCModelWindow:
         self.setup_dftb_window = SetupDFTBplusWindow(self.main_session, self)
         self.setup_xtb_window  = SetupXTBWindow(self.main_session, self)
         self.setup_mopac_window= SetupMOPACWindow(self.main_session, self)
+        self.setup_pyscf_window= SetupPySCFWindow(self.main_session, self)
         
         self.orca_options = ''
         self.orca_scratch = ''
@@ -171,7 +177,7 @@ class EasyHybridSetupQCModelWindow:
             self.builder.connect_signals(self)
             
             self.window = self.builder.get_object('SetupQCModelWindow')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main_session)
             
             #self.window.set_default_size(400, 150)
             self.vismol_object = vismol_object
@@ -320,12 +326,15 @@ class EasyHybridSetupQCModelWindow:
 
         if self.setup_orca_window.Visible:
             self.setup_orca_window.close_window ( None,  None)
-        
+
         if self.setup_dftb_window.Visible:
             self.setup_dftb_window.close_window ( None,  None)
-        
+
         if self.setup_xtb_window.Visible:
-            self.setup_dftb_window.close_window ( None,  None)
+            self.setup_xtb_window.close_window ( None,  None)  # . was closing setup_dftb_window instead
+
+        if self.setup_pyscf_window.Visible:
+            self.setup_pyscf_window.close_window ( None,  None)
 
     def on_spian_button_change (self, widget):
         """ Function doc """
@@ -374,10 +383,20 @@ class EasyHybridSetupQCModelWindow:
             self.builder.get_object('QCModel_methods_combobox').hide()
             self.setup_xtb_window.open_window()
 
-        elif self.qc_engine_id == 4:
+        elif self.qc_engine_id == 4:  # PySCF -- not in QC_engines yet (commented out above), kept wired for when it is
+            self.builder.get_object('button_setup_dftb').set_label('PySCF Setup')
+            self.builder.get_object('button_setup_dftb').show()
+
+            self.builder.get_object('button_setup_orca').hide()
+            self.builder.get_object('expander_DIISSCF_converger').hide()
+            self.builder.get_object('label_method').hide()
+            self.builder.get_object('QCModel_methods_combobox').hide()
+            self.setup_pyscf_window.open_window()
+
+        elif self.qc_engine_id == 5:  # MOPAC -- not in QC_engines yet (commented out above), kept wired for when it is
             self.builder.get_object('button_setup_dftb').set_label('MOPAC Setup')
             self.builder.get_object('button_setup_dftb').show()
-            
+
             self.builder.get_object('button_setup_orca').hide()
             self.builder.get_object('expander_DIISSCF_converger').hide()
             self.builder.get_object('label_method').hide()
@@ -480,12 +499,22 @@ class EasyHybridSetupQCModelWindow:
             parameters['keywords'  ] = self.setup_xtb_window.parameters['add_keywords'] 
             parameters['scratch'   ] = self.setup_xtb_window.parameters['scratch'] 
             parameters['xtb_backup_files'] = self.setup_xtb_window.parameters['backup_files']
+            parameters['pointCharges'] = self.setup_xtb_window.parameters.get('pointCharges', 'embedding')
         
-        elif self.qc_engine_id == 4:
+        elif self.qc_engine_id == 4: # PySCF -- not in QC_engines yet (commented out above), kept wired for when it is
+            parameters['method'        ] = self.setup_pyscf_window.parameters['method']        # RHF/UHF/RKS/UKS
+            parameters['functional'    ] = self.setup_pyscf_window.parameters['functional']    # None for HF
+            parameters['orbitalBasis'  ] = self.setup_pyscf_window.parameters['orbitalBasis']
+            parameters['ecp'           ] = self.setup_pyscf_window.parameters['ecp']           # None or a name, e.g. 'def2-TZVP'
+            parameters['deleteJobFiles'] = self.setup_pyscf_window.parameters['delete_job_files']
+            parameters['scratch'       ] = self.setup_pyscf_window.parameters['scratch']
+            parameters['pyscf_ncpu'    ] = self.setup_pyscf_window.parameters['ncpu']
+
+        elif self.qc_engine_id == 5: # MOPAC -- not in QC_engines yet (commented out above)
             #parameters['method'    ]  = 'MOPAC'
-            parameters['hamiltonian'] = self.setup_mopac_window.parameters['method']  
-            parameters['keywords'  ]  = self.setup_mopac_window.parameters['add_keywords'] 
-            parameters['scratch'   ]  = self.setup_mopac_window.parameters['scratch'] 
+            parameters['hamiltonian'] = self.setup_mopac_window.parameters['method']
+            parameters['keywords'  ]  = self.setup_mopac_window.parameters['add_keywords']
+            parameters['scratch'   ]  = self.setup_mopac_window.parameters['scratch']
 
 
         parameters['energyTolerance'  ] = float(self.builder.get_object('entry_energyTolerance').get_text())
@@ -516,11 +545,17 @@ class EasyHybridSetupQCModelWindow:
         
         if self.qc_engine_id == 2:
             self.setup_dftb_window.open_window()
-        
+
         elif self.qc_engine_id == 3:
             #print(self.method_id, self.setup_xtb_window)
-            self.setup_xtb_window.open_window() 
-        
+            self.setup_xtb_window.open_window()
+
+        elif self.qc_engine_id == 4:
+            self.setup_pyscf_window.open_window()
+
+        elif self.qc_engine_id == 5:
+            self.setup_mopac_window.open_window()
+
         else:
             pass
         
