@@ -114,6 +114,7 @@ def test_occupancy_shape_and_total(synthetic_run):
 
 def test_trajectory_data_on_a_real_short_run(tmp_path):
     """Run a short metadynamics on cyclohexane (as the examples do) and check the per-frame values."""
+    pytest.importorskip("pCore.BooleanBlock", reason="needs a compiled pDynamo3")
     from pBabel import ImportSystem
     from ehbackend.p_methods.metadynamics import MetadynamicsRun
 

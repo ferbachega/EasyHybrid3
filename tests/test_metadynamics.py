@@ -107,6 +107,7 @@ def test_distance_gradient_matches_pdynamo_restraint(system):
 
 
 def test_make_cv_checks_the_number_of_atoms():
+    pytest.importorskip("pCore.BooleanBlock", reason="needs a compiled pDynamo3")
     from ehbackend.p_methods.metadynamics import make_cv
     assert make_cv("distance", [1, 4]).name == "distance"
     assert make_cv("angle", [0, 1, 2]).name == "angle"
