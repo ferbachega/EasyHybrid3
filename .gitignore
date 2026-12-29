@@ -153,3 +153,9 @@ src/dyffdock/
 # metadynamics examples output (examples/metadynamics/)
 examples/metadynamics/results/
 examples/test_systems/results/
+
+# outputs of runs started from the repository root
+/feneb.restart
+/figures/
+/report/
+/scratch_us_array/
