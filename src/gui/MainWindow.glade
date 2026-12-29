@@ -429,7 +429,7 @@
                       <object class="GtkCheckMenuItem" id="menuitem_control_server">
                         <property name="visible">True</property>
                         <property name="can-focus">False</property>
-                        <property name="tooltip-text" translatable="yes">Lets scripts and AI assistants (ehctl, the MCP server) drive this window through a local socket that only your user can open. See docs/AI_CONTROL.md.</property>
+                        <property name="tooltip-text" translatable="yes">Lets scripts and AI assistants (ehctl, the MCP server) drive this window through a local socket that only your user can open. See src/automation/README.md.</property>
                         <property name="label" translatable="yes">AI Control Server</property>
                         <property name="use-underline">True</property>
                         <signal name="toggled" handler="on_menuitem_control_server_toggled" swapped="no"/>
@@ -1399,6 +1399,16 @@
                       </object>
                     </child>
                     <child>
+                      <object class="GtkMenuItem" id="menuitem_metadynamics">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="tooltip-text" translatable="yes">Gaussian hills on a collective variable, added during a Langevin MD.</property>
+                        <property name="label" translatable="yes">Metadynamics...</property>
+                        <property name="use-underline">True</property>
+                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                      </object>
+                    </child>
+                    <child>
                       <object class="GtkMenuItem" id="menuitem_feneb">
                         <property name="visible">True</property>
                         <property name="can-focus">False</property>
@@ -1650,6 +1660,26 @@
                         <property name="visible">True</property>
                         <property name="can-focus">False</property>
                         <property name="label" translatable="yes">WHAM</property>
+                        <property name="use-underline">True</property>
+                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkMenuItem" id="menuitem_mbar">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="tooltip-text" translatable="yes">The PMF of an umbrella sampling run by MBAR.</property>
+                        <property name="label" translatable="yes">MBAR Free Energy...</property>
+                        <property name="use-underline">True</property>
+                        <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkMenuItem" id="menuitem_metadynamics_analysis">
+                        <property name="visible">True</property>
+                        <property name="can-focus">False</property>
+                        <property name="tooltip-text" translatable="yes">Free-energy profile and convergence of a metadynamics run.</property>
+                        <property name="label" translatable="yes">Metadynamics Analysis...</property>
                         <property name="use-underline">True</property>
                         <signal name="activate" handler="on_main_menu_activate" swapped="no"/>
                       </object>

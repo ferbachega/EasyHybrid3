@@ -480,21 +480,30 @@ def main():
         #main_window.builder.get_object('menuitem_rdf_analysis')   .hide() # RDF Analysis (g(r))
         
         main_window.builder.get_object('menuitem_advanced_rc_scans')   .hide() # RDF Analysis (g(r))
+        main_window.builder.get_object('menuitem_metadynamics')   .hide() # RDF Analysis (g(r))
+        
+        
+        main_window.builder.get_object('menuitem_ligplot')   .hide() # RDF Analysis (g(r))
+        main_window.builder.get_object('menuitem_molecular_properties')   .hide() # RDF Analysis (g(r))
+        #main_window.builder.get_object('menuitem_mbar')   .hide() # RDF Analysis (g(r))
+        main_window.builder.get_object('menuitem_metadynamics_analysis')   .hide() # RDF Analysis (g(r))
         
         
         
         
-        #'''AI assistent'''
-        main_window.builder.get_object('menuitem_control_server')   .hide()  
-        main_window.builder.get_object('menuitem_control_settings')   .hide()  
-        main_window.builder.get_object('menuitem_ai_assistant')   .hide()  
+        ##'''AI assistent'''
+        #main_window.builder.get_object('menuitem_control_server')   .hide()  
+        #main_window.builder.get_object('menuitem_control_settings')   .hide()  
+        #main_window.builder.get_object('menuitem_ai_assistant')   .hide()  
+        #
+        ##
+        
+        #'''Remote jobs'''
+        #main_window.builder.get_object('menuitem_remote_machines')   .hide()
+        #main_window.builder.get_object('menuitem_run_on')   .hide()
         
         #
-        #'''Remote jobs'''
-        #main_window.builder.get_object('menuitem_remote_machines')   .hide()  
-        #main_window.builder.get_object('menuitem_run_on')   .hide()  
-        
-        #'''extras'''
+        ##'''extras'''
         main_window.builder.get_object('menuitem_extras') .hide() # Extras
         
         
@@ -523,7 +532,7 @@ def main():
         #   instead of vm_session.load_molecule(); a genuine failure is
         #   now printed instead of silently disappearing.
         # . 2026-10-28: control server for scripts and AI assistants (src/automation,
-        #   docs/AI_CONTROL.md): --control, or EASYHYBRID_CONTROL=1. With
+        #   src/automation/README.md): --control, or EASYHYBRID_CONTROL=1. With
         #   --control-dialogs the information/"Finished!" dialogs are still shown.
         if _CONTROL_REQUESTED:
             try:

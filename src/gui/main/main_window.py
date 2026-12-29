@@ -237,7 +237,6 @@ class MainWindow:
         self.builder.connect_signals(self)
         self.window = self.builder.get_object('window1')
         self.refresh_run_on_menu()     # . Simulate > Run Simulations On (2026-10-28)
-        self.add_free_energy_menu_items()   # . Simulate > Metadynamics..., Analysis > MBAR Free Energy...
         # Restore the dimensions saved from the last session, but only if
         # gl_parameters['save_window_size'] is on (the "Save window size"
         # checkbox in Preferences). If off, always use the fixed 1200x600
@@ -1685,6 +1684,9 @@ class MainWindow:
         elif menuitem == self.builder.get_object('menuitem_umbrella_sampling'):
             self.umbrella_sampling_window.open_window()
 
+        elif menuitem == self.builder.get_object('menuitem_metadynamics'):
+            self.metadynamics_window.open_window()
+
         elif menuitem == self.builder.get_object('menuitem_feneb'):
             self.feneb_window.open_window()
 
@@ -1960,6 +1962,12 @@ class MainWindow:
 
         elif menuitem == self.builder.get_object('menuitem_WHAM'):
             self.WHAM_window.open_window()
+
+        elif menuitem == self.builder.get_object('menuitem_mbar'):
+            self.mbar_window.open_window()
+
+        elif menuitem == self.builder.get_object('menuitem_metadynamics_analysis'):
+            self.metadynamics_analysis_window.open_window()
 
         elif menuitem == self.builder.get_object('menuitem_umbrella_browser'):
             self.open_umbrella_browser()
@@ -2574,29 +2582,6 @@ class MainWindow:
         self.ai_assistant_window.open_window()
 
     # ------------------------------------------------------------ remote machines
-    def add_free_energy_menu_items(self):
-        """ Simulate > Metadynamics... (after Umbrella Sampling) and Analysis > MBAR Free Energy... (after WHAM). """
-        def insert_after(submenu_id, anchor_id, label, handler):
-            submenu = self.builder.get_object(submenu_id).get_submenu()
-            anchor = self.builder.get_object(anchor_id)
-            item = Gtk.MenuItem(label=label)
-            item.connect("activate", lambda *_: handler())
-            item.show()
-            children = submenu.get_children()
-            submenu.insert(item, children.index(anchor) + 1 if anchor in children else len(children))
-            return item
-        insert_after('menuitem5_simulate', 'menuitem_umbrella_sampling', "Metadynamics...",
-                     lambda: self.metadynamics_window.open_window())
-        mbar_item = insert_after('menuitem6_analysis', 'menuitem_WHAM', "MBAR Free Energy...",
-                                 lambda: self.mbar_window.open_window())
-        # . Metadynamics Analysis goes right after MBAR, in the same submenu
-        submenu = self.builder.get_object('menuitem6_analysis').get_submenu()
-        item = Gtk.MenuItem(label="Metadynamics Analysis...")
-        item.connect("activate", lambda *_: self.metadynamics_analysis_window.open_window())
-        item.show()
-        children = submenu.get_children()
-        submenu.insert(item, children.index(mbar_item) + 1 if mbar_item in children else len(children))
-
     def refresh_run_on_menu(self):
         """ Rebuilds the radio list of Simulate > Run Simulations On (menu_run_on,
             in the glade file) from the profiles of Remote Machines. """
@@ -2668,7 +2653,7 @@ class MainWindow:
 
     def on_menuitem_control_server_toggled(self, menuitem):
         """ [EN] 2026-10-28: Edit > AI Control Server -- starts (after the options
-            dialog) or stops the control server of src/automation (docs/AI_CONTROL.md). """
+            dialog) or stops the control server of src/automation (src/automation/README.md). """
         if getattr(self, "_syncing_control_menu", False):
             return
         server = getattr(self, "control_server", None)
