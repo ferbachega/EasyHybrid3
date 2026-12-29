@@ -1,3 +1,0 @@
-run,label,rc,force_constant,iterations,force_tolerance_setting,first_force,last_force,min_force,max_force,converged,final_band_RC_min,final_band_RC_max,scan_barrier_kJ,readme_fenneb_barrier_kJ,readme_initial_band_barrier_kJ
-tutorial_02_sn2,"SN2, PM6 gas phase",multiple distance (1D),200 kJ/mol/A^2,5,0.01,6.3332,6.86,6.3332,6.86,False,-1.2690500627654533,0.8140124884804152,37.0,20.8,37.0
-tutorial_03_diels_alder,"Diels-Alder, PM6 (2D)",two distances (2D),200 kJ/mol/A^2,10,0.01,31.9482,49.0813,23.9445,51.0008,False,1.539964789321758,3.773970385207363,96.0,40.3,104.0

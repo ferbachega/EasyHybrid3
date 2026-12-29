@@ -1,7 +1,0 @@
-file,system,variant,seed,iterations,converged,convergedBy,tolerance_setting,barrier_profile_kcal,barrier_image,barrier_profile_SD,barrier_last20_mean_kcal,barrier_last20_SD_kcal,end_point_kcal,rms_force_last10_mean_kcal_per_A,rms_force_last10_SD_kcal_per_A,band_length_A
-cyclohexane.json,Cyclohexane (DYFF),"FIRE, Cartesian 6 C (18 D)",1,17,True,force,forceTolerance 1.5 kJ/mol/A (0.36 kcal),13.67,8,0.29,13.67,0.3,7.13,0.982,0.386,1.061
-alad_amber_executable_s1.json,Alanine dipeptide (AMBER),"per atom, not aligned, seed 1",1,100,False,,band: run all (forceTolerance -1),9.58,7,1.1,9.58,1.13,4.14,14.3,7.204,1.774
-alad_amber_executable_aligned_s1.json,Alanine dipeptide (AMBER),"per atom, aligned, seed 1",1,100,False,,band: run all (forceTolerance -1),8.12,8,0.34,8.12,0.35,0.07,4.946,0.946,0.904
-alad_amber_executable_aligned_s2.json,Alanine dipeptide (AMBER),"per atom, aligned, seed 2",2,100,False,,band: run all (forceTolerance -1),7.97,8,0.24,7.97,0.24,-0.04,5.068,1.405,0.922
-alad_amber_text_aligned_s1.json,Alanine dipeptide (AMBER),"full space (paper equations), aligned, seed 1",1,100,False,,band: run all (forceTolerance -1),7.83,8,0.43,7.87,0.42,0.99,6.13,1.583,1.408
-alad_opls_s1.json,"Alanine dipeptide (OPLS, phi/psi)","FIRE, dihedral RCS, seed 1",1,101,True,force,forceTolerance 0.05 (kJ/mol/deg),7.95,16,0.28,7.95,0.29,2.92,0.02,0.004,256.423
