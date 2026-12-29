@@ -93,7 +93,7 @@ EasyHybrid:
 
 FENEB (Simulate > FENEB, pyFENEB 0.2.0):
   Semelak, J. A., Zeida, A., Foglia, N., & Estrin, D. A. (2023). Minimum free energy pathways of reactive processes with nudged elastic bands. Journal of Chemical Theory and Computation, 19(18), 6273–6293. DOI: 10.1021/acs.jctc.3c00366
-  Bachega, J. F., Klein, M., Carvalho-Silva, V. H., Semelak, J. A., DeYonker, N. J., Estrin, D. A., & Field, M. J. Assessing convergence and restraint effects in free-energy nudged elastic bands. Submitted to Journal of Chemical Theory and Computation (2026).
+  Bachega, J. F., Klein, M., Carvalho-Silva, V. H., Semelak, J. A., DeYonker, N. J., Estrin, D. A., & Field, M. J. Assessing convergence and restraint effects in free-energy nudged elastic bands. Manuscript submitted for publication (2026).
   pyFENEB 0.2.0: DOI: 10.5281/zenodo.25746049; data and inputs of the paper: DOI: 10.5281/zenodo.25746045
 
 
