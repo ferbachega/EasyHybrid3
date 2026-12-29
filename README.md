@@ -89,10 +89,12 @@ pDynamo:
 
 EasyHybrid:
   Bachega, J. F. R., Hagen, G., Sequeiros-Borja, C., Nikklas, K., Chahine, J., Timmers, L. F. M. S., & Field, M. J. (2026). EasyHybrid: An interactive graphical environment for quantum, classical and hybrid simulations with pDynamo3. Journal of Chemical Information and Modeling, 66(3), 1286–1292. DOI: 10.1021/acs.jcim.5c02047
+  EasyHybrid 3.4.0 (software archive): DOI: 10.5281/zenodo.25746057
 
 FENEB (Simulate > FENEB, pyFENEB 0.2.0):
   Semelak, J. A., Zeida, A., Foglia, N., & Estrin, D. A. (2023). Minimum free energy pathways of reactive processes with nudged elastic bands. Journal of Chemical Theory and Computation, 19(18), 6273–6293. DOI: 10.1021/acs.jctc.3c00366
   Bachega, J. F., Klein, M., Carvalho-Silva, V. H., Semelak, J. A., DeYonker, N. J., Estrin, D. A., & Field, M. J. Assessing convergence and restraint effects in free-energy nudged elastic bands. Submitted to Journal of Chemical Theory and Computation (2026).
+  pyFENEB 0.2.0: DOI: 10.5281/zenodo.25746049; data and inputs of the paper: DOI: 10.5281/zenodo.25746045
 
 
 important links:
