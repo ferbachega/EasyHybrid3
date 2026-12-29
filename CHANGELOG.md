@@ -2,7 +2,7 @@
 
 ## 3.4.0 (2026-12-29)
 
-This release accompanies the paper *Assessing Convergence and Restraint Effects in Free-Energy Nudged Elastic Bands*, submitted to J. Chem. Theory Comput. It includes pyFENEB 0.2.0. The 3.3.x versions were never released, so their changes are listed here too.
+This release accompanies the paper *Assessing Convergence and Restraint Effects in Free-Energy Nudged Elastic Bands* (manuscript submitted for publication). It includes pyFENEB 0.2.0. The 3.3.x versions were never released, so their changes are listed here too.
 
 ### Free energy
 - FENEB (free-energy nudged elastic band, pyFENEB 0.2.0):
