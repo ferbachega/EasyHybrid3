@@ -343,6 +343,18 @@ class pAnalysis:
                     #self.plot = XYPlot(bg_color = [0,0,0])
                     self.plot = XYPlot( )
                     
+                    # . 2026-12-29: densities on one grid shared by all windows (us_data.window_densities,
+                    #   also used by the MBAR window and the Umbrella Sampling Browser). The *_histogram.dat
+                    #   files have 360 bins over each window's own range (about 15 samples per bin): their
+                    #   noise made the peaks taller and uneven, so the curves are drawn from the samples.
+                    curves = None
+                    try:
+                        from ehbackend.us_data import read_ptres, window_densities
+                        centres, densities = window_densities ( [ read_ptres ( f )[2] for f in parameters['file_names'] ] )
+                        if len ( densities ) == len ( results['histograms'] ):
+                            curves = [ ( list ( centres ), list ( d ) ) for d in densities ]
+                    except Exception:
+                        curves = None
                     for i , log in enumerate(results['histograms']):
                         
                         X = [] 
@@ -352,18 +364,19 @@ class pAnalysis:
                         g = random.random()
                         b = random.random()
                         rgb = [r,g,b,]
-                        data = open(log, 'r')
-                        for line in data:
-                            line2 = line.split()
-                            X.append(float(line2[0]) )
-                            Y.append(float(line2[1]))
-                        # . 2026-10-28: counts -> probability density (counts / N / bin width): each
-                        #   window has its own 360-bin grid, so raw counts were not comparable between
-                        #   windows (nor with the Umbrella Sampling Browser, which draws densities)
-                        total = sum(Y)
-                        if total > 0 and len(X) > 1:
-                            width = abs(X[1] - X[0]) or 1.0
-                            Y = [y / (total * width) for y in Y]
+                        if curves is not None:
+                            X, Y = curves[i]
+                        else:
+                            data = open(log, 'r')
+                            for line in data:
+                                line2 = line.split()
+                                X.append(float(line2[0]) )
+                                Y.append(float(line2[1]))
+                            # . counts -> probability density (counts / N / bin width)
+                            total = sum(Y)
+                            if total > 0 and len(X) > 1:
+                                width = abs(X[1] - X[0]) or 1.0
+                                Y = [y / (total * width) for y in Y]
                         self.plot.add ( X = X, Y = Y,
                                         symbol = None, sym_color = [1,1,1], sym_fill = False,
                                         line = 'solid', line_color = rgb, energy_label = None,

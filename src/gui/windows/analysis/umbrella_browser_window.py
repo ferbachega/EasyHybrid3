@@ -575,11 +575,11 @@ class UmbrellaBrowserWindow:
         pairs, data, low = self._overlaps()
         if run.dims == 2:
             return self._view_coverage(note="2D runs: the distributions of all windows are shown as the coverage of the RC plane.")
-        edges = data["edges"]; centers = 0.5 * (edges[1:] + edges[:-1])
+        from ehbackend.us_data import window_densities
+        centers, densities = window_densities([run.rc(k) for k in data["order"]])   # . same grid rule as WHAM / MBAR
         series = []
         for n, k in enumerate(data["order"]):
-            h = data["hist"][k]
-            dens = h / max(1e-12, (edges[1] - edges[0]))
+            dens = densities[n]
             sel = k in self.selected
             series.append({"x": list(centers), "y": list(dens), "label": _fmt_key(k) if sel else None,
                            "color": RED if sel else PALETTE[n % len(PALETTE)], "width": 2.4 if sel else 1.2})

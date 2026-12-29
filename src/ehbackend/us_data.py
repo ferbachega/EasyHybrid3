@@ -434,6 +434,26 @@ def read_ptres ( path ):
     return target, force, a
 
 
+def window_densities ( samples, bins = None, per_sigma = 4, min_bins = 60, max_bins = 600 ):
+    """ Probability density ( 1 / RC unit ) of each window's samples on ONE grid shared by all
+        windows, so that the curves of different windows (and of the WHAM, MBAR and browser
+        windows) have comparable heights: a window of spread s peaks near 1 / ( s sqrt ( 2 pi ) ).
+        bins None: the bin is 1 / per_sigma of the narrowest window spread (between min_bins
+        and max_bins bins over the whole range). samples: list of 1D arrays (or ( n, d ), first
+        column). Returns ( centres, [ density, ... ] ). """
+    xs = [ np.asarray ( x, dtype = float ).reshape ( len ( x ), -1 )[:, 0] for x in samples ]
+    xs = [ x for x in xs if len ( x ) ]
+    lo = min ( x.min ( ) for x in xs ); hi = max ( x.max ( ) for x in xs )
+    if hi <= lo: hi = lo + 1.0
+    if bins is None:
+        sigma = min ( ( x.std ( ) for x in xs if x.std ( ) > 0 ), default = ( hi - lo ) / 100.0 )
+        bins = int ( np.clip ( np.ceil ( ( hi - lo ) * per_sigma / sigma ), min_bins, max_bins ) )
+    edges = np.linspace ( lo, hi, int ( bins ) + 1 )
+    width = edges[1] - edges[0]
+    dens = [ np.histogram ( x, bins = edges )[0] / ( len ( x ) * width ) for x in xs ]
+    return 0.5 * ( edges[1:] + edges[:-1] ), dens
+
+
 def neighbour_overlaps ( paths, bins = 120 ):
     """ 1D runs: overlap coefficients ( 0-1 ) of the windows next to each other
         along the coordinate (same definition as USRun.overlap_1d); [ ] for 2D. """
