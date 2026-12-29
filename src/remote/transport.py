@@ -10,12 +10,25 @@
 import os
 import shlex
 import subprocess
+import tempfile
 
 CONTROL_DIR = os.path.join(os.path.expanduser("~"), ".easyhybrid")
 
 
 class TransportError(Exception):
     pass
+
+
+def control_path():
+    """ Where the shared ssh connection's socket goes. Unix socket paths are limited to ~108 bytes, and ssh
+        appends a 40-character hash: a long home folder (e.g. on macOS or a network share) would make ssh
+        fail with "ControlPath too long", so then a private folder in the temporary directory is used. """
+    path = os.path.join(CONTROL_DIR, "ssh-%C")
+    if len(os.fsencode(path.replace("%C", "x" * 40))) < 100:
+        return path
+    folder = os.path.join(tempfile.gettempdir(), "easyhybrid-{}".format(os.getuid()))
+    os.makedirs(folder, mode=0o700, exist_ok=True)
+    return os.path.join(folder, "ssh-%C")
 
 
 class SSHTransport:
@@ -28,7 +41,7 @@ class SSHTransport:
             "-o", "ConnectTimeout={}".format(connect_timeout),
             "-o", "ServerAliveInterval=30",
             "-o", "ControlMaster=auto",
-            "-o", "ControlPath={}".format(os.path.join(CONTROL_DIR, "ssh-%C")),
+            "-o", "ControlPath={}".format(control_path()),
             "-o", "ControlPersist=600",
         ]
 

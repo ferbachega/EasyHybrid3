@@ -320,19 +320,21 @@ class USRun:
         return h, ex, ey
 
     # ------------------------------------------------------------------ WHAM (own, for comparisons)
-    def wham ( self, part = None, bins = None, tolerance = 1e-6, max_iterations = 20000 ):
+    def wham ( self, part = None, bins = None, tolerance = 1e-6, max_iterations = 20000, shared_grid = False ):
         """ PMF (kJ/mol, minimum 0) from the RC samples with the standard WHAM equations.
             part: None (all), ( first, last ) fractions of each window's samples (e.g. ( 0, 0.5 )).
+            shared_grid uses full-trajectory histogram edges for partial estimates.
             1D: ( centers, F ); 2D: ( ( cx, cy ), F[nx, ny] ). Empty bins: nan. """
         beta = 1.0 / ( KB * self.temperature )
-        data, targets, forces = [ ], [ ], [ ]
+        data, targets, forces, full = [ ], [ ], [ ], [ ]
         for k in self.keys:
             x = self.rc ( k ); t = self.target ( k ); f = self.force ( k )
             if not len ( x ) or t is None: continue
+            if shared_grid: full.append ( x )
             if part is not None:
                 x = x[int ( part[0] * len ( x ) ):int ( part[1] * len ( x ) )]
             data.append ( x ); targets.append ( np.array ( t ) ); forces.append ( np.array ( f ) )
-        allx = np.vstack ( data )
+        allx = np.vstack ( full if shared_grid else data )
         if self.dims == 1:
             nb = bins or 100
             edges = [ np.linspace ( allx[:, 0].min ( ), allx[:, 0].max ( ), nb + 1 ) ]

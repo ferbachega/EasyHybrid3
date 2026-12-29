@@ -22,7 +22,7 @@ import time
 # . simulation types that may run remotely (a single-point energy stays local)
 REMOTE_TYPES = ("Geometry_Optimization", "Relaxed_Surface_Scan", "Advanced_Relaxed_Surface_Scan",
                 "Molecular_Dynamics", "Nudged_Elastic_Band", "Umbrella_Sampling", "Adaptive_Umbrella_Sampling",
-                "Normal_Modes", "Energy_Refinement", "Conjugate_Peak_Refinement", "FENEB")
+                "Normal_Modes", "Energy_Refinement", "Conjugate_Peak_Refinement", "FENEB", "Metadynamics")
 POLL_SECONDS = 30
 
 
@@ -30,6 +30,7 @@ class pRemote:
     """ Mixin of pDynamoSession. """
 
     remote_target = None            # . profile name chosen in Simulate > Run Simulations On
+    remote_target_cpus = None       # . CPUs for remote runs from that menu (None: the profile's)
 
     def _remote_manager(self):
         if getattr(self, "_remote_jobs_manager", None) is None:

@@ -42,6 +42,7 @@ def _simulation_classes():
         "Normal_Modes": pm.NormalModes,
         "Conjugate_Peak_Refinement": pm.ConjugatePeakRefinementRun,
         "FENEB": pm.FENEBRun,
+        "Metadynamics": pm.MetadynamicsRun,
     }
 
 

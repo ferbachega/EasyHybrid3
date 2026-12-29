@@ -362,6 +362,16 @@ class RemoteJobs:
         name = name or parameters.get("traj_folder_name") or parameters.get("trajectory_name") or \
             parameters.get("vobject_name") or sim_type
         qc = qc_requirements(system, parameters)
+        array_tasks = int(parameters.get("array_tasks") or 0)
+        if array_tasks:
+            # . umbrella windows split over SLURM array tasks: only a parallel umbrella on SLURM
+            if scheduler.name != "slurm":
+                raise RemoteError("Array tasks need a SLURM machine; '{}' is not one.".format(profile["name"]))
+            if sim_type != "Umbrella_Sampling" or parameters.get("input_type") not in (1, 2):
+                raise RemoteError("Only a parallel umbrella sampling (one frame per window) can be split into array "
+                                  "tasks: serial windows depend on the previous one.")
+            if array_tasks < 1:
+                raise RemoteError("The number of array tasks must be at least 1.")
         bundle = os.path.join(CONTROL_DIR, "bundles", job_id)
         os.makedirs(bundle)
         try:
@@ -369,7 +379,7 @@ class RemoteJobs:
             if qc["skf"]:
                 # . DFTB+ Slater-Koster files travel with the job (runner: input/skf)
                 shutil.copytree(qc["skf"], os.path.join(bundle, "input", "skf"))
-            params = {k: v for k, v in parameters.items() if k not in ("system", "queue", "logfile")}
+            params = {k: v for k, v in parameters.items() if k not in ("system", "queue", "logfile", "array_tasks")}
             params["folder"] = "output"
             source = params.get("source_folder")
             if source:
@@ -403,6 +413,10 @@ class RemoteJobs:
                           "e_id": getattr(system, "e_id", None), "step": getattr(system, "e_step_counter", None)},
                "submitted": time.strftime("%Y-%m-%d %H:%M:%S"), "state": "preparing", "fetched": False,
                "bundle": bundle, "upload_folder": upload}
+        if array_tasks:
+            # . CPUs per array task: remote_cpus if given, else the windows' own NmaxThreads (not the whole machine)
+            array_cpus = int(cpus or parameters.get("NmaxThreads") or 1)
+            job.update({"array_tasks": array_tasks, "array_cpus": array_cpus, "cpus": array_cpus, "processes": 1})
         job.update(overrides or {})
         with _lock:
             records = self.jobs()
@@ -431,20 +445,22 @@ class RemoteJobs:
             record = {k: v for k, v in job.items() if k != "bundle"}
             with open(os.path.join(bundle, "job.json"), "w") as f:
                 json.dump(record, f, indent=1, default=str)
-            with open(os.path.join(bundle, scheduler.script_name), "w") as f:
-                f.write(scheduler.script(profile, job, remote_dir, code))
+            for name, text in scheduler.files(profile, job, remote_dir, code).items():
+                with open(os.path.join(bundle, name), "w") as f:
+                    f.write(text)
             transport.run("mkdir -p {}".format(_q(root + "/jobs")))
             transport.rsync([bundle], root + "/jobs/", upload=True)
             if job.get("upload_folder"):
                 transport.run("mkdir -p {}".format(_q(remote_dir + "/input")))
                 transport.rsync([job["upload_folder"]], remote_dir + "/input/", upload=True)
-            scheduler_id = scheduler.submit(transport, remote_dir)
+            scheduler_id = scheduler.submit(transport, remote_dir, job)
         except Exception as error:
             self._update(job_id, state="error", error="Not submitted: {}".format(error))
             raise
         finally:
             shutil.rmtree(bundle, ignore_errors=True)
         return self._update(job_id, remote_dir=remote_dir, scheduler_id=scheduler_id, bundle=None, upload_folder=None,
+                            array_ids=job.get("array_ids"),
                             state="queued" if scheduler.name == "slurm" else "running")
 
     @staticmethod
@@ -584,7 +600,10 @@ class RemoteJobs:
                 profile = self.profile(remote_name)
                 transport = self.transport(profile)
                 scheduler = schedulers.get(jobs[0]["scheduler"])
-                states = scheduler.states(transport, [j["scheduler_id"] for j in jobs])
+                ids = []
+                for j in jobs:
+                    ids += [str(i) for i in (j.get("array_ids") or [j["scheduler_id"]])]
+                states = scheduler.states(transport, ids)
                 statuses = self._read_status(transport, [j["remote_dir"] for j in jobs])
             except (RemoteError, remote_transport.TransportError, KeyError) as error:
                 for job in jobs:
@@ -592,6 +611,10 @@ class RemoteJobs:
                 continue
             for job in jobs:
                 sched = states.get(str(job["scheduler_id"]), "GONE")
+                if job.get("array_ids") and sched in schedulers.QUEUED:
+                    # . the collect waits for the window tasks: while one runs, the job runs
+                    if states.get(str(job["array_ids"][1])) in schedulers.ACTIVE:
+                        sched = "RUNNING"
                 status = statuses.get(job["remote_dir"]) or {}
                 if status.get("state") in ("finished", "error"):
                     state = status["state"]
@@ -682,7 +705,7 @@ class RemoteJobs:
     def cancel(self, job_id):
         job = self.get(job_id)
         profile = self.profile(job["remote"])
-        schedulers.get(job["scheduler"]).cancel(self.transport(profile), job["scheduler_id"])
+        schedulers.get(job["scheduler"]).cancel(self.transport(profile), job["scheduler_id"], job)
         return self._update(job_id, state="cancelled")
 
     def clean(self, job_id):
