@@ -4,6 +4,7 @@
 import numpy as np
 import pytest
 
+pytest.importorskip("pCore.BooleanBlock", reason="needs a compiled pDynamo3")
 from ehbackend.LogFileWriter import build_scan_grid
 
 

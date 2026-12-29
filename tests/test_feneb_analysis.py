@@ -3,6 +3,7 @@ import json
 import numpy
 import pytest
 
+pytest.importorskip("pCore.BooleanBlock", reason="needs a compiled pDynamo3")
 # Exercise the checkout even if the shell points at a different pDynamo.
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src/pdynamo3-eh/addOns"))
