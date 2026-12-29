@@ -19,6 +19,12 @@
 #          sudo apt-get install gir1.2-gtk-3.0
 #      (the exact package name may differ on other distributions).
 #
+#   3. The cairo C library and its development files (libcairo2-dev on
+#      Debian/Ubuntu, cairo-devel on Fedora, cairo on Arch/Homebrew, plus
+#      pkg-config). The "cairo" pip package (pycairo) is compiled against
+#      them on Linux and macOS, so pip fails without them. On Debian/Ubuntu:
+#          sudo apt-get install libcairo2-dev pkg-config python3-dev
+#
 # install.py's check_external_libraries() checks all of the above
 # (Python packages AND the GTK3 typelib) and reports exactly what, if
 # anything, is missing.

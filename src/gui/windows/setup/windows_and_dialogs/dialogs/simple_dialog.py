@@ -403,9 +403,6 @@ class SimpleDialog:
             buttons=Gtk.ButtonsType.YES_NO,       # Provides Yes and No buttons
             message_format=msg
         )
-        if self.is_on_top:
-            dialog.set_keep_above(True)
-            
         response = dialog.run()   # Waits for the user's response
         dialog.destroy()
         if response == Gtk.ResponseType.YES:

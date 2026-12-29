@@ -178,6 +178,9 @@ NAMED_COLORS = {
 }
 
 
+from util.window_parent import attach_to_main
+
+
 class Command:
     def __init__(self, console, vm_session=None):
         self.console = console
@@ -329,19 +332,8 @@ class Command:
               _match_field("15", "10-20") -> True
               _match_field("CA", "CA")    -> True
         """
-        value = str(value)
-        for part in str(spec).split(","):
-            part = part.strip()
-            if "-" in part and part.replace("-", "").isdigit():
-                lo, hi = part.split("-", 1)
-                try:
-                    if int(lo) <= int(value) <= int(hi):
-                        return True
-                except ValueError:
-                    pass
-            elif part == value:
-                return True
-        return False
+        from util.atom_selection import match_field
+        return match_field(value, spec)
 
     def _filter_atoms(self, vm_object, chain=None, resi=None, resn=None,
                       name=None, symbol=None,
@@ -1988,7 +1980,7 @@ class TerminalWindow():
             self.window.set_default_size(650, 350)
             self.window.set_title('EasyHybrid Terminal')
             self.window.connect('destroy-event', self.close_window)
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
 
             self.tag_table = self.textbuffer.get_tag_table()
             self.textbuffer.create_tag("green", foreground="green")

@@ -196,6 +196,13 @@ def test_us_check_synthetic(tmp_path):
     _synthetic_us(good)
     _synthetic_us(bad, shift_window=7)
     api = AutomationAPI(None)
+    from ehbackend.us_data import USRun
+    import numpy as np
+    run = USRun(str(good))
+    grid, _ = run.wham()
+    for part in ((0., .5), (.5, 1.)):
+        centers, _ = run.wham(part=part, shared_grid=True)
+        np.testing.assert_array_equal(centers, grid)
     ok = api.us_check(folder=str(good))
     assert ok["verdict"] == "OK" and ok["windows_found"] == 20 and not ok["deviating_windows"]
     assert ok["min_overlap"] > 0.03 and ok["halves_difference_within_targets"] < 4.0

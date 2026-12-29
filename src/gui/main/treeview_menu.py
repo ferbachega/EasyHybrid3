@@ -121,6 +121,18 @@ from pCore                     import Align                                     
 # --- imports entre modulos adicionados na refatoracao ---
 from gui.main.preferences_window import PreferencesWindow
 
+from util.window_parent import attach_to_main
+
+
+def _info_dialog (main, text, secondary):
+    dialog = Gtk.MessageDialog(transient_for=main.window, modal=True,
+                               message_type=Gtk.MessageType.INFO,
+                               buttons=Gtk.ButtonsType.OK, text=text)
+    dialog.format_secondary_text(secondary)
+    dialog.run()
+    dialog.destroy()
+
+
 class TreeViewMenu:
     """ Class doc """
     
@@ -231,6 +243,13 @@ class TreeViewMenu:
                                 
                                 #'Edit Frames'           : self.call_editframe_window,
                                 'Go To Atom'            : self._menu_go_to_atom ,
+                                # [EN] Glycans in SNFG style: colour the sugar
+                                # carbons with the SNFG colour code and export the
+                                # 2D SNFG diagram. See util/glycan_snfg.py.
+                                'Glycans (SNFG)'        : {
+                                                  'Color Sugars (SNFG)'     : lambda mi: self._menu_glycan_color(mi),
+                                                  'Export SNFG Diagram...'  : lambda mi: self._menu_glycan_diagram(mi),
+                                                  },
                                 '_separator'            : ''      ,
                                 # [NOVO] Mostrar/esconder a parte MM (tudo que
                                 # not in the QC list). Useful to focus on
@@ -267,6 +286,10 @@ class TreeViewMenu:
                                 'View Log'              : self._menu_view_log ,
                                 '_separator'            : ''      ,
                                 'Export As...'          : self._menu_export_data_window ,
+                                # [EN] Export Image / Movie: opens the Export window
+                                # (same styles for the image and for the trajectory movie),
+                                # with this object preselected in its Movie section.
+                                'Export Image / Movie...' : self._menu_export_movie ,
                                 '_separator'            : ''      ,
                                 'Delete'                : self._menu_delete_vm_object ,
 
@@ -311,8 +334,17 @@ class TreeViewMenu:
                                                   },
 
                                 #'Edit Parameters'        : self.f2                         ,
+                                # [EN] Show/hide every visualizable object
+                                # of this system at once (their V checkboxes
+                                # in the Objects panel), surfaces included.
+                                # See main_treeview.set_system_objects_visible().
+                                'Show / Hide Objects'     : {
+                                                  'Show All Objects' : lambda mi: self._menu_set_system_objects_visible(mi, True),
+                                                  'Hide All Objects' : lambda mi: self._menu_set_system_objects_visible(mi, False),
+                                                  },
+
                                 'Export As...'            : self._menu_export_data_window    ,
-                                
+
                                 '_separator'              : ''                              ,
                                 'Merge With...'           : self._menu_merge_system         ,
                                 'Clone System'            : self._menu_clone_system         ,
@@ -923,7 +955,7 @@ class TreeViewMenu:
         window = Gtk.Window ( title = "Surface Setup -- {}".format ( vismol_object.name ) )
         window.set_border_width ( 10 )
         window.set_default_size ( 260, -1 )
-        window.set_keep_above ( True )
+        attach_to_main(window, self.treeview.main)
         self._surf_setup_window = window   # keeps a live reference (pattern already used by self.preferences etc. in this file)
 
         vbox = Gtk.Box ( orientation = Gtk.Orientation.VERTICAL, spacing = 8 )
@@ -1278,7 +1310,7 @@ class TreeViewMenu:
         window = Gtk.Window ( title = "New Molecular Surface" )
         window.set_border_width ( 10 )
         window.set_default_size ( 300, -1 )
-        window.set_keep_above ( True )
+        attach_to_main(window, self.treeview.main)
         self._molecular_surface_setup_window = window   # keeps a live reference (pattern already used by self.preferences etc. in this file)
 
         vbox = Gtk.Box ( orientation = Gtk.Orientation.VERTICAL, spacing = 8 )
@@ -1557,7 +1589,7 @@ class TreeViewMenu:
         window = Gtk.Window ( title = "Cartoon Setup -- {}".format ( title ) )
         window.set_border_width ( 10 )
         window.set_default_size ( 280, -1 )
-        window.set_keep_above ( True )
+        attach_to_main(window, self.treeview.main)
         self._cartoon_setup_window = window   # keeps a live reference, same as _surf_setup_window
 
         vbox = Gtk.Box ( orientation = Gtk.Orientation.VERTICAL, spacing = 8 )
@@ -1770,6 +1802,66 @@ class TreeViewMenu:
                 return f.read()
         except Exception:
             return None
+
+    def _menu_export_movie (self, menu_item = None):
+        """Export Image / Movie...: the Export window, with this object's trajectory selected."""
+        vobject = self._current_vobject_from_menu()
+        if vobject is None:
+            return
+        self.treeview.main.save_glArea_image(movie_object=vobject)
+
+    def _current_vobject_from_menu (self):
+        index = getattr(self, "vobject_index", None)
+        if index is None or index == -1:
+            return None
+        return self.treeview.main.vm_session.vm_objects_dic.get(index)
+
+    def _menu_glycan_color (self, menu_item = None):
+        """Glycans (SNFG) > Color Sugars: sugar carbons get their SNFG colour."""
+        from util import glycan_snfg as gs
+        vobject = self._current_vobject_from_menu()
+        if vobject is None:
+            return
+        tree = gs.snfg_tree(vobject)
+        if not tree["sugars"]:
+            _info_dialog(self.treeview.main, "No sugars found",
+                         "No sugar residues (NAG, MAN, BMA, GAL, FUC, SIA, XYP, ...) in this object.")
+            return
+        for indexes, colour in gs.carbon_colour_groups(tree):
+            self.treeview.main.vm_session.set_color_by_index(vobject, indexes, colour)
+        self.treeview.main.vm_session.vm_glcore.queue_draw()
+
+    def _menu_glycan_diagram (self, menu_item = None):
+        """Glycans (SNFG) > Export SNFG Diagram...: writes the 2D diagram as PNG."""
+        from util import glycan_snfg as gs
+        vobject = self._current_vobject_from_menu()
+        if vobject is None:
+            return
+        tree = gs.snfg_tree(vobject)
+        if not tree["sugars"]:
+            _info_dialog(self.treeview.main, "No sugars found",
+                         "No sugar residues (NAG, MAN, BMA, GAL, FUC, SIA, XYP, ...) in this object.")
+            return
+        dialog = Gtk.FileChooserDialog(title="Export SNFG Diagram", parent=self.treeview.main.window,
+                                       action=Gtk.FileChooserAction.SAVE)
+        dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Save", Gtk.ResponseType.OK)
+        dialog.set_current_name("{}_snfg.png".format(vobject.name))
+        response = dialog.run()
+        path = dialog.get_filename()
+        dialog.destroy()
+        if response != Gtk.ResponseType.OK or not path:
+            return
+        if not path.lower().endswith(".png"):
+            path += ".png"
+        gs.draw_diagram(tree, path)
+
+    def _menu_set_system_objects_visible (self, menu_item = None, visible = True):
+        """Show / Hide Objects submenu of a system's right-click menu:
+        sets the V checkbox of every visualizable object of that system."""
+        e_id = getattr(self, "system_e_id", None)
+        if e_id is None:
+            return
+        self.treeview.set_system_objects_visible(e_id, visible)
 
     def _menu_delete_system (self, widget):
         """ Function doc """

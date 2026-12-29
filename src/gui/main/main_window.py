@@ -98,6 +98,9 @@ from gui.windows.simulation.feneb_window                 import FENEBWindow
 from gui.windows.simulation.normal_modes_window          import NormalModesWindow 
 
 from gui.windows.analysis.WHAM_analysis_window                    import WHAMWindow 
+from gui.windows.analysis.mbar_window                             import MBARWindow
+from gui.windows.simulation.metadynamics_window                   import MetadynamicsWindow
+from gui.windows.analysis.metadynamics_analysis_window            import MetadynamicsAnalysisWindow
 from gui.windows.analysis.feneb_analysis_window                   import FENEBAnalysisWindow
 
 from gui.windows.analysis.normal_modes_analysis_window            import NormalModesAnalysisWindow 
@@ -145,6 +148,21 @@ from pCore                     import Align                                     
 from gui.main.main_treeview import EasyHybridMainTreeView
 from gui.main.treeview_menu import TreeViewMenu
 from gui.main.bottom_notebook import BottomNoteBook
+
+# [EN] Dropped coordinate/trajectory files that the Import Data window can
+# read into an existing system, mapped to its coordinate-type combo index
+# (see data_type_dict in import_trajectory.py). Other extensions (sdf, ...)
+# are only ever opened as new systems.
+_IMPORT_TYPE_BY_EXT = {
+    '.pkl': 0,   # pkl file - pDynamo coordinates
+    '.pdb': 3,   # pdb file - Protein Data Bank file
+    '.crd': 6,   # crd - AMBER coordinates
+    '.xyz': 7,   # xyz - coordinate file
+    '.mol2': 8,  # mol2 - SYBYL coordinate file
+    '.dcd': 5,   # dcd - CHARMM/NAMD binary trajectory
+    '.nc': 9,    # netcdf - AMBER binary trajectory
+}
+
 
 class MainWindow:
     """
@@ -219,6 +237,7 @@ class MainWindow:
         self.builder.connect_signals(self)
         self.window = self.builder.get_object('window1')
         self.refresh_run_on_menu()     # . Simulate > Run Simulations On (2026-10-28)
+        self.add_free_energy_menu_items()   # . Simulate > Metadynamics..., Analysis > MBAR Free Energy...
         # Restore the dimensions saved from the last session, but only if
         # gl_parameters['save_window_size'] is on (the "Save window size"
         # checkbox in Preferences). If off, always use the fixed 1200x600
@@ -528,6 +547,10 @@ class MainWindow:
         self.umbrella_sampling_window   = UmbrellaSamplingWindow(main = self)
         self.window_list.append(self.umbrella_sampling_window)
 
+        self.metadynamics_window        = MetadynamicsWindow(main = self)
+        self.metadynamics_analysis_window = MetadynamicsAnalysisWindow(main = self)
+        self.mbar_window                = MBARWindow(main = self)
+
         self.feneb_window               = FENEBWindow(main = self)
         self.window_list.append(self.feneb_window)
 
@@ -618,10 +641,87 @@ class MainWindow:
     def on_drag_data_received(self, widget, drag_context,
                               x, y, data, info, time):
 
-        for uri in data.get_uris():
+        uris = data.get_uris()
+        for uri in uris:
             path, _ = GLib.filename_from_uri(uri)
             dprint(path)
+
+            # [EN] A dropped pDynamo trajectory folder (*.ptGeo, a folder of
+            # pickled frames) is data for an existing system, not a new
+            # system: open the Import Data window with it already filled in
+            # as a "pkl folder - pDynamo trajectory" (combo index 1), for the
+            # active system.
+            if os.path.isdir(path) and path.rstrip(os.sep).lower().endswith('.ptgeo'):
+                # psystem keeps None placeholders for removed systems, so
+                # "a system is loaded" means at least one non-None entry.
+                if not any(s is not None for s in self.p_session.psystem.values()):
+                    dialog = Gtk.MessageDialog(
+                        transient_for=self.window,
+                        modal=True,
+                        message_type=Gtk.MessageType.INFO,
+                        buttons=Gtk.ButtonsType.OK,
+                        text="No system loaded",
+                    )
+                    dialog.format_secondary_text(
+                        "A trajectory folder (.ptGeo) is imported into an existing system.\n\n"
+                        "Load or create a system first, then drop the folder again.")
+                    dialog.run()
+                    dialog.destroy()
+                    continue
+
+                self.import_trajectory_window.open_window(
+                    sys_selected = self.p_session.active_id,
+                    prefill_data_path = path,
+                    prefill_data_type_index = 1)
+                continue
+
+            # [EN] A single coordinate/trajectory file dropped while a system
+            # is loaded: ask whether to import it INTO the active system (via
+            # the Import Data window, with the matching data type pre-selected)
+            # or open it as a NEW system, the old behaviour. Only for a single
+            # dropped file -- the Import Data window takes one file at a time.
+            import_type = _IMPORT_TYPE_BY_EXT.get(os.path.splitext(path)[1].lower())
+            if (import_type is not None and len(uris) == 1
+                    and os.path.isfile(path)
+                    and any(s is not None for s in self.p_session.psystem.values())):
+                choice = self._ask_import_or_new_system(path)
+                if choice == 'import':
+                    self.import_trajectory_window.open_window(
+                        sys_selected = self.p_session.active_id,
+                        prefill_data_path = path,
+                        prefill_data_type_index = import_type)
+                elif choice == 'new':
+                    self.vm_session.load(path)
+                continue
+
             self.vm_session.load(path)
+
+    RESPONSE_IMPORT_INTO_SYSTEM = 1
+    RESPONSE_NEW_SYSTEM = 2
+
+    def _ask_import_or_new_system(self, path):
+        """Dialog for a dropped coordinate file. Returns 'import', 'new' or None (cancel)."""
+        active = self.p_session.psystem.get(self.p_session.active_id)
+        active_label = getattr(active, 'label', None) or 'the active system'
+        dialog = Gtk.MessageDialog(
+            transient_for=self.window,
+            modal=True,
+            message_type=Gtk.MessageType.QUESTION,
+            text="Import \"{}\" into a system?".format(os.path.basename(path)),
+        )
+        dialog.format_secondary_text(
+            "Import it into \"{}\" (as data for that system), or open it as a new system?".format(active_label))
+        dialog.add_button("Cancel", Gtk.ResponseType.CANCEL)
+        dialog.add_button("Import Into System", self.RESPONSE_IMPORT_INTO_SYSTEM)
+        dialog.add_button("New System", self.RESPONSE_NEW_SYSTEM)
+        dialog.set_default_response(self.RESPONSE_NEW_SYSTEM)
+        response = dialog.run()
+        dialog.destroy()
+        if response == self.RESPONSE_IMPORT_INTO_SYSTEM:
+            return 'import'
+        if response == self.RESPONSE_NEW_SYSTEM:
+            return 'new'
+        return None
 
     def restart (self):
         """ Function doc """
@@ -979,6 +1079,10 @@ class MainWindow:
         
         elif menuitem == self.builder.get_object('menuitem_import'):
             self.import_trajectory_window.open_window()
+
+        elif menuitem == self.builder.get_object('menuitem_fetch_structure'):
+            from gui.windows.setup.fetch_structure_dialog import open_fetch_structure_dialog
+            open_fetch_structure_dialog(self)
             
         elif menuitem == self.builder.get_object('menuitem_quit'):
             self.on_delete_event(self, None)
@@ -1160,6 +1264,12 @@ class MainWindow:
                 self.vm_session.hide_axes()
         
         
+        elif menuitem == self.builder.get_object('menuitem_show_all_objects'):
+            self.main_treeview.set_all_objects_visible(True)
+
+        elif menuitem == self.builder.get_object('menuitem_hide_all_objects'):
+            self.main_treeview.set_all_objects_visible(False)
+
         elif menuitem == self.builder.get_object('menuitem_bg_color'):
             self.colorchooserdialog = Gtk.ColorChooserDialog() 
             
@@ -2464,6 +2574,29 @@ class MainWindow:
         self.ai_assistant_window.open_window()
 
     # ------------------------------------------------------------ remote machines
+    def add_free_energy_menu_items(self):
+        """ Simulate > Metadynamics... (after Umbrella Sampling) and Analysis > MBAR Free Energy... (after WHAM). """
+        def insert_after(submenu_id, anchor_id, label, handler):
+            submenu = self.builder.get_object(submenu_id).get_submenu()
+            anchor = self.builder.get_object(anchor_id)
+            item = Gtk.MenuItem(label=label)
+            item.connect("activate", lambda *_: handler())
+            item.show()
+            children = submenu.get_children()
+            submenu.insert(item, children.index(anchor) + 1 if anchor in children else len(children))
+            return item
+        insert_after('menuitem5_simulate', 'menuitem_umbrella_sampling', "Metadynamics...",
+                     lambda: self.metadynamics_window.open_window())
+        mbar_item = insert_after('menuitem6_analysis', 'menuitem_WHAM', "MBAR Free Energy...",
+                                 lambda: self.mbar_window.open_window())
+        # . Metadynamics Analysis goes right after MBAR, in the same submenu
+        submenu = self.builder.get_object('menuitem6_analysis').get_submenu()
+        item = Gtk.MenuItem(label="Metadynamics Analysis...")
+        item.connect("activate", lambda *_: self.metadynamics_analysis_window.open_window())
+        item.show()
+        children = submenu.get_children()
+        submenu.insert(item, children.index(mbar_item) + 1 if mbar_item in children else len(children))
+
     def refresh_run_on_menu(self):
         """ Rebuilds the radio list of Simulate > Run Simulations On (menu_run_on,
             in the glade file) from the profiles of Remote Machines. """
@@ -2483,12 +2616,44 @@ class MainWindow:
             item.set_active(name == current)
             item.connect("toggled", self._on_run_on_toggled, name)
             submenu.append(item)
+        submenu.append(Gtk.SeparatorMenuItem())
+        cpus = getattr(getattr(self, "p_session", None), "remote_target_cpus", None)
+        cpus_item = Gtk.MenuItem.new_with_label("CPUs for remote runs: {}...".format(
+            "profile default" if not cpus else cpus))
+        cpus_item.connect("activate", self._on_run_on_cpus)
+        submenu.append(cpus_item)
         submenu.show_all()
+
+    def _on_run_on_cpus(self, _item=None):
+        """ Asks the CPUs of the remote runs (0 = the profile's own). Not used by array jobs of an umbrella:
+            those take the Number of CPUs of their window (CPUs per array task). """
+        dialog = Gtk.Dialog(title="CPUs for remote runs", transient_for=self.window, modal=True)
+        dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "OK", Gtk.ResponseType.OK)
+        box = dialog.get_content_area()
+        box.set_spacing(8)
+        box.set_border_width(12)
+        box.pack_start(Gtk.Label(label="CPUs for the remote runs (0 = the profile's default).\n"
+                                       "Umbrella array jobs use the Number of CPUs of their window instead.",
+                                 xalign=0), False, False, 0)
+        spin = Gtk.SpinButton.new_with_range(0, 10000, 1)
+        spin.set_value(getattr(self.p_session, "remote_target_cpus", None) or 0)
+        box.pack_start(spin, False, False, 0)
+        dialog.show_all()
+        response = dialog.run()
+        if response == Gtk.ResponseType.OK:
+            value = int(spin.get_value())
+            self.p_session.remote_target_cpus = value or None
+            self.statusbar_main.push(1, "CPUs for remote runs: {}".format(value or "profile default"))
+            self.refresh_run_on_menu()
+        dialog.destroy()
 
     def _on_run_on_toggled(self, item, name):
         if not item.get_active():
             return
         self.p_session.remote_target = name
+        umbrella = getattr(self, 'umbrella_sampling_window', None)
+        if umbrella is not None:
+            umbrella.refresh_array_controls()     # . the array option follows the machine
         if name is None:
             self.statusbar_main.push(1, "Simulations run on this computer.")
         else:
@@ -3183,17 +3348,15 @@ class MainWindow:
         '''Test'''
         pass
         
-    def save_glArea_image (self, widget):
-        """ Opens the Preview/Export window: a live (screen-resolution)
-            preview of the current OpenGL view where the user can toggle
-            and tweak the cartoon filter, save/load named style presets,
-            and export the final PNG at a chosen resolution multiplier.
-            The export re-captures the scene at full quality through
-            VismolGLCore.render_to_image() rather than upscaling the
-            preview image - see VismolGTKWidget.open_export_preview().
+    def save_glArea_image (self, widget = None, movie_object = None):
+        """ Opens the Export window (vismol.gui.export_window): pictures, movies and flat
+            figures of the 3D view. movie_object: open in Movie mode with its trajectory.
         """
+        from gui.windows.analysis.structure_figure_window import StructureFigureSource
         glwidget = self.vm_session.vm_glcore.parent_widget
-        glwidget.open_export_preview()
+        # the Figure mode reads the displayed system through this source
+        glwidget.flat_figure_source = StructureFigureSource(self.p_session, self.vm_session)
+        return glwidget.open_export_preview(movie_object = movie_object)
 
     def opengl_to_povray_camera(self,  view_matrix, projection_matrix, camera_position, use_clipping=True):
         """

@@ -72,6 +72,9 @@ VISMOL_HOME = os.environ.get("VISMOL_HOME")
 HOME = os.environ.get("HOME")
 
 
+from util.window_parent import attach_to_main
+
+
 class MolecularDynamicsWindow:
     """GTK-based window for configuring and launching Molecular Dynamics simulations."""
 
@@ -121,7 +124,7 @@ class MolecularDynamicsWindow:
 
         self.window = self.builder.get_object("setup_md_window")
         self.window.set_title("Molecular Dynamics")
-        self.window.set_keep_above(True)
+        attach_to_main(self.window, self.main)
         self.window.connect("destroy", self.close_window)
 
         # Hide unused widgets initially
@@ -496,7 +499,7 @@ class MolecularDynamicsWindow_OLD():
 
             self.window = self.builder.get_object('setup_md_window')
             self.window.set_title('Molecular Dynamics')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
             self.window.connect("destroy", self.close_window)
         
                 

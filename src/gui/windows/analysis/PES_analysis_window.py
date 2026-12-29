@@ -51,6 +51,9 @@ from gui.windows.analysis.pes_matrix_edit_window import PESMatrixEditWindow
 from pprint import pprint
 import numpy as np
 
+from util.window_parent import attach_to_main
+
+
 class PotentialEnergyAnalysisWindow:
 
     def __init__(self, main = None ):
@@ -154,7 +157,7 @@ class PotentialEnergyAnalysisWindow:
             self.window = self.builder.get_object('window')
             self.window.set_title('PES Analysis Window')
             
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
             #self.window.set_default_size(950, 520)
             self.window.set_default_size(660, 830)
 
@@ -733,6 +736,11 @@ class PotentialEnergyAnalysisWindow:
             self._apply_units_to_plot()
             self._update_stationary_markers()
             self._update_profile()
+            incomplete = self.data.get('incomplete') or {}
+            if incomplete.get('missing'):
+                self._readout('Incomplete scan: {} of {} cells have no data (white). '
+                              'Their RC values are estimated from the neighbouring cells.'.format(
+                                  incomplete['missing'], incomplete['total']))
 
         self.plot.queue_draw()
         self.matrix_edit_window.refresh()

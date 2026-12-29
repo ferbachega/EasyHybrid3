@@ -90,6 +90,9 @@ HOME             = os.environ.get('HOME')
 PDYNAMO3_SCRATCH = os.environ.get('PDYNAMO3_SCRATCH')
 
 
+from util.window_parent import attach_to_main
+
+
 class TrajectoryPlayerWindow:
     """ Class doc """
     
@@ -116,7 +119,7 @@ class TrajectoryPlayerWindow:
             
             self.window.set_default_size(300, 50)  
             self.window.set_title('EasyHybrid Player')  
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
             
             self.window.show_all()
             self.Visible  = True

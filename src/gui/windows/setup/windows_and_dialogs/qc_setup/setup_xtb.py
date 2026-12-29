@@ -90,6 +90,9 @@ HOME             = os.environ.get('HOME')
 PDYNAMO3_SCRATCH = os.environ.get('PDYNAMO3_SCRATCH')
 
 
+from util.window_parent import attach_to_main
+
+
 class SetupXTBWindow:
     """ Class doc """
     
@@ -132,7 +135,7 @@ class SetupXTBWindow:
             
             self.window = self.builder.get_object('window_setup_xtb')
             self.window.set_title('xTB Setup')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main_session)
             self.window.set_default_size(450, 360)
             
             self.button_ok         = self.builder.get_object('btn_xtb_ok') 

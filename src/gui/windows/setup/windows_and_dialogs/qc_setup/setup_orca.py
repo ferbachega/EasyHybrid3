@@ -90,6 +90,9 @@ HOME             = os.environ.get('HOME')
 PDYNAMO3_SCRATCH = os.environ.get('PDYNAMO3_SCRATCH')
 
 
+from util.window_parent import attach_to_main
+
+
 class SetupORCAWindow:
     """ Class doc """
     
@@ -213,7 +216,7 @@ class SetupORCAWindow:
             
             self.window = self.builder.get_object('window_setup_orca')
             self.window.set_title('ORCA Setup')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main_session)
 
             #-------------------------------------------------------------------------------
             self.orca_type_of_method_combo = self.builder.get_object('combobox_orca_type')

@@ -50,6 +50,9 @@ HOME        = os.environ.get('HOME')
 
 
 
+from util.window_parent import attach_to_main
+
+
 class AdvancedPotentialEnergyScanWindow:
     """GTK-based window for configuring and launching Potential Energy Scan (PES)."""
 
@@ -114,7 +117,7 @@ class AdvancedPotentialEnergyScanWindow:
 
         self.window = self.builder.get_object("pes_scan_window")
         self.window.set_title("Reaction Coordinate Scans")
-        self.window.set_keep_above(True)
+        attach_to_main(self.window, self.main)
 
         # Reaction coordinate boxes
         self.RC_box1 = AdvancedReactionCoordinateBox(main = self.main, liststore = self.rc_liststore1)

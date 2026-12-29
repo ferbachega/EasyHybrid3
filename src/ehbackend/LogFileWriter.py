@@ -37,6 +37,7 @@ import os
 import re
 #*************************************************************
 from pprint import pprint
+import numpy as np
 HEADER = '''
 #-----------------------------------------------------------------------------#
 #                                                                             #
@@ -61,6 +62,73 @@ HEADER = '''
 #                                                                             #
 #-----------------------------------------------------------------------------#
 '''
+
+
+def _estimate_missing(R, have):
+    """ Fills the cells of R (indexed [y, x]) that have no data (have == False), in place.
+
+        A reaction coordinate depends on ONE grid index only (the scan moves that
+        coordinate along one axis), so a missing cell takes the mean of the existing
+        cells of its row or of its column -- whichever grouping R varies least within.
+        A whole row/column without data is interpolated from its neighbours. Cells that
+        have data are never touched. """
+    def within(M, h):
+        spreads = [M[g][h[g]].std() for g in range(M.shape[0]) if h[g].sum() > 1]
+        return float(np.mean(spreads)) if spreads else np.inf
+
+    def fill_groups(M, h):          # groups = rows of M
+        means = np.full(M.shape[0], np.nan)
+        for g in range(M.shape[0]):
+            if h[g].any():
+                means[g] = M[g][h[g]].mean()
+        known = np.where(np.isfinite(means))[0]
+        if known.size == 0:
+            return
+        for g in range(M.shape[0]):
+            if not np.isfinite(means[g]):
+                means[g] = np.interp(g, known, means[known])
+            M[g][~h[g]] = means[g]
+
+    if within(R, have) <= within(R.T, have.T):
+        fill_groups(R, have)        # R depends on y: a row is one value
+    else:
+        fill_groups(R.T, have.T)    # R depends on x: a column is one value
+
+
+def build_scan_grid(cells):
+    """ Builds the 2D scan matrices from the cells of a scan log.
+
+        cells: iterable of (x, y, rc1, rc2, energy), the indices as written in the log.
+
+        Returns a dict with Z, RC1, RC2 (lists indexed [y][x], as the PES Analysis
+        window expects) and 'incomplete': {'missing', 'total', 'missing_cells'}.
+        The size is the bounding box of all the cells. A cell without data has
+        Z = inf (drawn white and skipped by the minimum, saddle and path tools); its
+        RC1/RC2 are estimated from the other cells (see _estimate_missing), so the
+        axes stay continuous. Raises ValueError when there is no cell at all. """
+    cells = list(cells)
+    if not cells:
+        raise ValueError('the scan log has no data cells')
+    ny = max(c[1] for c in cells) + 1
+    nx = max(c[0] for c in cells) + 1
+    Z   = np.full((ny, nx), np.inf)
+    RC1 = np.full((ny, nx), np.nan)
+    RC2 = np.full((ny, nx), np.nan)
+    have = np.zeros((ny, nx), dtype=bool)
+    for x, y, r1, r2, z in cells:
+        Z[y, x], RC1[y, x], RC2[y, x] = z, r1, r2
+        have[y, x] = True
+    missing = np.argwhere(~have)
+    _estimate_missing(RC1, have)
+    _estimate_missing(RC2, have)
+    return {
+        'Z':   Z.tolist(),
+        'RC1': RC1.tolist(),
+        'RC2': RC2.tolist(),
+        'incomplete': {'missing': int(missing.shape[0]),
+                       'total': int(ny * nx),
+                       'missing_cells': [[int(y), int(x)] for y, x in missing]},
+    }
 
 
 class LogFileWriter:
@@ -300,33 +368,19 @@ class LogFileReader:
                         else:
                             rc2_atoms.append(line2[2])
 
-            # Get grid dimensions from the last "DATA" line
-            lastline = datalines[-1]
-            x_size = int(lastline[0])
-            y_size = int(lastline[1])
-
-            rows = y_size + 1
-            cols = x_size + 1
-
-            # Initialize matrices for energy (Z) and reaction coordinates
-            Z   = [[0]*cols for _ in range(rows)]
-            RC1 = [[0]*cols for _ in range(rows)]
-            RC2 = [[0]*cols for _ in range(rows)]
-
-            # Fill matrices with parsed values
-            for line in datalines[0:]:
-                x = int(line[0])
-                y = int(line[1])
-                Z[y][x]   = float(line[-1])
-                RC1[y][x] = float(line[-3])
-                RC2[y][x] = float(line[-2])
+            # Size and cells come from ALL the "DATA" lines (see build_scan_grid): a scan
+            # stopped before its last cell still opens, its missing cells are marked.
+            cells = [(int(line[0]), int(line[1]), float(line[-3]), float(line[-2]), float(line[-1]))
+                     for line in datalines]
+            grid = build_scan_grid(cells)
 
             data = {
                 'name': self.basename,
                 'type': "plot2D",
-                'RC1': RC1,
-                'RC2': RC2,
-                'Z': Z,
+                'RC1': grid['RC1'],
+                'RC2': grid['RC2'],
+                'Z': grid['Z'],
+                'incomplete': grid['incomplete'],
                 'RC1_indexes': rc1_atoms,
                 'RC2_indexes': rc2_atoms
             }

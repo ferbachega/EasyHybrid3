@@ -149,3 +149,7 @@ docs/Vibrational Symmetry_files/
 
 # dyffdock is a separate repository, cloned by install.py (not a submodule)
 src/dyffdock/
+
+# metadynamics examples output (examples/metadynamics/)
+examples/metadynamics/results/
+examples/test_systems/results/

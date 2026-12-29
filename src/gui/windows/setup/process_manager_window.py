@@ -138,6 +138,9 @@ def _force_kill_pids ( pids ):
                 pass
 
 
+from util.window_parent import attach_to_main
+
+
 class ProcessManagerWindow(Gtk.Window):
     """
     A GTK window that provides an interface to manage simulation or computational jobs.
@@ -182,7 +185,7 @@ class ProcessManagerWindow(Gtk.Window):
             self.window = Gtk.Window(title="Process Manager")
             self.window.set_default_size(800, 300)
             self.window.set_border_width(10)
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
 
             # Build widgets
             self.build_treeview()
@@ -1237,7 +1240,7 @@ class ProcessManagerWindow_filtro(Gtk.Window):
             self.window = Gtk.Window(title="Process Manager")
             self.window.set_default_size(600, 350)
             self.window.set_border_width(10)
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
 
             # Layout vertical
             vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)

@@ -89,6 +89,9 @@ HOME             = os.environ.get('HOME')
 PDYNAMO3_SCRATCH = os.environ.get('PDYNAMO3_SCRATCH')
 
 
+from util.window_parent import attach_to_main
+
+
 class SolvateSystemWindow:
     """
     "Solvate System" window.
@@ -381,7 +384,7 @@ class MakeSolventBoxWindow:
             
             self.window = self.builder.get_object('window')
             self.window.set_title('Make Solvent Box Window')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
             
             # - - - - - - - systems combobox - - - - - - -
             '''--------------------------------------------------------------------------------------------'''

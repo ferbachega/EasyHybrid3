@@ -1407,6 +1407,84 @@ def check_xcode_clt():
         return False
 
 
+def check_cairo_native():
+    """ [EN] The cairo C library and its development files (the pkg-config
+    entry "cairo", which ships with libcairo2-dev / cairo-devel / brew's
+    cairo). The "cairo" pip package (pycairo) is only a binding: on Linux
+    and macOS pip has to COMPILE it against these files, so without them
+    "pip install pycairo" fails with "cairo.h not found" or "Package cairo
+    was not found in the pkg-config search path" -- a confusing failure
+    that does not mention cairo as the missing piece. Checked before the
+    pip step for that reason. Windows installs pycairo from a prebuilt
+    wheel, so there is nothing to check there.
+
+    Returns True if the development files are found (or not needed). """
+    if sys.platform.startswith("win"):
+        return True
+    if shutil.which("pkg-config") is None:
+        return False
+    return subprocess.run(["pkg-config", "--exists", "cairo"]).returncode == 0
+
+
+def cairo_install_command():
+    """ [EN] The shell command that installs the cairo development files on
+    this machine, or None when no supported package manager is found.
+    Linux: apt (Debian/Ubuntu), dnf (Fedora/RHEL) or pacman (Arch). macOS:
+    Homebrew. The Python headers are included because pycairo's build
+    needs them too (the same Python the installer runs under). """
+    if sys.platform.startswith("win"):
+        return None
+    if is_macos():
+        return "brew install cairo pkg-config" if shutil.which("brew") else None
+    if shutil.which("apt-get"):
+        return "sudo apt-get install -y libcairo2-dev pkg-config python3-dev"
+    if shutil.which("dnf"):
+        return "sudo dnf install -y cairo-devel pkgconf-pkg-config python3-devel"
+    if shutil.which("pacman"):
+        return "sudo pacman -S --needed cairo pkgconf"
+    return None
+
+
+def ensure_cairo_native():
+    """ [EN] Makes sure the cairo development files are installed, as far as
+    the installer can do it itself. Shows the exact command for this system
+    and, in an interactive run, asks before running it: the command needs
+    sudo, so it is never run unattended -- unlike the pip packages, which
+    the non-interactive mode installs without asking. When the command is
+    unknown (no supported package manager) it only prints what to install.
+
+    Returns True when cairo is available afterwards. """
+    if check_cairo_native():
+        return True
+    command = cairo_install_command()
+    if command is None:
+        print(c_warn(
+            "\nThe cairo development files (pkg-config 'cairo') were not found, and "
+            "no supported package manager was detected. Install libcairo2-dev (Debian/"
+            "Ubuntu), cairo-devel (Fedora), cairo (Arch/Homebrew) or cairo from conda-"
+            "forge, together with pkg-config, then re-run this installer."
+        ))
+        return False
+    print(c_warn("\nThe cairo development files are required to build the Python cairo "
+                 "binding (pycairo). Install them with:"))
+    print("    " + c_info(command))
+    if NON_INTERACTIVE:
+        print(c_warn("Non-interactive run: not running sudo commands. Run the command above, "
+                     "then re-run this installer."))
+        return False
+    if not ask_yes_no("\nWould you like the installer to run that command for you? "
+                      "(it will ask for your sudo password)"):
+        return False
+    # [EN] No capture: sudo has to read the password from this terminal.
+    subprocess.run(command, shell=True)
+    importlib.invalidate_caches()
+    if check_cairo_native():
+        print(c_ok("cairo development files installed."))
+        return True
+    print(c_error("The cairo development files are still not found after the install."))
+    return False
+
+
 def check_external_libraries(auto_install=False):
     """ Checks required external Python libraries (see PYTHON_LIBRARIES
     above, plus MACOS_PYTHON_LIBRARIES on macOS), PLUS the GTK3 system
@@ -1424,6 +1502,16 @@ def check_external_libraries(auto_install=False):
     only ever prints the exact command to run. """
 
     print(c_header("\nChecking required Python packages...\n"))
+
+    # [EN] Before the pip loop: pycairo is compiled against the native cairo
+    # files, so those have to be there first (see check_cairo_native()).
+    cairo_native_ok = check_cairo_native()
+    if not cairo_native_ok:
+        cairo_native_ok = ensure_cairo_native()
+    if cairo_native_ok:
+        print(f"cairo development files (pkg-config) : {c_ok('OK')}")
+    else:
+        print(f"cairo development files (pkg-config) : {c_error('NOT FOUND')}")
 
     missing_pip_names = []
 
@@ -1475,7 +1563,7 @@ def check_external_libraries(auto_install=False):
         else:
             print(f"Xcode Command Line Tools : {c_error('NOT FOUND')}")
 
-    if not missing_pip_names and gtk3_ok and glfw_native_ok and xcode_clt_ok:
+    if not missing_pip_names and gtk3_ok and glfw_native_ok and xcode_clt_ok and cairo_native_ok:
         print(c_ok("\n✓ All required Python packages and system dependencies were found."))
         return True
 
@@ -1535,6 +1623,10 @@ def check_external_libraries(auto_install=False):
                 return False
 
             print(result.stderr)
+            if "pycairo" in missing_pip_names and "cairo" in (result.stderr or "").lower():
+                print(c_warn("\npycairo failed to build: it needs the cairo development files."))
+                if cairo_install_command():
+                    print("Install them with:\n    " + c_info(cairo_install_command()))
             print(c_error("\nERROR: pip install failed. Please install the packages manually."))
             return False
 

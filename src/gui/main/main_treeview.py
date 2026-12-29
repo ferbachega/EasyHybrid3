@@ -398,6 +398,63 @@ class EasyHybridMainTreeView(Gtk.TreeView):
         self.refresh_trajectory_scalebar()
         self.main.vm_session.vm_glcore.queue_draw()
 
+    def set_system_objects_visible(self, system_e_id, visible):
+        """Shows or hides EVERY visualizable object of one system.
+
+        Walks the descendants of the system's row (objects and, nested
+        under them, surfaces) and sets the V checkbox of each one, exactly
+        as on_cell_visible_toggled() would -- but in a single pass, so the
+        sequence viewer and the 3D view are refreshed once at the end
+        instead of once per object. Objects with no row under the system
+        (e.g. Builder objects, which sit at root level) are left alone.
+
+        Returns the list of object ids whose visibility actually changed.
+        """
+        system_iter = self.main.system_treeview_iters.get(system_e_id)
+        if system_iter is None or not self.treestore.iter_is_valid(system_iter):
+            return []
+        return self._set_visible_under(system_iter, visible)
+
+    def set_all_objects_visible(self, visible):
+        """Shows or hides EVERY visualizable object in the treeview, of
+        every system (and the Builder's root-level objects too).
+
+        Returns the list of object ids whose visibility actually changed.
+        """
+        return self._set_visible_under(None, visible)
+
+    def _set_visible_under(self, parent_iter, visible):
+        """Sets the V checkbox (and vobject.active) of every object row
+        below parent_iter, recursively. parent_iter=None means the whole
+        tree. Rows with no V checkbox (system headers, sentinel -1) are
+        skipped. Refreshes the sequence viewer and the 3D view once, at
+        the end, and only if something changed.
+        """
+        visible = bool(visible)
+        changed = []
+
+        def walk(parent):
+            child = self.treestore.iter_children(parent)
+            while child is not None:
+                vobject_id = self.treestore[child][1]
+                vobject = self.main.vm_session.vm_objects_dic.get(vobject_id)
+                if vobject is not None and self.treestore[child][5]:
+                    if bool(self.treestore[child][6]) != visible:
+                        self.treestore[child][6] = visible
+                        vobject.active = visible
+                        changed.append(vobject_id)
+                walk(child)
+                child = self.treestore.iter_next(child)
+
+        walk(parent_iter)
+
+        if changed:
+            self.main.bottom_notebook.seqview.refresh_vobject_sequence_list(
+                self.main.vm_session.vm_objects_dic)
+            self.refresh_trajectory_scalebar()
+            self.main.vm_session.vm_glcore.queue_draw()
+        return changed
+
     def set_active_system(self, e_id):
         """This function activates a system using the e_id as input."""
         for i, row in enumerate(self.treestore):

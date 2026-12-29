@@ -97,6 +97,9 @@ HOME             = os.environ.get('HOME')
 PDYNAMO3_SCRATCH = os.environ.get('PDYNAMO3_SCRATCH')
 
 
+from util.window_parent import attach_to_main
+
+
 class EasyHybridSetupQCModelWindow:
     """ Class doc """
     
@@ -174,7 +177,7 @@ class EasyHybridSetupQCModelWindow:
             self.builder.connect_signals(self)
             
             self.window = self.builder.get_object('SetupQCModelWindow')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main_session)
             
             #self.window.set_default_size(400, 150)
             self.vismol_object = vismol_object

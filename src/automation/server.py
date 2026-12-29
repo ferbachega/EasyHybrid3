@@ -32,6 +32,7 @@ import time
 import traceback
 
 from automation import events
+from automation import journal
 from automation import settings as ai_settings
 from automation.api import APIError, AutomationAPI, _jsonable, command_schemas
 
@@ -291,6 +292,10 @@ class ControlServer:
             reply.update(ok=False, error="Bad arguments for {}: {}".format(method, error))
         except Exception as error:
             reply.update(ok=False, error="{}: {}".format(type(error).__name__, error), traceback=traceback.format_exc())
+        # . journal: keep the commands that succeeded (or are waiting on a dialog) so
+        # export_script can write them out as a replayable script.
+        if (reply.get("ok") or reply.get("pending")) and method:
+            journal.record(method, params)
         reply["events"] = events.since(seq0)
         if self.settings.get("compact_json"):
             reply = _strip_empty(reply)

@@ -270,7 +270,8 @@ class AnalysisPlot(Gtk.DrawingArea):
                     row_labels=None, col_labels=None, value_label="value", overlays=None):
         """overlays (2026-10-23): [{"cells": [(row, col), ...] (cell units, floats allowed),
         "style": "box" | "path" | "dots", "color": (r, g, b), "width": px}] drawn on top.
-        nan cells are grey (no data)."""
+        nan and inf cells are grey (no data): an inf must not set the colour range."""
+        matrix = [[v if math.isfinite(v) else float('nan') for v in row] for row in matrix]
         rows = len(matrix)
         cols = len(matrix[0]) if rows else 0
         flat = [v for row in matrix for v in row if v == v]

@@ -31,7 +31,6 @@ class PESMatrixEditWindow:
 
         self.window = Gtk.Window(title='Edit PES Matrix')
         self.window.set_transient_for(self.pes.window)
-        self.window.set_keep_above(True)
         self.window.set_border_width(8)
         self.window.set_default_size(380, -1)
         self.window.connect('delete-event', self._on_delete_event)

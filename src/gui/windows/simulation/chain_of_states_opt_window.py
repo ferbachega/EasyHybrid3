@@ -44,6 +44,9 @@ VISMOL_HOME = os.environ.get('VISMOL_HOME')
 HOME        = os.environ.get('HOME')
 
 ##====================================================================================
+from util.window_parent import attach_to_main
+
+
 class ChainOfStatesOptWindow(Gtk.Window):
     """ Class doc """
     
@@ -77,7 +80,7 @@ class ChainOfStatesOptWindow(Gtk.Window):
             self.window = self.builder.get_object('chain_of_states_opt_window')
             self.window.set_title('Nudged Elastic Band (NEB)')
             #self.window.set_default_size(500, 600)
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
             #'''--------------------------------------------------------------------------------------------'''
 
 

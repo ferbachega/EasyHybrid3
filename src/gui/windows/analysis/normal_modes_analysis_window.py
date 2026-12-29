@@ -49,6 +49,9 @@ VISMOL_HOME = os.environ.get('VISMOL_HOME')
 HOME        = os.environ.get('HOME')
 
 
+from util.window_parent import attach_to_main
+
+
 class NormalModesAnalysisWindow(Gtk.Window):
     """ Class doc """
     def __init__(self, main = None, system_liststore = None ):
@@ -82,7 +85,7 @@ class NormalModesAnalysisWindow(Gtk.Window):
             self.window = self.builder.get_object('window')
             self.window.set_default_size(390, 600)
             self.window.set_title('Normal Modes')  
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
             
             
             
@@ -774,7 +777,7 @@ class TreeViewMenu:
             dprint('key: ', self.key, 'e_id: ',self.e_id)
             self.window = Gtk.Window()
             self.window.connect('destroy', self.destroy)
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
             self.entry  = Gtk.Entry()
             
             self.entry.connect('activate', self.rename)

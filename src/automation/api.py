@@ -211,6 +211,16 @@ def parse_indices(spec):
     return [int(i) for i in spec]
 
 
+def _cv_atoms(spec):
+    """ Atoms of a collective variable: a flat list ([1, 4]), a list of groups ([[0, 1], [5]]) or
+    groups as text ("0-1; 5"). """
+    if isinstance(spec, str) and ";" in spec:
+        return [parse_indices(part) for part in spec.split(";") if part.strip()]
+    if isinstance(spec, (list, tuple)) and spec and all(isinstance(g, (list, tuple)) for g in spec):
+        return [parse_indices(list(g)) for g in spec]
+    return parse_indices(spec) or []
+
+
 class AutomationAPI:
     """ Commands of the EasyHybrid control server. """
 
@@ -395,11 +405,13 @@ class AutomationAPI:
 
     @staticmethod
     def _remote_args(parameters, scope):
-        """ remote / remote_cpus arguments of a simulation command -> parameters. """
+        """ remote / remote_cpus / array_tasks arguments of a simulation command -> parameters. """
         if scope.get("remote"):
             parameters["remote"] = scope["remote"]
         if scope.get("remote_cpus"):
             parameters["remote_cpus"] = int(scope["remote_cpus"])
+        if scope.get("array_tasks"):
+            parameters["array_tasks"] = int(scope["array_tasks"])
 
     def _start(self, parameters, vobject, system):
         """ run_simulation() with the active system = vobject's system;
@@ -580,6 +592,26 @@ class AutomationAPI:
             self.main.session_filename = path
         return {"new_systems": sorted(self._system_ids() - before_s),
                 "new_objects": sorted(set(self.vm_session.vm_objects_dic) - before_o)}
+
+    @off_main_thread
+    def fetch_structure(self, source, identifier, load=True):
+        """ Downloads a structure from the PDB or the AlphaFold DB (File > Fetch Structure).
+
+        The file goes to ~/.easyhybrid/fetched/ and, with load=true, opens as File > Open does.
+
+        Args:
+          source: "pdb" (PDB id, e.g. 1AKI) or "alphafold" (UniProt accession, e.g. P69905)
+          identifier: the id or accession
+          load: open the downloaded file as a new system (default true)
+        """
+        from util.structure_fetch import FetchError, fetch
+        try:
+            path = fetch(str(source).lower(), str(identifier))
+        except FetchError as error:
+            raise APIError(str(error))
+        if not load:
+            return {"path": path}
+        return dict(self._on_main(lambda: self.load(path)), path=path)
 
     def new_system(self, coordinates, force_field="other", name=None, tag="molsys", topology=None,
                    parameters=None, parameter_folder=None):
@@ -933,6 +965,173 @@ class AutomationAPI:
         self._remote_args(parameters, locals())
         return self._start(parameters, vobject, system)
 
+    def metadynamics(self, atoms, cv="distance", obj=None, sys=None, frame=None, sigma=0.1, height=1.0, pace=50,
+                     steps=10000, time_step=0.001, temperature=300.0, collision_frequency=25.0,
+                     bias_factor=None, cv_r0=3.0, cv_n=6, cv_m=12, cv_axis="z",
+                     name=None, folder=None, save_frequency=100, log_frequency=500, seed=None, wait=None):
+        """ Metadynamics on a collective variable (Simulate > Metadynamics). Returns the job; see wait.
+
+        Gaussian hills are added to the bias every pace steps at the current value of the collective
+        variable, during a Langevin MD. Output (in <folder>/<name>/): hills.dat (each hill), fes.dat (free
+        energy along the variable, minimum = 0), and the trajectory. A bias that keeps growing after the free
+        energy is flat means the variable is not yet well explored: with bias_factor (well-tempered) the hills
+        shrink as the bias grows.
+
+        The collective variables (sigma is in the units of the variable):
+          distance             two atoms; A
+          angle                three atoms, the angle at the middle one; degrees
+          dihedral             four atoms; degrees; periodic (the hills wrap around -180/180)
+          com_distance         distance between the centres of mass of two groups; A
+          distance_difference  d(a,b) - d(c,d) for four atoms: a bond breaking or forming; A
+          coordination         sum of switching functions s(r) = (1-(r/r0)^n)/(1-(r/r0)^m) between two groups;
+                               dimensionless (cv_r0, cv_n, cv_m)
+          gyration             radius of gyration of one group; A
+          axis_distance        the projection of the distance a -> b on an axis (cv_axis: x, y or z); A
+          rmsd                 RMSD of one group to its positions at the start of the run, after superposition; A
+
+        Args:
+          atoms: the atoms, 0-based and in order. "picking" takes the picked atoms #1-#4 (atom variables), and
+            "viewing" the atoms selected in the 3D view (one group: gyration and rmsd). A flat list for the atom CVs (2 for distance and axis_distance,
+            3 for angle, 4 for dihedral and distance_difference), e.g. [1, 4]. A list of groups for com_distance and
+            coordination (two groups), e.g. [[0, 1, 2], [10, 11]], or the text "0-2; 10-11". gyration and rmsd take
+            one group, flat or as [[...]]. Or EasyHybrid selection criteria (as the Terminal's select: chain, resi,
+            resn, name, symbol, and not_* to exclude), one slot per atom or group separated by ";", e.g.
+            "resi=1 name=CA ; resi=4 name=CA" or "resi=0-2 ; resi=9-10". Each slot of an atom CV must match one atom.
+          cv: the collective variable: distance, angle, dihedral, com_distance, distance_difference, coordination,
+            gyration, axis_distance or rmsd
+          cv_r0: coordination: the switching distance r0, A
+          cv_n: coordination: the exponent n of the numerator (integer >= 1)
+          cv_m: coordination: the exponent m of the denominator (integer > n)
+          cv_axis: axis_distance: x, y or z
+          sigma: width of a hill, in the units of the variable
+          height: height of a hill, kJ/mol (0 gives plain MD, with the same output)
+          pace: steps between hills
+          bias_factor: well-tempered bias factor gamma (> 1); None = standard metadynamics
+          save_frequency: steps between saved frames
+          wait: wait for the job and return its result in this call (default: the AI settings)
+        """
+        import random
+        from ehbackend.p_methods.metadynamics import make_cv, normalise_cv_atoms, CV_NAMES, CV_SPECS
+        if cv not in CV_NAMES:
+            raise APIError("cv: one of %s." % ", ".join(CV_NAMES))
+        vobject = self._vobject(obj, sys)
+        source = str(atoms).strip().lower()
+        if source in ("picking", "viewing"):             # . the picked atoms #1-#4, or the viewing selection
+            from util.atom_selection import picked_atoms, viewing_atoms
+            try:
+                ids = (picked_atoms if source == "picking" else viewing_atoms)(self.vm_session, vobject)
+            except ValueError as exc:
+                raise APIError("atoms: %s" % exc)
+            if not ids:
+                raise APIError("atoms: no atoms in the %s selection." % (
+                    "picking (pick the atoms in order, #1 to #4)" if source == "picking" else "viewing"))
+            if CV_SPECS[cv][0] == "groups":
+                if source == "picking":
+                    raise APIError("atoms: the picked atoms are for atom variables; %s takes groups: use viewing "
+                                   "(gyration, rmsd), criteria or indices (\"0-2; 9-10\")" % cv)
+                if cv not in ("gyration", "rmsd"):
+                    raise APIError("atoms: %s needs two groups: use criteria or indices (\"0-2; 9-10\")" % cv)
+                spec = [ids]
+            else:
+                spec = ids
+        elif "=" in str(atoms):                          # . EasyHybrid selection criteria (see util/atom_selection.py)
+            from util.atom_selection import resolve_slots
+            try:
+                slots = resolve_slots(atoms, vobject)
+            except ValueError as exc:
+                raise APIError("atoms: %s" % exc)
+            if CV_SPECS[cv][0] == "groups":
+                spec = slots
+            else:
+                several = [i + 1 for i, slot in enumerate(slots) if len(slot) != 1]
+                if several:
+                    raise APIError("atoms: slot(s) %s of %s match more than one atom; add name=, symbol= or resi= to "
+                                   "narrow them" % (", ".join(map(str, several)), cv))
+                spec = [slot[0] for slot in slots]
+        else:
+            spec = _cv_atoms(atoms)
+        try:
+            spec = normalise_cv_atoms(cv, spec)
+            if cv != "rmsd":                             # . the rmsd needs the coordinates: checked when it runs
+                make_cv(cv, spec, r0=float(cv_r0), n=int(cv_n), m=int(cv_m), axis=str(cv_axis))
+        except ValueError as exc:
+            raise APIError(str(exc))
+        if float(sigma) <= 0 or float(height) < 0 or int(pace) < 1:
+            raise APIError("sigma must be positive, height not negative and pace at least 1.")
+        if bias_factor is not None and float(bias_factor) <= 1.0:
+            raise APIError("bias_factor (gamma) must be greater than 1.")
+        _, system = self._system(vobject.e_id)
+        self._use_coordinates(vobject, frame)
+        folder = self._folder(folder, system)
+        name = self._unique_name(folder, name or "metadynamics")
+        if spec and isinstance(spec[0], list):
+            bias_atoms = tuple(tuple(g) for g in spec)
+        else:
+            bias_atoms = tuple(spec)
+        parameters = {
+            "simulation_type": "Metadynamics", "integrator": "Langevin", "logFrequency": int(log_frequency),
+            "seed": int(seed) if seed is not None else random.randint(1, 10 ** 6), "steps": int(steps),
+            "timeStep": float(time_step), "folder": folder, "temperatureStart": float(temperature),
+            "temperature": float(temperature), "temperatureControl": True,
+            "collisionFrequency": float(collision_frequency), "trajectories": None,
+            "trajectory_name": name, "trajectory_format": ".ptGeo", "trajectory_frequency": int(save_frequency),
+            "bias_cv": str(cv), "bias_atoms": bias_atoms, "bias_sigma": float(sigma), "bias_height": float(height),
+            "bias_pace": int(pace), "bias_factor": float(bias_factor) if bias_factor else None,
+            "bias_cv_options": {"r0": float(cv_r0), "n": int(cv_n), "m": int(cv_m), "axis": str(cv_axis)},
+            "restraints": None,
+        }
+        job = self._start(parameters, vobject, system)
+        job["results"] = os.path.join(folder, name)     # . hills.dat, fes.dat and the trajectory are here
+        return job
+
+    def metadynamics_analysis(self, folder, sys=None, trajectory=True, export=True):
+        """ Analysis of a metadynamics run: the free energy rebuilt along the run (convergence), its minima and
+        barriers, the statistics of the hills, and the frames of the trajectory (the variable, the bias, the RMSD to
+        the first frame, the radius of gyration and the displacement of each atom). Returns the summary.
+
+        Args:
+          folder: the run folder (the <name> folder, with run.json, hills.dat and fes.dat; see Simulate > Metadynamics)
+          sys: system id for the trajectory (default: the active system; it must have the atoms of the run)
+          trajectory: read the frames of the trajectory (False: only the hills and the profile)
+          export: write analysis/summary.json, analysis/convergence.csv and analysis/trajectory.csv in the folder
+        """
+        import csv
+        import json
+        from util import metadynamics_analysis as ma
+        try:
+            run = ma.load_run(folder)
+        except (OSError, ValueError) as exc:
+            raise APIError(str(exc))
+        traj = None
+        if trajectory:
+            _, system = self._system(sys)
+            try:
+                traj = ma.trajectory_data(run, system)
+            except (OSError, ValueError) as exc:
+                raise APIError("Trajectory: {}".format(exc))
+        conv = ma.convergence(run)
+        result = ma.summary(run, traj=traj, conv=conv)
+        if export:
+            out = os.path.join(folder, "analysis")
+            os.makedirs(out, exist_ok=True)
+            with open(os.path.join(out, "summary.json"), "w", encoding="utf-8") as f:
+                json.dump(result, f, indent=1)
+            with open(os.path.join(out, "convergence.csv"), "w", newline="", encoding="utf-8") as f:
+                w = csv.writer(f)
+                w.writerow(["cv (%s)" % run.unit] + ["F at %.0f%% (%d hills)" % (100 * fr, n)
+                                                     for fr, n in zip(conv["fractions"], conv["hills"])])
+                for k, x in enumerate(conv["grid"]):
+                    w.writerow([x] + [float(p[k]) for p in conv["profiles"]])
+            if traj is not None:
+                with open(os.path.join(out, "trajectory.csv"), "w", newline="", encoding="utf-8") as f:
+                    w = csv.writer(f)
+                    w.writerow(["step", "time (ps)", "cv (%s)" % run.unit, "bias (kJ/mol)", "rmsd (A)", "rg (A)"])
+                    for i in range(len(traj["step"])):
+                        w.writerow([int(traj["step"][i]), float(traj["time"][i]), float(traj["cv"][i]),
+                                    float(traj["bias"][i]), float(traj["rmsd"][i]), float(traj["rg"][i])])
+            result["export"] = out
+        return result
+
     def neb(self, reactant, product, reactant_frame=None, product_frame=None, images=11, max_iterations=600,
             rms_gradient=0.1, spring=500.0, spline=True, name="neb", folder=None, cpus=1, wait=None,
             remote=None, remote_cpus=None):
@@ -974,21 +1173,21 @@ class AutomationAPI:
         self._remote_args(parameters, locals())
         return self._start(parameters, v1, system)
 
-    def feneb(self, rc1, rc2=None, obj=None, sys=None, frame=None, images=None,
+    def feneb(self, rc1=None, rc2=None, obj=None, sys=None, frame=None, images=None,
               steps_eq=2000, steps_dc=5000, time_step=0.001, temperature=300.0,
               collision_frequency=25.0, max_iterations=50, force_tolerance=2.0,
               spring=10.0, write_every_iteration=False, cpus=1, name="feneb", folder=None, wait=None,
-              seed=None, optimizer="fire", tangent=None, force_metric=None, resume_from=None):
+              seed=None, optimizer="fire", tangent=None, force_metric=None, resume_from=None,
+              band=None, cartesian=None, cartesian_force=1046.0, remote=None, remote_cpus=None,
+              remove_rotation_translation=True):
         """ Free-energy nudged elastic band (Simulate > FENEB). Returns the job; see wait, job_summary.
 
         Builds an initial band from rc1 (+ rc2 for a 2D band): nsteps images,
         dminimum + dincre*i each, the same windowing scan()/umbrella() already
         use. The band then relaxes toward the minimum free-energy path: each
         image resamples with a short restrained MD segment every outer
-        iteration, instead of the energy gradient neb() uses. Feed the job's
-        folder's "image_NN.ptRes" files to wham() for the free-energy profile
-        (the fixed endpoint images are sampled for this too, not just the
-        interior ones that actually move).
+        iteration, instead of the energy gradient neb() uses. The profile integrates sampled mean forces
+        along the band, including the two fixed endpoints.
 
         Args:
           rc1, rc2: reaction coordinates as in scan() (type/atoms/step/nsteps/force_constant)
@@ -1005,6 +1204,15 @@ class AutomationAPI:
           spring: NEB-style spring force constant between images
           write_every_iteration: also keep a numbered trajectory copy per iteration (debugging)
           cpus: images in the same iteration sampled in parallel, one worker process per image
+          band: folder of frames (a multi-frame object or a band written by an earlier run, one image per
+            frame, e.g. "initial_band.ptGeo"): the band is read from it ("From Trajectory")
+          cartesian: atoms (0-based, "0-15,20" or a list) whose raw Cartesian coordinates are the reaction
+            coordinate (the paper's literal RCS, 3 dimensions per atom); needs band. Use instead of rc1.
+          remove_rotation_translation: remove rigid-body motion during MD (default True).
+            Set False to retain it for absolute Cartesian restraints. Resume uses checkpoint settings.
+          cartesian_force: force constant of each Cartesian dimension, kJ/mol/A^2 (cartesian only)
+          remote: run on this remote machine (see remotes); default: Simulate > Run Simulations On
+          remote_cpus: CPUs requested from the remote machine (default: its profile)
           wait: wait for the job and return its result in this call (default: the AI settings)
         """
         vobject = self._vobject(obj, sys)
@@ -1012,12 +1220,35 @@ class AutomationAPI:
         f = self._use_coordinates(vobject, frame)
         folder = self._folder(folder, system)
         name = self._unique_name(folder, name, suffix="")
-        rc1d = self._rc(rc1, vobject, f, system)
-        if images:
-            rc1d["nsteps"] = int(images)
+        input_type = 0
+        source_folder = None
+        if cartesian is not None:
+            if not band:
+                raise APIError("cartesian needs band: the folder of the frames that gives each image.")
+            atoms = parse_indices(cartesian)
+            if not atoms:
+                raise APIError("cartesian needs at least one atom.")
+            source_folder = self._folder(band, system)
+            n_frames = len([x for x in os.listdir(source_folder) if x.startswith("frame") and x.endswith(".pkl")])
+            if n_frames < 2:
+                raise APIError("band folder has no frame*.pkl files: {}".format(source_folder))
+            rc1d = {"rc_type": "cartesian_tether", "ATOMS": atoms,
+                    "ATOM_NAMES": ["X"] * len(atoms), "force_constant": float(cartesian_force),
+                    "dminimum": 0.0, "nsteps": n_frames}
+            input_type = 1
+        else:
+            if rc1 is None:
+                raise APIError("rc1 is required (or cartesian with band).")
+            rc1d = self._rc(rc1, vobject, f, system)
+            if images:
+                rc1d["nsteps"] = int(images)
+            if band:
+                source_folder = self._folder(band, system)
+                input_type = 1
         parameters = {
             "seed": None if seed is None else int(seed), "optimizer": optimizer, "tangent": tangent,
             "forceMetric": force_metric, "resumeFrom": resume_from,
+            "removeRotationTranslation": bool(remove_rotation_translation),
             "simulation_type": "FENEB", "RC1": rc1d, "RC2": None, "folder": folder,
             "trajectory_name": name, "vobject_name": name,
             "equilibrationSteps": int(steps_eq), "productionSteps": int(steps_dc),
@@ -1025,12 +1256,13 @@ class AutomationAPI:
             "collisionFrequency": float(collision_frequency), "maxIterations": int(max_iterations),
             "forceTolerance": float(force_tolerance), "springForceConstant": float(spring),
             "writeTrajectoriesEveryIteration": bool(write_every_iteration),
-            "NmaxThreads": int(cpus),
+            "NmaxThreads": int(cpus), "input_type": input_type, "source_folder": source_folder,
         }
         if rc2:
             rc2d = self._rc(rc2, vobject, f, system)
             rc2d["nsteps"] = rc1d["nsteps"]
             parameters["RC2"] = rc2d
+        self._remote_args(parameters, locals())
         return self._start(parameters, vobject, system)
 
     def simulate(self, parameters, obj=None, sys=None, frame=None):
@@ -1292,8 +1524,8 @@ class AutomationAPI:
                  integrator="Langevin", temperature=300.0, collision_frequency=25.0, temperature_coupling=0.1,
                  optimize=False, opt_max_iterations=600, opt_rms_gradient=0.1, save_frequency=100,
                  log_frequency=10, name="umbrella", folder=None, seed=None, wait=None,
-                 remote=None, remote_cpus=None, adaptive=False, overlap_tolerance=0.03, d_tolerance=0.5,
-                 alpha=0.5, k_max_factor=1.5, max_adaptive_iterations=5, max_new_windows=20,
+                 remote=None, remote_cpus=None, array_tasks=None, adaptive=False, overlap_tolerance=0.03,
+                 d_tolerance=0.5, alpha=0.5, k_max_factor=1.5, max_adaptive_iterations=5, max_new_windows=20,
                  insertion_mode="point"):
         """ Umbrella sampling (Simulate > Umbrella Sampling). Returns the job; see wait, us_check, wham.
 
@@ -1331,6 +1563,10 @@ class AutomationAPI:
             (cheaper, the grid becomes irregular); "row_column" inserts a whole new
             row or column (one window per existing value of the other coordinate),
             keeping the grid rectangular at the cost of more windows per fix.
+          remote: remote machine for the run (see remotes); needs SLURM
+          array_tasks: split the windows over this many SLURM array tasks on the remote machine (each
+            task runs some windows, on any node; results are merged when all tasks end). Needs remote, a
+            parallel umbrella (one frame per window) and not adaptive; cpus = CPUs per task
           wait: wait for the job and return its result in this call (default: the AI settings)
         """
         import random
@@ -1437,13 +1673,14 @@ class AutomationAPI:
 
     @off_main_thread
     def us_check(self, folder=None, sys=None, job=None, halves=True, detail=None):
-        """ Diagnostics of an umbrella sampling run, as the Umbrella Sampling Browser computes them.
+        """ Diagnostics of an umbrella sampling run.
 
         Per window: target, mean, std, deviation (|mean - target| in units of
         the restraint width sqrt(kT/2k); above 3 the window slid away), drift
         between halves, samples. Neighbour overlaps (below 0.03 WHAM cannot
         connect them). With halves, the PMF of each half of the data
-        (own WHAM) and their largest difference (convergence).
+        on a shared WHAM grid, each shifted to its minimum on common support
+        (within targets for 1D), and their largest difference.
 
         Args:
           folder: the run folder (or sys and job of the umbrella sampling)
@@ -1482,17 +1719,21 @@ class AutomationAPI:
             issues.append("{} neighbour pair(s) with overlap < 0.03: gaps WHAM cannot bridge (add windows or "
                           "lower the force constant)".format(len(low)))
         if halves:
-            centers, F1 = run.wham(part=(0.0, 0.5))
-            _, F2 = run.wham(part=(0.5, 1.0))
-            D = np.abs(np.asarray(F2) - np.asarray(F1))
-            whole = float(np.nanmax(D)) if np.isfinite(D).any() else None
-            # . the histogram ends are thinly sampled: judge between the first and last targets
-            largest = whole
+            centers, F1 = run.wham(part=(0.0, 0.5), shared_grid=True)
+            _, F2 = run.wham(part=(0.5, 1.0), shared_grid=True)
+            # Compare identical coordinates. Reference both profiles to their minima
+            # on the same supported domain so a sparse tail cannot set either zero.
+            inside = np.isfinite(F1) & np.isfinite(F2)
             if run.dims == 1:
                 targets = sorted(t[0] for t in (run.target(k) for k in run.keys) if t)
-                inside = (np.asarray(centers) >= targets[0]) & (np.asarray(centers) <= targets[-1]) & np.isfinite(D)
-                if inside.any():
-                    largest = float(D[inside].max())
+                inside &= (centers >= targets[0]) & (centers <= targets[-1])
+            whole = largest = None
+            if inside.any():
+                D = np.abs((F2 - F2[inside].min()) - (F1 - F1[inside].min()))
+                whole = float(np.nanmax(D))
+                largest = float(D[inside].max())
+            else:
+                issues.append("no common sampled bins for the two PMF halves")
             out["halves_largest_difference"] = None if whole is None else round(whole, 2)
             out["halves_difference_within_targets"] = None if largest is None else round(largest, 2)
             if largest is not None and largest > 4.0:
@@ -1509,6 +1750,76 @@ class AutomationAPI:
         return out
 
     @off_main_thread
+    def mbar(self, folder=None, sys=None, job=None, bins=100, temperature=None, name="mbar", resamples=0,
+             detail=None):
+        """ PMF of an umbrella sampling run by MBAR (multistate Bennett acceptance ratio), as numbers.
+
+        Uses every window at once (all their samples, each with its own bias); compare with wham.
+        Writes <run>/mbar/<name>_pmf.dat (RC, PMF in kJ/mol) and, for each neighbouring pair of
+        windows, the free-energy difference by BAR (bar_differences: a check of the overlap).
+        1D runs only.
+
+        Args:
+          folder: the run folder (or sys and job of the umbrella sampling)
+          bins: bins of the PMF along RC1
+          temperature: K (default: that of the run)
+          resamples: bootstrap resamples of each window for the error bars (0 = none; 200 is usual)
+          detail: "summary" (no PMF arrays; they are in pmf_file) or "full" (default: the AI settings)
+        """
+        import glob
+        import re
+        import numpy as np
+        from util import free_energy_estimators as fe
+        from ehbackend.us_data import USRun, read_ptres
+        folder = self._us_folder(folder, sys, job)
+        run = USRun(folder)
+        if run.dims != 1:
+            raise APIError("mbar works on 1D umbrella runs (this run has {} reaction coordinates).".format(run.dims))
+        files = sorted(glob.glob(os.path.join(folder, "data_collection", "window*.ptRes")),
+                       key=lambda f: int(re.findall(r"window(\d+)", os.path.basename(f))[0]))
+        if len(files) < 2:
+            raise APIError("MBAR needs at least two windows in {}.".format(os.path.join(folder, "data_collection")))
+        temperature = float(temperature or run.temperature)
+        kT = 0.0083144626 * temperature
+        targets, forces, samples = [], [], []
+        for path in files:
+            target, force, values = read_ptres(path)
+            targets.append([target[0]])
+            forces.append([force[0]])
+            samples.append(values[:, :1])
+        result = fe.mbar(samples, np.array(targets), np.array(forces), kT)
+        if not result["converged"]:
+            raise APIError("The MBAR equations did not converge in {} iterations.".format(result["iterations"]))
+        out_folder = os.path.join(folder, "mbar")
+        os.makedirs(out_folder, exist_ok=True)
+        pmf_file = os.path.join(out_folder, "{}_pmf.dat".format(name))
+        errors = None
+        if int(resamples) > 1:
+            x, F, se, lo, hi = fe.bootstrap_pmf(samples, np.array(targets), np.array(forces), kT,
+                                                bins=int(bins), resamples=int(resamples))
+            errors = np.column_stack([se, lo, hi])
+        else:
+            x, F = fe.pmf_1d(result, bins=int(bins))
+        with open(pmf_file, "w") as f:
+            f.write("# RC1  PMF(kJ/mol)  (MBAR, {} windows, {} K)\n".format(len(files), temperature))
+            if errors is not None:
+                f.write("#  standard error, lower and upper 95 % (bootstrap, {} resamples)\n".format(int(resamples)))
+            for i, (xi, fi) in enumerate(zip(x, F)):
+                row = "{:14.6f} {:>14}".format(xi, "{:.6f}".format(fi) if np.isfinite(fi) else "nan")
+                if errors is not None:
+                    row += "".join(" {:>14}".format("{:.6f}".format(v) if np.isfinite(v) else "nan") for v in errors[i])
+                f.write(row + "\n")
+        ok = np.isfinite(F)
+        xs, Fs = x[ok], F[ok]
+        out = {"pmf_file": pmf_file, "unit": "kJ/mol", "windows": len(files), "converged": bool(result["converged"]),
+               "iterations": result["iterations"],
+               "window_free_energies": np.round(result["free_energy"] - result["free_energy"][0], 3).tolist(),
+               "bar_differences": np.round(fe.bar_pairs(samples, np.array(targets), np.array(forces), kT), 3).tolist()}
+        out.update(_profile_1d(xs, Fs))
+        if not self._summary(detail):
+            out.update({"RC1": np.round(xs, 4).tolist(), "PMF": np.round(Fs, 3).tolist()})
+        return out
+
     def wham(self, folder=None, sys=None, job=None, bins=100, bins_rc2=None, temperature=None,
              max_iterations=1000, rms_gradient=0.001, resamples=0, name="wham", path_from=None, path_to=None,
              detail=None):
@@ -2299,6 +2610,65 @@ class AutomationAPI:
                 changed.append(oid)
         return {"changed": changed, "visible": [v.index for v in self.vm_session.vm_objects_dic.values() if v.active]}
 
+    def set_system_visible(self, sys=None, visible=True):
+        """ Shows/hides every visualizable object of a system at once (surfaces included).
+        Same as the "Show / Hide Objects" entry of the system's right-click menu.
+
+        Args:
+          sys: system id (default: the active system)
+          visible: true/false
+        """
+        e_id, _ = self._system(sys)
+        changed = self.main.main_treeview.set_system_objects_visible(e_id, bool(visible))
+        return {"system": e_id, "changed": changed,
+                "visible": [v.index for v in self.vm_session.vm_objects_dic.values() if v.active]}
+
+    def set_all_visible(self, visible=True):
+        """ Shows/hides EVERY visualizable object, of every system (View > Show/Hide All Objects).
+
+        Args:
+          visible: true/false
+        """
+        changed = self.main.main_treeview.set_all_objects_visible(bool(visible))
+        return {"changed": changed,
+                "visible": [v.index for v in self.vm_session.vm_objects_dic.values() if v.active]}
+
+    def glycans(self, obj=None, sys=None, color=False, diagram=None):
+        """ Glycan (SNFG) analysis of an object: sugar residues, glycosidic linkages, the tree.
+
+        Sugars are recognised by residue name (NAG, MAN, BMA, GAL, FUC, SIA, XYP, ...); the
+        linkages come from geometry (anomeric C1, or C2 for sialic acid, within bonding distance
+        of an O of another sugar). Options colour the sugar carbons with the SNFG colours and
+        write the 2D SNFG diagram (PNG).
+
+        Args:
+          obj: object id (default: the active system's object)
+          sys: system id (used when obj is not given)
+          color: true to colour the sugar carbons in the 3D view
+          diagram: PNG path for the 2D SNFG diagram
+        """
+        from util import glycan_snfg as gs
+        vobject = self._vobject(obj, sys)
+        tree = gs.snfg_tree(vobject)
+        sugars = tree["sugars"]
+        name = lambda i: "{} {}".format(sugars[i]["resn"], sugars[i]["resi"])
+        out = {
+            "sugars": [name(i) for i in range(len(sugars))],
+            "links": [{"parent": name(l["parent"]), "child": name(l["child"]),
+                       "linkage": ("{}-{}".format("2" if sugars[l["child"]]["cls"] == "Neu5Ac" else "1",
+                                                  l["position"]) if l["position"] is not None else "?")}
+                      for l in tree["links"]],
+            "roots": [name(i) for i in tree["roots"]],
+        }
+        if color:
+            groups = gs.carbon_colour_groups(tree)
+            for indexes, colour in groups:
+                self.vm_session.set_color_by_index(vobject, indexes, colour)
+            out["coloured_atoms"] = sum(len(indexes) for indexes, _ in groups)
+        if diagram:
+            out["diagram"] = gs.draw_diagram(tree, os.path.abspath(os.path.expanduser(str(diagram))))
+        return out
+
     def set_frame(self, frame):
         """ Shows a frame (all objects; trajectories and scans).
 
@@ -2311,6 +2681,139 @@ class AutomationAPI:
         except Exception:
             pass
         return {"frame": int(frame)}
+
+    def _render_preset(self, style="none", ao=False, halo=False, transparent_background=False, preset=None):
+        """RenderStylePreset from the export options (or a saved preset by name)."""
+        from vismol.gui.vismol_gtkwidget import FILTER_MODES, RENDER_PRESETS_DIR, RenderStylePreset
+        if preset:
+            preset_path = os.path.join(RENDER_PRESETS_DIR, "{}.json".format(preset))
+            if not os.path.isfile(preset_path):
+                raise APIError("No render preset '{}' (see {}).".format(preset, RENDER_PRESETS_DIR))
+            return RenderStylePreset.load(preset_path)
+        if style not in FILTER_MODES:
+            raise APIError("style must be one of {}.".format(", ".join(FILTER_MODES)))
+        return RenderStylePreset(name="api", filter_mode=style, filter_params={
+            "ao": bool(ao), "halo": bool(halo), "transparent_background": bool(transparent_background)})
+
+    @staticmethod
+    def _scale(scale):
+        scale = int(scale)
+        if not 1 <= scale <= 4:
+            raise APIError("scale must be between 1 and 4.")
+        return scale
+
+    def export_movie(self, path, obj=None, sys=None, first=0, last=None, stride=1, fps=10, scale=1,
+                     style="none", ao=False, halo=False, transparent_background=False, preset=None):
+        """ Exports a movie of a trajectory (View > Export Movie): one rendered frame per
+        trajectory frame, with the same styles and effects as export_image.
+
+        The format follows the path: .gif (always), .mp4 or .webm (need the ffmpeg program),
+        or a folder path for a PNG sequence. The 3D view shows every active object at the
+        frame being rendered; the view is restored to the original frame afterwards.
+
+        Args:
+          path: output file (.gif, .mp4, .webm) or folder (PNG sequence)
+          obj, sys: the object whose frames are rendered (default: the active system's object)
+          first, last, stride: frame range (0-based, last inclusive) and step
+          fps: frames per second
+          scale: resolution multiple (1-4)
+          style, ao, halo, transparent_background, preset: as export_image
+        """
+        from vismol.utils import render_export as rx
+        vobject = self._vobject(obj, sys)
+        render = self._render_preset(style, ao, halo, transparent_background, preset)
+        vsession = self.vm_session
+
+        def set_frame(i):
+            vsession.set_frame(int(i))
+
+        return rx.save_movie(self._capture, render, vobject.frames.shape[0], path, set_frame,
+                             current_frame=int(vsession.frame), first=first, last=last,
+                             stride=stride, fps=fps, scale=self._scale(scale))
+
+    def _capture(self, scale, needs_depth):
+        """The 3D view at `scale` (see VismolGTKWidget.capture_screenshot); GTK main thread."""
+        return self.vm_session.vm_widget.capture_screenshot(scale_factor=int(scale), return_depth=needs_depth)
+
+    def export(self, kind="image", path=None, obj=None, sys=None, scale=2, style="none", ao=False,
+               halo=False, transparent_background=False, preset=None, first=0, last=None, stride=1,
+               fps=10, region=None, frames=None, title=None):
+        """ Exports the 3D view or a figure: one entry point for the Export window's three outputs.
+
+        kind="image": the view as PNG, with a render style and effects (see export_image).
+        kind="movie": a trajectory as GIF / MP4 / WebM / PNG sequence (see export_movie).
+        kind="figure": the flat ball-and-stick figure of a region, one panel per frame (see render_structure).
+
+        Args:
+          kind: "image", "movie" or "figure"
+          path: output file (a folder for a PNG sequence of a movie)
+          obj, sys: the object (movie, figure)
+          scale: resolution multiple (image, movie: 1-4)
+          style, ao, halo, transparent_background, preset: render options (image, movie)
+          first, last, stride, fps: frame range and playback (movie)
+          region, frames, title: figure options (see render_structure)
+        """
+        if kind == "image":
+            return self.export_image(path=path, scale=scale, style=style, ao=ao, halo=halo,
+                                     transparent_background=transparent_background, preset=preset)
+        if kind == "movie":
+            return self.export_movie(path=path, obj=obj, sys=sys, first=first, last=last, stride=stride,
+                                     fps=fps, scale=scale, style=style, ao=ao, halo=halo,
+                                     transparent_background=transparent_background, preset=preset)
+        if kind == "figure":
+            return self.render_structure(obj=obj, sys=sys, region=region, frames=frames, title=title,
+                                         path=path)
+        raise APIError("kind must be 'image', 'movie' or 'figure'.")
+
+    def export_image(self, path, scale=2, style="none", ao=False, halo=False,
+                     transparent_background=False, preset=None):
+        """ Exports the 3D view with a render style: the same styles and effects as the
+        preview window (Export), without opening it.
+
+        Styles: "none" (raw view), "contour" (outline from the geometry), "pencil" (contour +
+        hatching), "outline" (black outline, original colours), "cartoon" (posterised + outline).
+        Effects combine with any style: ao (ambient occlusion), halo (depth halo),
+        transparent_background. A preset saved in the preview window (by name, see
+        ~/.VisMol/render_presets) overrides style and effects.
+
+        Args:
+          path: PNG file
+          scale: resolution multiple (1-4)
+          style: one of the styles above
+          ao, halo, transparent_background: true/false
+          preset: name of a saved render preset (overrides style and effects)
+        """
+        from vismol.utils import render_export as rx
+        render = self._render_preset(style, ao, halo, transparent_background, preset)
+        scale = self._scale(scale)
+        result = rx.save_still(self._capture, render, path, scale)
+        result["style"] = render.filter_mode
+        result["effects"] = [k for k in rx.EFFECTS if render.filter_params.get(k)]
+        result["preset"] = preset
+        return result
+
+    def export_script(self, path=None):
+        """ Writes the commands sent to the control server this session as a Python script that
+        replays them (the session journal, see automation/journal.py).
+
+        Read-only commands (state, atoms, screenshot...) are left out. Actions done by clicking in
+        the GUI are not journaled. Simulations are replayed with wait=true.
+
+        Args:
+          path: script file (default ~/.easyhybrid/scripts/session_<time>.py)
+        """
+        from automation import journal
+        if not path:
+            folder = os.path.join(os.path.expanduser("~"), ".easyhybrid", "scripts")
+            path = os.path.join(folder, "session_{}.py".format(time.strftime("%Y%m%d_%H%M%S")))
+        path = os.path.abspath(os.path.expanduser(str(path)))
+        return {"path": path, "commands": journal.export(path)}
+
+    def journal_clear(self):
+        """ Empties the session journal (the commands export_script would write). """
+        from automation import journal
+        journal.clear()
+        return {"cleared": True}
 
     def screenshot(self, path=None, target="viewer", scale=1, max_width=None):
         """ Saves a PNG of the 3D view or of a window (the AI can then look at it).
@@ -2354,6 +2857,71 @@ class AutomationAPI:
         except ImportError:
             pass
         return {"path": path, "size": size}
+
+    def render_structure(self, obj=None, sys=None, region=None, frames=None, distances=None, shell=2.3,
+                         title=None, path=None, dpi=150, split_bonds=False, depth_fade=False,
+                         halo=False, shadow=False):
+        """ Ball-and-stick figure (white background) of a region of a system, one panel per frame.
+
+        The region is a selection you already have, so the QC region does not need to be redefined.
+        Panels share one projection plane (fitted to the first frame), so their geometry is comparable.
+
+        Args:
+          obj, sys: object / system (defaults: last object of the active system)
+          region: atoms to draw, "0-10,15" (0-based). Default: the QC region of the system
+          frames: frame indices, "0,12,-1" (default: first and last frame)
+          distances: pairs to annotate, "0-5,4-6" (0-based atoms; drawn as d(label-label) in each panel)
+          shell: also draw atoms within this distance (A) of the region, 0 = region only (default 2.3)
+          title: figure title
+          path: PNG file (default ~/.easyhybrid/shots/structure_<time>.png)
+          dpi: resolution of the PNG
+          split_bonds: split each bond at its midpoint so nearer atoms hide bonds correctly
+          depth_fade: mix far atoms and bonds towards white (depth cue)
+          halo: white ring around each atom
+          shadow: soft drop shadow under each atom
+        """
+        import numpy as np
+        from util.structure_figure import render
+        vobject = self._vobject(obj, sys)
+        e_id, system = self._system(getattr(vobject, "e_id", None))
+        nframes = len(vobject.frames)
+        if nframes == 0:
+            raise APIError("Object {} has no coordinates.".format(vobject.index))
+        symbols = [a.symbol for a in system.atoms]
+        labels = [a.label for a in system.atoms]
+        qc = sorted(set(int(i) for i in (getattr(system, "e_qc_table", None) or [])))
+        if region is None:
+            if not qc:
+                raise APIError("The system has no QC region; pass region='0-10,15' or define the QC region first.")
+            chosen = qc
+        else:
+            chosen = sorted(set(int(i) for i in self._select_atoms(vobject, atoms=region)))
+        if not chosen:
+            raise APIError("The region selects no atoms.")
+        if frames is None:
+            frame_list = [0] if nframes == 1 else [0, nframes - 1]
+        else:
+            items = frames if isinstance(frames, (list, tuple)) else str(frames).split(",")
+            frame_list = [self._frame_index(vobject, int(f)) for f in items if str(f).strip()]
+        pairs = []
+        if isinstance(distances, (list, tuple)):
+            pairs = [(int(p[0]), int(p[1])) for p in distances]
+        elif distances:
+            for item in str(distances).split(","):
+                a, b = [int(x) for x in item.strip().split("-")]
+                pairs.append((a, b))
+        panels = [("frame %d" % f, self._coords(vobject, f)) for f in frame_list]
+        if not path:
+            shots = os.path.join(os.path.expanduser("~"), ".easyhybrid", "shots")
+            os.makedirs(shots, exist_ok=True)
+            path = os.path.join(shots, "structure_{}.png".format(time.strftime("%Y%m%d_%H%M%S")))
+        path = os.path.abspath(os.path.expanduser(path))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        drawn = render(symbols, labels, panels, chosen, marked=qc or chosen, pairs=pairs, shell=shell,
+                       title=title, path=path, dpi=dpi, split_bonds=bool(split_bonds),
+                       depth_fade=bool(depth_fade), halo=bool(halo), shadow=bool(shadow))
+        return {"path": path, "system": e_id, "region_atoms": len(chosen), "drawn_atoms": len(drawn),
+                "frames": frame_list, "distances": [list(p) for p in pairs]}
 
     def _draw_window_png(self, window, path):
         """ PNG of a window drawn by GTK itself (no X11 grab: also Wayland/macOS);
@@ -2504,6 +3072,16 @@ _PY_TYPES = {int: "integer", float: "number", bool: "boolean", str: "string", li
 # . arguments whose default is None: type and a default description
 _KNOWN_ARGS = {
     "tangent": ({"type": "string"}, None), "force_metric": ({"type": "string"}, None), "resume_from": ({"type": "string"}, None),
+    "region":    ({"type": ["array", "string"]}, "0-based atoms to draw: [0, 4] or \"0-10,15\" (default: the QC region)"),
+    "frames":    ({"type": ["array", "string"]}, "frame indices: [0, -1] or \"0,12,-1\" (default: first and last)"),
+    "distances": ({"type": ["array", "string"]}, "pairs to annotate: [[0, 5]] or \"0-5,4-6\" (0-based)"),
+    "shell":     ({"type": "number"}, "also draw atoms within this distance (A) of the region; 0 = region only"),
+    "dpi":       ({"type": "integer"}, "PNG resolution"),
+    "split_bonds": ({"type": "boolean"}, "split bonds at the midpoint so nearer atoms hide them correctly"),
+    "depth_fade": ({"type": "boolean"}, "mix far atoms and bonds towards white (depth cue)"),
+    "halo":     ({"type": "boolean"}, "white ring around each atom"),
+    "shadow":   ({"type": "boolean"}, "soft drop shadow under each atom"),
+    "title":     ({"type": "string"}, "figure title"),
     "sys":       ({"type": ["integer", "string"]}, "system id (default: the active system)"),
     "obj":       ({"type": "integer"}, "object id (default: the last object of the system)"),
     "frame":     ({"type": "integer"}, "frame of the object (default: the last)"),
@@ -2514,6 +3092,10 @@ _KNOWN_ARGS = {
     "parameters": ({"type": ["object", "array"]}, None),
     "job":       ({"type": "integer"}, "job number (default: the last job of the system)"),
     "name":      ({"type": "string"}, None), "path": ({"type": "string"}, None),
+    "identifier": ({"type": "string"}, "PDB id (e.g. 1AKI) or UniProt accession (e.g. P69905)"),
+    "preset":    ({"type": "string"}, "name of a saved render preset (overrides style and effects)"),
+    "last":      ({"type": "integer"}, "last frame, 0-based and inclusive (default: the last one)"),
+    "diagram":   ({"type": "string"}, "PNG file for the 2D SNFG diagram (default: none)"),
     "chain":     ({"type": "string"}, None), "resi": ({"type": ["string", "integer"]}, None),
     "resn":      ({"type": "string"}, None), "symbol": ({"type": "string"}, None),
     "within":    ({"type": "number"}, None), "free_within": ({"type": "number"}, None),
@@ -2521,6 +3103,7 @@ _KNOWN_ARGS = {
     "reactant":  ({"type": "integer"}, None), "product": ({"type": "integer"}, None),
     "reactant_frame": ({"type": "integer"}, None), "product_frame": ({"type": "integer"}, None),
     "frames":    ({"type": "string"}, None), "logfile": ({"type": "string"}, None),
+    "band":      ({"type": "string"}, None), "cartesian": ({"type": ["array", "string"]}, None),
     "seed":      ({"type": "integer"}, None), "temperature_end": ({"type": "number"}, None),
     "pressure":  ({"type": "number"}, None), "response": ({"type": "integer"}, None),
     "dialog":    ({"type": "integer"}, None), "button": ({"type": "string"}, None),
@@ -2533,6 +3116,9 @@ _KNOWN_ARGS = {
     "max_width": ({"type": "integer"}, None),
     "remote":    ({"type": "string"}, "remote machine name (see remotes); default: Simulate > Run Simulations On"),
     "remote_cpus": ({"type": "integer"}, None), "remote_job": ({"type": "string"}, None),
+    "bias_factor": ({"type": "number"}, None),
+    "cv": ({"type": "string"}, "collective variable: distance, angle, dihedral, com_distance, distance_difference, coordination, gyration, axis_distance or rmsd"),
+    "array_tasks": ({"type": "integer"}, "umbrella windows split over this many SLURM array tasks on the remote machine"),
     "save": ({"type": "boolean"}, None),
     "host": ({"type": "string"}, None), "workdir": ({"type": "string"}, None), "fetch_exclude": ({"type": "array", "items": {"type": "string"}}, None),
     "source":    ({"type": "string"}, None), "force_constant": ({"type": "number"}, None),

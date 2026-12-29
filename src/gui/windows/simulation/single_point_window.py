@@ -37,6 +37,9 @@ from gui.widgets.custom_widgets import FolderChooserButton
 from gui.widgets.custom_widgets import CoordinatesComboBox
 
 
+from util.window_parent import attach_to_main
+
+
 class SinglePointWindow:
     """ Class doc """
     
@@ -59,7 +62,7 @@ class SinglePointWindow:
             
             self.window = self.builder.get_object('window')
             self.window.set_title('Single Point Energy')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main)
             self.window.set_default_size(400, 200)
             '''--------------------------------------------------------------------------------------------'''
             

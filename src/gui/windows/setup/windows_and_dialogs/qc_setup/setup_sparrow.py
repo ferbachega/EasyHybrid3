@@ -90,6 +90,9 @@ HOME             = os.environ.get('HOME')
 PDYNAMO3_SCRATCH = os.environ.get('PDYNAMO3_SCRATCH')
 
 
+from util.window_parent import attach_to_main
+
+
 class SetupSPARROWWindow:
     """ Class initialiser """
     
@@ -140,7 +143,7 @@ class SetupSPARROWWindow:
             
             self.window = self.builder.get_object('window_setup_sparrow')
             self.window.set_title('Sparrow Setup')
-            self.window.set_keep_above(True)
+            attach_to_main(self.window, self.main_session)
             self.window.set_default_size(450, 200)
             
              
