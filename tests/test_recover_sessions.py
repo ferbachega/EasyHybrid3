@@ -45,6 +45,7 @@ def test_describe_tmp_easy_file(tmp_path):
 
 
 def test_describe_tmp_easy_file_unreadable(tmp_path):
+    pytest.importorskip("gi")
     from gui.windows.setup.recover_sessions_window import describe_tmp_easy_file
     path = tmp_path / "not_a_pickle.easy"
     path.write_bytes(b"not a pickle at all")

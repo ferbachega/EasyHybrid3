@@ -4,6 +4,7 @@ from pathlib import Path
 import numpy
 import pytest
 
+pytest.importorskip("pCore.BooleanBlock", reason="needs a compiled pDynamo3")
 from pBabel import ImportCoordinates3, ImportSystem
 # Exercise the checkout even if the shell points at a different pDynamo.
 import sys

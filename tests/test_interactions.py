@@ -750,6 +750,7 @@ def test_depiction_keeps_the_handedness_of_a_stereocentre():
 
 
 def test_fan_slots_group_contacts_of_one_atom_and_residue():
+    pytest.importorskip("cairo")
     import importlib
     from gui.windows.analysis import ligplot_window as LW
     edges = [

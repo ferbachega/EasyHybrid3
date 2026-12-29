@@ -104,6 +104,7 @@ def test_remote_cycle_local(tmp_path, monkeypatch):
 
 def test_runner_reports_errors(tmp_path):
     """ A job that fails writes state "error" with the message. """
+    pytest.importorskip("pCore.BooleanBlock", reason="needs a compiled pDynamo3")
     import json
     from remote import runner
     (tmp_path / "job.json").write_text(json.dumps({"id": "bad"}))
@@ -306,6 +307,7 @@ def test_remote_reattach_unknown_job(tmp_path, monkeypatch):
     """ A row whose job is no longer in the registry (cleaned up, or the
         submission never actually reached it) is left as a static row:
         no crash, no polling started. """
+    pytest.importorskip("gi")
     from remote import jobs
     from ehbackend.pDynamo2EasyHybrid.remote_mixin import pRemote
     monkeypatch.setattr(jobs, "CONTROL_DIR", str(tmp_path / "control"))

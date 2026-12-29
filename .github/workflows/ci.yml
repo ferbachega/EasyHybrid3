@@ -74,7 +74,7 @@ jobs:
       - name: Install the (small) subset of deps these tests actually need
         run: |
           python -m pip install --upgrade pip
-          pip install setuptools wheel numpy Cython freetype-py PyOpenGL
+          pip install setuptools wheel numpy Cython freetype-py PyOpenGL PyYAML Pillow psutil networkx scipy matplotlib
           pip install -r requirements-dev.txt
 
       - name: Compile the VisMol Cython extensions (same command install.py uses)

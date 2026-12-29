@@ -12,6 +12,7 @@ import os
 import numpy as np
 import pytest
 
+pytest.importorskip("pCore.BooleanBlock", reason="needs a compiled pDynamo3")
 from ehbackend.p_methods.metadynamics import make_cv, normalise_cv_atoms, CV_NAMES
 
 
