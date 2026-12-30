@@ -39,6 +39,7 @@ from datetime import datetime
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib
+from util.window_parent import make_independent
 
 import numpy as np
 
@@ -104,7 +105,7 @@ class UmbrellaBrowserWindow:
     def _build(self):
         self.window = Gtk.Window(title="Umbrella Sampling Browser")
         self.window.set_default_size(1280, 820)
-        self.window.set_transient_for(self.main.window)
+        make_independent(self.window)
         self.window.connect("destroy", self._on_destroy)
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=8)
         self.window.add(outer)

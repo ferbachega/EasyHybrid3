@@ -33,6 +33,7 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
+from util.window_parent import dialog_parent
 import gc
 import os
 
@@ -484,7 +485,7 @@ class RMSDAnalysisWindow:
             text = 'RMSD calculation failed: invalid atom selection! Please select the desired group of atoms from a single VObject only.'
 
             dialog = Gtk.MessageDialog(
-                        transient_for=self.main.window,
+                        transient_for=dialog_parent(self.main),
                         message_type=Gtk.MessageType.ERROR,
                         buttons=Gtk.ButtonsType.OK,
                         text="Failed!",

@@ -29,6 +29,7 @@ import os
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk
+from util.window_parent import make_independent
 
 from util.analysis_plot import AnalysisPlot
 
@@ -65,7 +66,7 @@ class MetadynamicsWindow:
             return
         self.window = Gtk.Window(title="Metadynamics")
         self.window.set_default_size(820, 640)
-        self.window.set_transient_for(self.main.window)
+        make_independent(self.window)
         self.window.connect("destroy", self._on_destroy)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=10)
         self.window.add(box)

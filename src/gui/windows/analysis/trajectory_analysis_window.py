@@ -30,6 +30,7 @@ import traceback
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib
+from util.window_parent import make_independent
 
 import numpy as np
 
@@ -112,7 +113,7 @@ class TrajectoryAnalysisWindow:
             return
         self.window = Gtk.Window(title="Trajectory Analysis")
         self.window.set_default_size(1240, 780)
-        self.window.set_transient_for(self.main.window)
+        make_independent(self.window)
         self.window.connect("destroy", self._on_destroy)
 
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=8)

@@ -50,7 +50,7 @@ from gui.widgets.custom_widgets import CoordinatesComboBox
 HOME = os.environ.get('HOME')
 
 
-from util.window_parent import attach_to_main
+from util.window_parent import dialog_parent, make_independent
 
 
 class ReactionPathWindow:
@@ -76,7 +76,7 @@ class ReactionPathWindow:
 
         self.window = self.builder.get_object('reaction_path_window')
         self.window.set_title('IRC / Reaction Path')
-        attach_to_main(self.window, self.main)
+        make_independent(self.window)
 
         # -------------------- starting coordinates --------------------
         self.box_coordinates = self.builder.get_object('box_coordinates')
@@ -148,7 +148,7 @@ class ReactionPathWindow:
     def run_dialog(self):
         """ Function doc """
         dialog = Gtk.MessageDialog(
-            transient_for=self.main.window,
+            transient_for=dialog_parent(self.main),
             message_type=Gtk.MessageType.ERROR,
             buttons=Gtk.ButtonsType.OK,
             text="Folder not found",

@@ -20,6 +20,7 @@ import time
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib
+from util.window_parent import make_independent
 
 import numpy as np
 
@@ -52,7 +53,7 @@ class ChargeBlockInspectorWindow:
             return
         self.window = Gtk.Window(title="Charge Block Inspector")
         self.window.set_default_size(1080, 680)
-        self.window.set_transient_for(self.main.window)
+        make_independent(self.window)
         self.window.connect("destroy", self._on_destroy)
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=8)
         self.window.add(outer)

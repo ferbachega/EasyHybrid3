@@ -36,6 +36,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Pango
 from gi.repository import Gdk
 from gi.repository import GdkPixbuf
+from util.window_parent import dialog_parent
 import cairo
 
 
@@ -183,7 +184,7 @@ class SimpleDialog:
             flags = 0
 
         dialog = Gtk.MessageDialog(
-            parent=self.main.window,
+            parent=dialog_parent(self.main),
             flags=flags,
             type=Gtk.MessageType.INFO,
             buttons=Gtk.ButtonsType.OK,
@@ -240,7 +241,7 @@ class SimpleDialog:
         flags = Gtk.DialogFlags.MODAL if modal else 0
         dialog = Gtk.MessageDialog(
             title=title,
-            parent=self.main.window,
+            parent=dialog_parent(self.main),
             flags=flags,
             type=Gtk.MessageType.INFO,
             buttons=Gtk.ButtonsType.NONE,
@@ -283,7 +284,7 @@ class SimpleDialog:
             
         dialog = Gtk.MessageDialog(
                 title=title,
-                parent=self.main.window,     # Parent window for proper modality
+                parent=dialog_parent(self.main),     # Parent window for proper modality
                 flags=flags,                 # Makes the dialog block input to the parent
                 type=Gtk.MessageType.INFO,   # Sets the dialog type to "information"
                 buttons=Gtk.ButtonsType.OK,  # Provides a single OK button
@@ -309,7 +310,7 @@ class SimpleDialog:
             automation_events.record('error', msg, title = 'Error')
             return None
         dialog = Gtk.MessageDialog(
-                    parent=self.main.window,
+                    parent=dialog_parent(self.main),
                     flags=Gtk.DialogFlags.MODAL,
                     type=Gtk.MessageType.ERROR,     # Sets the dialog type to "error"
                     buttons=Gtk.ButtonsType.OK,
@@ -332,7 +333,7 @@ class SimpleDialog:
             return None
         dialog = Gtk.MessageDialog(
             title               = title,
-            transient_for       = parent if parent is not None else self.main.window,
+            transient_for       = parent if parent is not None else dialog_parent(self.main),
             modal               = True,
             destroy_with_parent = True,
             message_type        = Gtk.MessageType.ERROR,
@@ -397,7 +398,7 @@ class SimpleDialog:
         # . still shown in automation mode: the client answers it with "dialog_respond"
         automation_events.record('question', msg, title = 'Question')
         dialog = Gtk.MessageDialog(
-            parent=self.main.window,
+            parent=dialog_parent(self.main),
             flags=Gtk.DialogFlags.MODAL,
             type=Gtk.MessageType.QUESTION,        # Sets the dialog type to "question"
             buttons=Gtk.ButtonsType.YES_NO,       # Provides Yes and No buttons

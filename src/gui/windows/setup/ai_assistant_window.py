@@ -15,6 +15,7 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk, Pango  # noqa: E402
+from util.window_parent import make_independent
 
 from automation import settings as ai_settings  # noqa: E402
 
@@ -35,7 +36,7 @@ class AIAssistantWindow:
         self.settings = ai_settings.load()
         self.window = Gtk.Window(title="AI Assistant (Local Model)")
         if self.main is not None and getattr(self.main, "window", None) is not None:
-            self.window.set_transient_for(self.main.window)
+            make_independent(self.window)
         self.window.set_default_size(820, 640)
         self.window.connect("destroy", self._on_destroy)
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, border_width=8)

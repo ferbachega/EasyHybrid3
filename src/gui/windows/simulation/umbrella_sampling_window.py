@@ -61,7 +61,7 @@ HOME        = os.environ.get('HOME')
 
 
 ##====================================================================================
-from util.window_parent import attach_to_main
+from util.window_parent import dialog_parent, make_independent
 
 
 class UmbrellaSamplingWindow(Gtk.Window):
@@ -149,7 +149,7 @@ class UmbrellaSamplingWindow(Gtk.Window):
             
             self.window = self.builder.get_object('umbrella_samppling_window')
             self.window.set_title('Umbrella Sampling')
-            attach_to_main(self.window, self.main)
+            make_independent(self.window)
             self.window.connect("destroy", self.close_window)
             
 
@@ -635,7 +635,7 @@ class UmbrellaSamplingWindow(Gtk.Window):
     def run_dialog (self):
         """ Function doc """
         dialog = Gtk.MessageDialog(
-                    transient_for=self.main.window,
+                    transient_for=dialog_parent(self.main),
                     message_type=Gtk.MessageType.ERROR,
                     buttons=Gtk.ButtonsType.OK,
                     text="Folder not found",
@@ -1258,7 +1258,7 @@ class UmbrellaSamplingWindow_old(Gtk.Window):
             
             self.window = self.builder.get_object('umbrella_samppling_window')
             self.window.set_title('Umbrella Sampling')
-            attach_to_main(self.window, self.main)
+            make_independent(self.window)
             self.window.connect("destroy", self.close_window)
             
 
@@ -1581,7 +1581,7 @@ class UmbrellaSamplingWindow_old(Gtk.Window):
     def run_dialog (self):
         """ Function doc """
         dialog = Gtk.MessageDialog(
-                    transient_for=self.main.window,
+                    transient_for=dialog_parent(self.main),
                     message_type=Gtk.MessageType.ERROR,
                     buttons=Gtk.ButtonsType.OK,
                     text="Folder not found",

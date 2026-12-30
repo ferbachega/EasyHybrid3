@@ -18,6 +18,7 @@ import time
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib
+from util.window_parent import make_independent
 
 from pdynamo import esp_charges as EC
 from ehbackend import excited_states as XS
@@ -41,7 +42,7 @@ class ExcitedStatesWindow:
             return
         self.window = Gtk.Window(title="Excited States (MNDO-CI / MOM)")
         self.window.set_default_size(820, 700)
-        self.window.set_transient_for(self.main.window)
+        make_independent(self.window)
         self.window.connect("destroy", self._on_destroy)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=10)
         self.window.add(box)

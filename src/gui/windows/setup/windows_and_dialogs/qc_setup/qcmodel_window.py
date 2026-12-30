@@ -97,7 +97,7 @@ HOME             = os.environ.get('HOME')
 PDYNAMO3_SCRATCH = os.environ.get('PDYNAMO3_SCRATCH')
 
 
-from util.window_parent import attach_to_main
+from util.window_parent import make_independent
 
 
 class EasyHybridSetupQCModelWindow:
@@ -177,7 +177,7 @@ class EasyHybridSetupQCModelWindow:
             self.builder.connect_signals(self)
             
             self.window = self.builder.get_object('SetupQCModelWindow')
-            attach_to_main(self.window, self.main_session)
+            make_independent(self.window)
             
             #self.window.set_default_size(400, 150)
             self.vismol_object = vismol_object

@@ -34,6 +34,7 @@ import logging
 import gi, sys, os
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Gdk
+from util.window_parent import dialog_parent
 from vismol.core.vismol_session import VismolSession
 import vismol.utils.selectors as selectors
 
@@ -1776,7 +1777,7 @@ class EasyHybridSession(VismolSession, GLMenu):
             name = self.main.p_session.psystem[self.main.p_session.active_id].label
             
             dialog = Gtk.MessageDialog(
-                        transient_for = self.main.window,
+                        transient_for = dialog_parent(self.main),
                         flags=0,
                         message_type=Gtk.MessageType.INFO,
                         buttons=Gtk.ButtonsType.OK,

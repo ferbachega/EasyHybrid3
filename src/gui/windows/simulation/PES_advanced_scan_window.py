@@ -50,7 +50,7 @@ HOME        = os.environ.get('HOME')
 
 
 
-from util.window_parent import attach_to_main
+from util.window_parent import dialog_parent, make_independent
 
 
 class AdvancedPotentialEnergyScanWindow:
@@ -117,7 +117,7 @@ class AdvancedPotentialEnergyScanWindow:
 
         self.window = self.builder.get_object("pes_scan_window")
         self.window.set_title("Reaction Coordinate Scans")
-        attach_to_main(self.window, self.main)
+        make_independent(self.window)
 
         # Reaction coordinate boxes
         self.RC_box1 = AdvancedReactionCoordinateBox(main = self.main, liststore = self.rc_liststore1)
@@ -315,7 +315,7 @@ class AdvancedPotentialEnergyScanWindow:
             "Please select a different folder or create a new one."
         )
         dialog = Gtk.MessageDialog(
-            transient_for=self.main.window,
+            transient_for=dialog_parent(self.main),
             message_type=Gtk.MessageType.ERROR,
             buttons=Gtk.ButtonsType.OK,
             text=text,

@@ -11,6 +11,7 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
+from util.window_parent import make_independent
 
 from remote import profiles as remote_profiles  # noqa: E402
 
@@ -31,7 +32,7 @@ class RemoteMachinesWindow:
             return
         self.window = Gtk.Window(title="Remote Machines")
         if self.main is not None and getattr(self.main, "window", None) is not None:
-            self.window.set_transient_for(self.main.window)
+            make_independent(self.window)
         self.window.set_default_size(740, 900)
         self.window.connect("destroy", self._on_destroy)
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, border_width=10)

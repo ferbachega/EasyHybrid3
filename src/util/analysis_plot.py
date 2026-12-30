@@ -25,6 +25,7 @@ import cairo
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Gdk
+from util.window_parent import make_independent
 
 PALETTE = [(0.12, 0.47, 0.71), (0.85, 0.37, 0.01), (0.17, 0.63, 0.17), (0.84, 0.15, 0.16),
            (0.58, 0.40, 0.74), (0.55, 0.34, 0.29), (0.89, 0.47, 0.76), (0.50, 0.50, 0.50),
@@ -786,8 +787,7 @@ def show_plot_window(window_title, series, xlabel="", ylabel="", title="", ymin=
         windows (they drew with the old XYPlot: no axis titles, negative y axis, no export).
         series: as AnalysisPlot.set_lines(). Returns ( window, plot ). """
     window = Gtk.Window(title=window_title)
-    if parent is not None:
-        window.set_transient_for(parent)
+    make_independent(window)
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin=6)
     plot = AnalysisPlot()
     plot.set_lines(series, xlabel, ylabel, title, ymin=ymin)

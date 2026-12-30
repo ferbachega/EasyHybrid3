@@ -178,7 +178,7 @@ NAMED_COLORS = {
 }
 
 
-from util.window_parent import attach_to_main
+from util.window_parent import make_independent
 
 
 class Command:
@@ -1980,7 +1980,7 @@ class TerminalWindow():
             self.window.set_default_size(650, 350)
             self.window.set_title('EasyHybrid Terminal')
             self.window.connect('destroy-event', self.close_window)
-            attach_to_main(self.window, self.main)
+            make_independent(self.window)
 
             self.tag_table = self.textbuffer.get_tag_table()
             self.textbuffer.create_tag("green", foreground="green")

@@ -138,7 +138,7 @@ def _force_kill_pids ( pids ):
                 pass
 
 
-from util.window_parent import attach_to_main
+from util.window_parent import make_independent
 
 
 class ProcessManagerWindow(Gtk.Window):
@@ -185,7 +185,7 @@ class ProcessManagerWindow(Gtk.Window):
             self.window = Gtk.Window(title="Process Manager")
             self.window.set_default_size(800, 300)
             self.window.set_border_width(10)
-            attach_to_main(self.window, self.main)
+            make_independent(self.window)
 
             # Build widgets
             self.build_treeview()
@@ -1240,7 +1240,7 @@ class ProcessManagerWindow_filtro(Gtk.Window):
             self.window = Gtk.Window(title="Process Manager")
             self.window.set_default_size(600, 350)
             self.window.set_border_width(10)
-            attach_to_main(self.window, self.main)
+            make_independent(self.window)
 
             # Layout vertical
             vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)

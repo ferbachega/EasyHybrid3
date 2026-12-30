@@ -496,7 +496,7 @@ HOME        = os.environ.get('HOME')
 
 
 
-from util.window_parent import attach_to_main
+from util.window_parent import make_independent
 
 
 class SurfaceAnalysisWindow(Gtk.Window):
@@ -540,7 +540,7 @@ class SurfaceAnalysisWindow(Gtk.Window):
             self.window = self.builder.get_object('window')
             self.window.set_default_size(200, 600)  
             self.window.set_title('Surfaces')  
-            attach_to_main(self.window, self.main)
+            make_independent(self.window)
             
             
             
@@ -3472,7 +3472,7 @@ class TreeViewMenu:
             #print('key: ', self.key, 'e_id: ',self.e_id)
             self.window = Gtk.Window()
             self.window.connect('destroy', self.destroy)
-            attach_to_main(self.window, self.main)
+            make_independent(self.window)
             self.entry  = Gtk.Entry()
             
             self.entry.connect('activate', self.rename)

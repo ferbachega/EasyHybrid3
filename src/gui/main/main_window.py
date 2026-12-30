@@ -277,6 +277,8 @@ class MainWindow:
         # Set application icon
         self.pixbuf = GdkPixbuf.Pixbuf.new_from_file(os.path.join(self.home,"src/gui/icons/icon_2.png"))
         self.window.set_icon(self.pixbuf)
+        # the other windows have their own entry in the taskbar: same icon
+        Gtk.Window.set_default_icon(self.pixbuf)
         
         # Status bar initialization
         self.statusbar_main = self.builder.get_object('statusbar1')

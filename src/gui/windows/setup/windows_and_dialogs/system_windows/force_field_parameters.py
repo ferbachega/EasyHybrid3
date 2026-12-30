@@ -51,6 +51,7 @@
 import gi
 gi.require_version ( "Gtk", "3.0" )
 from gi.repository import Gtk, GLib, Pango
+from util.window_parent import make_independent
 
 import os
 import subprocess
@@ -407,7 +408,7 @@ class ForceFieldParametersWindow:
         from gui.widgets.custom_widgets import SystemComboBox
         self.window = Gtk.Window ( title = "Force Field Parameters" )
         self.window.set_default_size ( 900, 600 )
-        self.window.set_transient_for ( self.main.window )
+        make_independent(self.window)
         self.window.connect ( 'destroy', self.close_window )
         outer = Gtk.Box ( orientation = Gtk.Orientation.VERTICAL, spacing = 6, margin = 8 )
         self.window.add ( outer )

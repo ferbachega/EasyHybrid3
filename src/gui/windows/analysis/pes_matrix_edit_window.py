@@ -7,6 +7,7 @@ result is always a NEW object (frames + energy matrix); the original is not chan
 import gi
 gi.require_version('Gtk', '3.0')
 from gi.repository import Gtk
+from util.window_parent import make_independent
 
 from util.debug import dprint
 from util.pes_matrix_edit import (PESGrid, AXIS_COLUMN, AXIS_ROW, parse_line_list,
@@ -30,7 +31,7 @@ class PESMatrixEditWindow:
             return
 
         self.window = Gtk.Window(title='Edit PES Matrix')
-        self.window.set_transient_for(self.pes.window)
+        make_independent(self.window)
         self.window.set_border_width(8)
         self.window.set_default_size(380, -1)
         self.window.connect('delete-event', self._on_delete_event)

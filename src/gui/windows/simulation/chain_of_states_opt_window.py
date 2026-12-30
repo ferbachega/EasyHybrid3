@@ -44,7 +44,7 @@ VISMOL_HOME = os.environ.get('VISMOL_HOME')
 HOME        = os.environ.get('HOME')
 
 ##====================================================================================
-from util.window_parent import attach_to_main
+from util.window_parent import dialog_parent, make_independent
 
 
 class ChainOfStatesOptWindow(Gtk.Window):
@@ -80,7 +80,7 @@ class ChainOfStatesOptWindow(Gtk.Window):
             self.window = self.builder.get_object('chain_of_states_opt_window')
             self.window.set_title('Nudged Elastic Band (NEB)')
             #self.window.set_default_size(500, 600)
-            attach_to_main(self.window, self.main)
+            make_independent(self.window)
             #'''--------------------------------------------------------------------------------------------'''
 
 
@@ -361,7 +361,7 @@ class ChainOfStatesOptWindow(Gtk.Window):
     def run_dialog (self):
         """ Function doc """
         dialog = Gtk.MessageDialog(
-                    transient_for=self.main.window,
+                    transient_for=dialog_parent(self.main),
                     message_type=Gtk.MessageType.ERROR,
                     buttons=Gtk.ButtonsType.OK,
                     text="Folder not found",

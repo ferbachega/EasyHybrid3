@@ -60,7 +60,7 @@ import util.pyscf_qc_keywords as pyscf_keys
 import os
 
 
-from util.window_parent import attach_to_main
+from util.window_parent import make_independent
 
 
 class SetupPySCFWindow:
@@ -139,7 +139,7 @@ class SetupPySCFWindow:
 
         self.window = self.builder.get_object('window_setup_pyscf')
         self.window.set_title('PySCF Setup')
-        attach_to_main(self.window, self.main_session)
+        make_independent(self.window)
 
         #-------------------------------------------------------------------------------
         self.pyscf_type_combo = self.builder.get_object('combobox_pyscf_type')

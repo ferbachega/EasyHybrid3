@@ -136,7 +136,7 @@ def _detach(widget):
 
 
 ##====================================================================================
-from util.window_parent import attach_to_main
+from util.window_parent import make_independent
 
 
 class FENEBWindow(Gtk.Window):
@@ -176,7 +176,7 @@ class FENEBWindow(Gtk.Window):
 
             self.window = self.builder.get_object('feneb_window')
             self.window.set_title('FENEB - Free-Energy Nudged Elastic Band')
-            attach_to_main(self.window, self.main)
+            make_independent(self.window)
             self.window.connect("destroy", self.close_window)
 
             # . Input type combobox.

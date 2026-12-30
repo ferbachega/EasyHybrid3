@@ -20,7 +20,7 @@ EasyHybrid folder. The PDFs are written by `docs/site/build_site.py` (front matt
 | 10 | Radial distribution functions (`rdf_tutorial.md`) | `10_rdf/` (PDF only); the system is `04_md_basics/1UAO_OPLS_folded_solvated.pkl` |
 | 11 | Checking and exploring umbrella sampling runs (`umbrella_browser_tutorial.md`) | `11_umbrella_browser_sn2/`: system, scans and finished US runs (1D, 1D stiff, 2D) |
 | 12 | EasyHybrid with Claude Code and a local model (`ai_assistants_tutorial.md`) | `12_ai_assistants/` (PDF only); the system is `01_bala/bALA_not_opt.mol` |
-| 13 | Free-energy paths with FENEB: three model systems (`feneb_validation_tutorial.md`) | `13_feneb_validation/`: systems (`.pkl`), extra coordinates (`.pkl`, `.xyz`), initial band, run and figure scripts, results |
+| 13 | Free-energy paths with FENEB: cyclohexane, step by step (`feneb_cyclohexane_tutorial.md`) | `13_feneb_cyclohexane/`: system (`.pkl`), end points (`.xyz`), initial 15-image band (`.ptGeo`) |
 
 ## Case studies
 
@@ -31,6 +31,8 @@ EasyHybrid folder. The PDFs are written by `docs/site/build_site.py` (front matt
 | 3 | Chorismate mutase (2): NEB (`cm_neb_case_study.md`) | the scan `CM_scan.ptGeo` made in case study 2 |
 | 4 | Chorismate mutase (3): umbrella sampling (`cm_us_case_study.md`) | the scan `CM_scan.ptGeo` made in case study 2 |
 | 5 | β-Phosphoglucomutase (`pgmase_case_study.md`) | `case_studies/5_pgmase/phosphoglucomutase_AMBER_AM1dPhoT.pkl` |
+| 6 | FENEB in an enzyme (1): LinB (`feneb_linb_case_study.md`) | `case_studies/6_feneb_linb/README.md`: how to get the inputs and the run from the Zenodo dataset |
+| 7 | FENEB in an enzyme (2): β-phosphoglucomutase (`feneb_pgm_case_study.md`) | `case_studies/7_feneb_pgm/README.md`: how to get the inputs and the runs from the Zenodo dataset |
 
 ## User guide
 

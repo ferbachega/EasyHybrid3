@@ -46,6 +46,7 @@ import traceback
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk
+from util.window_parent import dialog_parent, make_independent
 
 from gui.widgets.custom_widgets import SystemComboBox
 from gui.widgets.custom_widgets import CoordinatesComboBox
@@ -181,7 +182,8 @@ class PrepareAmberMetalSystemDialog:
         #   the modal property -- a GTK3 gotcha) would block exactly that, freezing
         #   the rest of the interface. Same non-blocking pattern as e.g.
         #   esp_charges_window.py, which reads the live 3D selection the same way.
-        dialog = Gtk.Dialog(title="Prepare AMBER System (Metalloprotein)", transient_for=self.main.window, modal=False)
+        dialog = Gtk.Dialog(title="Prepare AMBER System (Metalloprotein)", modal=False)
+        make_independent(dialog)
         dialog.add_buttons("Cancel", Gtk.ResponseType.CANCEL, "Prepare and run tleap", Gtk.ResponseType.OK)
         dialog.set_default_size(980, 640)
 
@@ -1111,7 +1113,7 @@ class PrepareAmberMetalSystemDialog:
         tleap_result = result["tleap"]
         if not tleap_result["ok"]:
             self.main.simple_dialog.error_details(
-                parent=self.main.window,
+                parent=dialog_parent(self.main),
                 msg="tleap did not produce a valid AMBER system (prmtop/inpcrd).",
                 details=result["script"] + "\n\n----- tleap output -----\n\n" + tleap_result["stdout"] + tleap_result["stderr"],
                 title="tLeap Error")
