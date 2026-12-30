@@ -121,7 +121,7 @@ from pCore                     import Align                                     
 # --- imports entre modulos adicionados na refatoracao ---
 from gui.main.preferences_window import PreferencesWindow
 
-from util.window_parent import attach_to_main
+from util.window_parent import attach_to_main, dialog_parent
 
 
 def _info_dialog (main, text, secondary):
@@ -672,7 +672,7 @@ class TreeViewMenu:
 
         dialog = Gtk.FileChooserDialog(
             title  = "Choose the working folder for \"{}\"".format(system.label),
-            parent = self.main.window,
+            parent = dialog_parent(self.main),
             action = Gtk.FileChooserAction.SELECT_FOLDER,
         )
         dialog.add_buttons(

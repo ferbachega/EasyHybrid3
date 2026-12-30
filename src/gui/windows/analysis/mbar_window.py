@@ -36,6 +36,7 @@ import traceback
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, GLib
+from util.window_parent import make_independent
 
 import numpy as np
 
@@ -86,9 +87,7 @@ class MBARWindow:
     def _build(self):
         self.window = Gtk.Window(title="MBAR Free Energy")
         self.window.set_default_size(1280, 860)
-        parent = getattr(self.main, "window", None)
-        if parent is not None:
-            self.window.set_transient_for(parent)
+        make_independent(self.window)
         self.window.connect("destroy", self._on_destroy)
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=8)
         self.window.add(outer)

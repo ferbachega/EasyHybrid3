@@ -93,7 +93,7 @@ HOME             = os.environ.get('HOME')
 PDYNAMO3_SCRATCH = os.environ.get('PDYNAMO3_SCRATCH')
 
 
-from util.window_parent import attach_to_main
+from util.window_parent import make_independent
 
 
 class ImportTrajectoryWindow:
@@ -144,7 +144,7 @@ class ImportTrajectoryWindow:
             self.builder.connect_signals(self)
             self.window = self.builder.get_object('import_trajectory_window')
             self.window.set_title('Import Data')
-            attach_to_main(self.window, self.main)
+            make_independent(self.window)
             '''--------------------------------------------------------------------------------------------'''
             self.box = self.builder.get_object('box_system')
             #------------------------------------------------------------------------------------

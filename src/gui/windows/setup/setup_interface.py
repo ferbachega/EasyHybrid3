@@ -75,7 +75,7 @@ def getColouredPixmap( r, g, b, a=255 ):
     return swatch
 #'''
 
-from util.window_parent import attach_to_main
+from util.window_parent import make_independent
 
 
 class EasyHybridPreferencesWindow():
@@ -115,7 +115,7 @@ class EasyHybridPreferencesWindow():
                     for child in widget.get_children():
                         _hide_empty_tabs(child)
             _hide_empty_tabs(self.window)
-            attach_to_main(self.window, self.main_session)
+            make_independent(self.window)
             self.window.connect('destroy-event', self.close_window)
 
             

@@ -46,7 +46,7 @@ from gui.widgets.custom_widgets import CoordinatesComboBox
 HOME = os.environ.get('HOME')
 
 
-from util.window_parent import attach_to_main
+from util.window_parent import dialog_parent, make_independent
 
 
 class ConjugatePeakRefinementWindow:
@@ -72,7 +72,7 @@ class ConjugatePeakRefinementWindow:
 
         self.window = self.builder.get_object('cpr_window')
         self.window.set_title('Conjugate Peak Refinement')
-        attach_to_main(self.window, self.main)
+        make_independent(self.window)
 
         # -------------------- reactant / product coordinates --------------------
         self.box_coordinates1 = self.builder.get_object('box_coordinates1')
@@ -118,7 +118,7 @@ class ConjugatePeakRefinementWindow:
     def run_dialog(self):
         """ Function doc """
         dialog = Gtk.MessageDialog(
-            transient_for=self.main.window,
+            transient_for=dialog_parent(self.main),
             message_type=Gtk.MessageType.ERROR,
             buttons=Gtk.ButtonsType.OK,
             text="Folder not found",

@@ -51,7 +51,7 @@ from gui.windows.analysis.pes_matrix_edit_window import PESMatrixEditWindow
 from pprint import pprint
 import numpy as np
 
-from util.window_parent import attach_to_main
+from util.window_parent import make_independent
 
 
 class PotentialEnergyAnalysisWindow:
@@ -157,7 +157,7 @@ class PotentialEnergyAnalysisWindow:
             self.window = self.builder.get_object('window')
             self.window.set_title('PES Analysis Window')
             
-            attach_to_main(self.window, self.main)
+            make_independent(self.window)
             #self.window.set_default_size(950, 520)
             self.window.set_default_size(660, 830)
 

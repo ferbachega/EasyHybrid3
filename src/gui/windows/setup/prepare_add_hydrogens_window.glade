@@ -28,7 +28,6 @@
     <property name="title" translatable="yes">Add Missing Hydrogens</property>
     <property name="default-width">620</property>
     <property name="default-height">520</property>
-    <property name="type-hint">dialog</property>
     <signal name="delete-event" handler="close_window" swapped="no"/>
     <child>
       <object class="GtkBox">

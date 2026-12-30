@@ -72,7 +72,7 @@ VISMOL_HOME = os.environ.get("VISMOL_HOME")
 HOME = os.environ.get("HOME")
 
 
-from util.window_parent import attach_to_main
+from util.window_parent import make_independent
 
 
 class MolecularDynamicsWindow:
@@ -124,7 +124,7 @@ class MolecularDynamicsWindow:
 
         self.window = self.builder.get_object("setup_md_window")
         self.window.set_title("Molecular Dynamics")
-        attach_to_main(self.window, self.main)
+        make_independent(self.window)
         self.window.connect("destroy", self.close_window)
 
         # Hide unused widgets initially
@@ -499,7 +499,7 @@ class MolecularDynamicsWindow_OLD():
 
             self.window = self.builder.get_object('setup_md_window')
             self.window.set_title('Molecular Dynamics')
-            attach_to_main(self.window, self.main)
+            make_independent(self.window)
             self.window.connect("destroy", self.close_window)
         
                 

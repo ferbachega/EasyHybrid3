@@ -24,6 +24,7 @@ import cairo
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Gdk
+from util.window_parent import make_independent
 
 import numpy as np
 
@@ -232,8 +233,7 @@ class IRSpectrumWindow:
         self.on_mode_clicked = on_mode_clicked
         self.selected = None
         self.window = Gtk.Window(title="IR Spectrum" + (" - " + title if title else ""))
-        if parent is not None:
-            self.window.set_transient_for(parent)
+        make_independent(self.window)
         self.window.set_default_size(1060, 560)
         outer = Gtk.Box(spacing=8, margin=8)
         self.window.add(outer)

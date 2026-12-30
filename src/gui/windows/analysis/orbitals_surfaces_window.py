@@ -28,6 +28,7 @@ import cairo
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk, Gdk, GLib
+from util.window_parent import make_independent
 
 import numpy as np
 
@@ -436,7 +437,7 @@ class OrbitalsSurfacesWindow:
             return
         self.window = Gtk.Window(title="Orbitals and Surfaces")
         self.window.set_default_size(1180, 740)
-        self.window.set_transient_for(self.main.window)
+        make_independent(self.window)
         self.window.connect("destroy", self._on_destroy)
         outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin=8)
         self.window.add(outer)

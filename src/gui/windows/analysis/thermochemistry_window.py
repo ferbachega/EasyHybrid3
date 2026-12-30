@@ -11,6 +11,7 @@ suggested from the point group found by pDynamo (Find3DGraphPointGroup).
 import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
+from util.window_parent import make_independent
 
 from util import thermochemistry as TC
 
@@ -36,7 +37,7 @@ class ThermochemistryWindow:
         self.frequencies = list(frequencies)
         self.window = Gtk.Window(title="Thermochemistry (RRHO){}".format(" - " + title if title else ""))
         self.window.set_default_size(640, 560)
-        self.window.set_transient_for(main.window)
+        make_independent(self.window)
 
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin=10)
         self.window.add(box)

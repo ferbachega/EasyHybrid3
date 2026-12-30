@@ -51,7 +51,7 @@ from gui.widgets.custom_widgets import CoordinatesComboBox
 HOME = os.environ.get('HOME')
 
 
-from util.window_parent import attach_to_main
+from util.window_parent import dialog_parent, make_independent
 
 
 class TransitionStateSearchWindow:
@@ -77,7 +77,7 @@ class TransitionStateSearchWindow:
 
         self.window = self.builder.get_object('transition_state_search_window')
         self.window.set_title('Search Transition State (Baker)')
-        attach_to_main(self.window, self.main)
+        make_independent(self.window)
 
         # -------------------- starting coordinates --------------------
         self.box_coordinates = self.builder.get_object('box_coordinates')
@@ -130,7 +130,7 @@ class TransitionStateSearchWindow:
     def run_dialog(self):
         """ Function doc """
         dialog = Gtk.MessageDialog(
-            transient_for=self.main.window,
+            transient_for=dialog_parent(self.main),
             message_type=Gtk.MessageType.ERROR,
             buttons=Gtk.ButtonsType.OK,
             text="Folder not found",

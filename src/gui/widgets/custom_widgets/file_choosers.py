@@ -32,6 +32,7 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
+from util.window_parent import dialog_parent
 from gi.repository import Gdk
 from gi.repository import GdkPixbuf
 import os
@@ -70,10 +71,6 @@ class FolderChooserButton:
         self.on_folder_selected = on_folder_selected
 
 
-        if parent:
-            self.parent = parent
-        else:
-            self.parent =  self.main.window
         
         #self.sel_type = 'file' # file/folder
 
@@ -116,13 +113,15 @@ class FolderChooserButton:
         
     #====================================================================================    
     def open_filechooser (self, parent = None):
-        """ Function doc """
+        """ Opens the file/folder dialog above the window this button is in (not above the
+            main window: the dialog would open behind a window kept on top). """
+        parent = dialog_parent(self.main, widget = self.btn)
         
         if self.sel_type == 'folder':
             dialog = Gtk.FileChooserDialog(
                 
                 #title="Please choose a file", parent=window, action=Gtk.FileChooserAction.OPEN
-                title="Please choose a folder", parent = self.parent, action=Gtk.FileChooserAction.SELECT_FOLDER
+                title="Please choose a folder", parent = parent, action=Gtk.FileChooserAction.SELECT_FOLDER
             )
             dialog.set_select_multiple(True)
             dialog.add_buttons(
@@ -136,7 +135,7 @@ class FolderChooserButton:
             dialog = Gtk.FileChooserDialog(
                 
                 #title="Please choose a file", parent=window, action=Gtk.FileChooserAction.OPEN
-                title="Please choose a file", parent= self.parent, action=Gtk.FileChooserAction.OPEN
+                title="Please choose a file", parent = parent, action=Gtk.FileChooserAction.OPEN
             )
             dialog.add_buttons(
                 Gtk.STOCK_CANCEL,
@@ -193,7 +192,7 @@ class FileChooser:
 
         """ Function doc """
         #main = gtkmain
-        main = None#self.main_window
+        main = dialog_parent(self.main_window)
         filename = None
         
         chooser = Gtk.FileChooserDialog("Open File...", main,0,

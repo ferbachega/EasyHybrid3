@@ -45,7 +45,7 @@ VISMOL_HOME = os.environ.get('VISMOL_HOME')
 HOME        = os.environ.get('HOME')
 
 
-from util.window_parent import attach_to_main
+from util.window_parent import make_independent
 
 
 class RestraintListWindow(Gtk.Window):
@@ -73,7 +73,7 @@ class RestraintListWindow(Gtk.Window):
             self.window = self.builder.get_object('window')
             self.window.set_default_size(200, 600)  
             self.window.set_title('Restraints')  
-            attach_to_main(self.window, self.main)
+            make_independent(self.window)
             
             # - - - - - - - systems combobox - - - - - - -
             '''--------------------------------------------------------------------------------------------'''
@@ -356,7 +356,7 @@ class TreeViewMenu:
             dprint(self.key, self.e_id)
             self.window = Gtk.Window()
             self.window.connect('destroy', self.destroy)
-            attach_to_main(self.window, self.main)
+            make_independent(self.window)
             self.entry  = Gtk.Entry()
             
             self.entry.connect('activate', self.rename)

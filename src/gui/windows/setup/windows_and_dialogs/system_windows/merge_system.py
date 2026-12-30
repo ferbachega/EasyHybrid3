@@ -89,7 +89,7 @@ HOME             = os.environ.get('HOME')
 PDYNAMO3_SCRATCH = os.environ.get('PDYNAMO3_SCRATCH')
 
 
-from util.window_parent import attach_to_main
+from util.window_parent import make_independent
 
 
 class MergeSystemWindow(Gtk.Window):
@@ -133,7 +133,7 @@ class MergeSystemWindow(Gtk.Window):
 
             self.window = self.builder.get_object('window')
             self.window.set_title('Merge System')
-            attach_to_main(self.window, self.main)
+            make_independent(self.window)
             
             
             # - - - - - - - systems combobox - - - - - - -

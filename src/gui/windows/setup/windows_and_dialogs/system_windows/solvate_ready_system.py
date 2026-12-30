@@ -28,6 +28,7 @@ import traceback
 import gi
 gi.require_version ( "Gtk", "3.0" )
 from gi.repository import Gtk, GLib
+from util.window_parent import make_independent
 
 from gui.widgets.custom_widgets import SystemComboBox
 from gui.widgets.custom_widgets import CoordinatesComboBox
@@ -53,7 +54,7 @@ class SolvateReadySystemWindow:
         self.builder.connect_signals ( self )
         get = self.builder.get_object
         self.window = get ( "window" )
-        self.window.set_transient_for ( self.main.window )
+        make_independent(self.window)
         self.window.connect ( "delete-event", lambda w, e: ( self.close_window ( ), True )[1] )
         self.combo_shape, self.combo_cation, self.combo_anion = get ( "combo_shape" ), get ( "combo_cation" ), get ( "combo_anion" )
         self.spin_padding, self.spin_closeness = get ( "spin_padding" ), get ( "spin_closeness" )

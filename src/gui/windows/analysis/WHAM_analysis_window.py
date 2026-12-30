@@ -33,6 +33,7 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gtk
+from util.window_parent import dialog_parent
 import gc
 import os
 from gui.widgets.custom_widgets import FolderChooserButton
@@ -301,7 +302,7 @@ class WHAMWindow(Gtk.Window):
     
     def button_add_trajectories (self, button):
         """ Function doc """
-        dialog = Gtk.FileChooserDialog("Select Folders", None,
+        dialog = Gtk.FileChooserDialog("Select Folders", dialog_parent(self.main),
                                        Gtk.FileChooserAction.SELECT_FOLDER,
                                        (Gtk.STOCK_CANCEL, Gtk.ResponseType.CANCEL,
                                         Gtk.STOCK_OPEN, Gtk.ResponseType.OK))
@@ -329,7 +330,7 @@ class WHAMWindow(Gtk.Window):
     def run_dialog (self):
         """ Function doc """
         dialog = Gtk.MessageDialog(
-                    transient_for=self.main.window,
+                    transient_for=dialog_parent(self.main),
                     message_type=Gtk.MessageType.ERROR,
                     buttons=Gtk.ButtonsType.OK,
                     text="Folder not found",
