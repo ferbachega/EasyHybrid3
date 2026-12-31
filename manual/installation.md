@@ -48,9 +48,7 @@ programs it finds. Its options:
 |---|---|
 | `-y`, `--yes` | Accept every prompt (for scripts and containers). |
 | `--profile ff` | Install only the force-field side (pDynamo3 and DYFF), without the GUI. |
-| `--profile dock` | Same as `ff`, plus DYFFDock. No GUI. |
 | `--profile full` | Default. Everything, including the GUI. |
-| `--with-dyffdock` | Also clone and check DYFFDock on top of the chosen profile. |
 | `--credits` | Print the authors and the citation, then exit. |
 
 ## 4. Start EasyHybrid

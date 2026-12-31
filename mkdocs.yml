@@ -1,19 +1,98 @@
-site_name: EasyHybrid 3 - Manual (teste)
-site_description: Manual do EasyHybrid 3
+site_name: EasyHybrid 3 Manual
+site_description: User manual of EasyHybrid 3, a graphical environment for QC/MM and molecular simulations with pDynamo3
+site_url: https://ferbachega.github.io/EasyHybrid3/
+repo_url: https://github.com/ferbachega/EasyHybrid3
+repo_name: ferbachega/EasyHybrid3
+edit_uri: ""
 docs_dir: manual
+
 theme:
   name: material
-  language: pt-BR
+  language: en
+  logo: images/logo.png
+  favicon: images/logo.png
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle: {icon: material/weather-night, name: Dark theme}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle: {icon: material/weather-sunny, name: Light theme}
   features:
     - navigation.sections
+    - navigation.footer
+    - navigation.top
+    - search.suggest
+    - search.highlight
     - content.code.copy
+    - toc.follow
+hooks:
+  - manual_hooks.py
+extra_css:
+  - stylesheets/manual.css
+
+validation:
+  anchors: warn
+  unrecognized_links: warn
+
 nav:
-  - Introduction: index.md
-  - Installation: installation.md
-  - The interface: interface.md
-  - FENEB: feneb.md
+  - Home: index.md
+  - Getting started:
+      - installation.md
+      - main-window.md
+      - toolbars.md
+      - viewing.md
+      - selections.md
+      - systems-and-files.md
+      - terminal.md
+      - preferences.md
+  - Building and preparing systems:
+      - builder.md
+      - force-fields.md
+      - dyff.md
+      - qc-region.md
+      - charges.md
+      - solvation-and-cells.md
+      - external-programs.md
+  - Simulations:
+      - process-manager.md
+      - energy-and-optimization.md
+      - molecular-dynamics.md
+      - normal-modes.md
+      - scans.md
+      - reaction-paths.md
+      - umbrella-sampling.md
+      - excited-states.md
+      - metadynamics.md
+      - feneb.md
+  - Analysis:
+      - pes-analysis.md
+      - umbrella-sampling-analysis.md
+      - trajectory-analysis.md
+      - molecular-properties.md
+      - surfaces.md
+  - Tutorials:
+      - tutorial-metalloprotein.md
+      - tutorial-rdf.md
+      - tutorial-umbrella-sampling-runs.md
+      - tutorial-linb-sn2.md
+      - tutorial-mbar.md
+      - tutorial-metadynamics.md
+  - Reference:
+      - files.md
+      - troubleshooting.md
+      - citing.md
+
 markdown_extensions:
   - admonition
+  - attr_list
+  - md_in_html
+  - sane_lists
   - tables
+  - toc: {permalink: true}
   - pymdownx.highlight
   - pymdownx.superfences

@@ -1,28 +1,35 @@
 # EasyHybrid 3 Manual
 
-![The EasyHybrid main window](images/main_window.png)
+EasyHybrid is a graphical environment for QC/MM and molecular simulations built on
+[pDynamo3](https://www.pdynamo.org). It prepares systems (proteins, metalloproteins, ligands,
+solvent), runs pDynamo simulations (energies, optimizations, molecular dynamics, reaction-path and
+free-energy methods) and analyses their results, all from one window.
 
-EasyHybrid is a graphical environment for quantum mechanical (QM), molecular mechanical (MM)
-and hybrid QM/MM simulations with the [pDynamo3](https://github.com/pdynamo/pDynamo3) library.
-It is built with Python 3, GTK 3 and the VISMOL OpenGL graphics engine.
+![The EasyHybrid main window, with a potential energy surface open over a QC/MM system](images/main_window.png)
 
-This manual describes **version 3.3.x**. Earlier releases, and older tutorials, may differ.
+## Where to start
 
-## What you can do
+| You want to | Read |
+|---|---|
+| install the program | [Installation](installation.md) |
+| find your way around the window | [The main window](main-window.md), [Toolbars and icons](toolbars.md) |
+| open a structure and give it a force field | [Systems, files and sessions](systems-and-files.md), [Force fields](force-fields.md) |
+| set up a QC/MM calculation | [The QC region](qc-region.md), [External QC programs](external-programs.md) |
+| find a reaction path and its barrier | [Scans](scans.md), [Reaction paths](reaction-paths.md) |
+| compute a free-energy profile | [Umbrella sampling](umbrella-sampling.md), [Metadynamics](metadynamics.md), [FENEB](feneb.md) |
+| follow a complete example | [QC/MM free energy of the SN2 step in LinB](tutorial-linb-sn2.md) |
+| solve a problem | [Troubleshooting](troubleshooting.md) |
 
-- Build and edit molecular systems, and assign force fields (AMBER, CHARMM, OPLS, DYFF).
-- Prepare QM/MM partitions and select QC, fixed and free atoms.
-- Run single points, geometry optimizations, molecular dynamics, normal modes, scans,
-  nudged elastic band (NEB), umbrella sampling and FENEB (free energy along a NEB path).
-- Analyse trajectories and results: distances and angles, RMSD and RMSF, radial distribution
-  functions, Ramachandran plots, surfaces and ligand interactions.
+## About this manual
 
-## How this manual is organised
+This manual follows version 3.4 of EasyHybrid. Some figures were taken with earlier versions, so
+icons and details can differ from your window.
 
-- [Installation](installation.md): getting the code, building it and starting the program.
-- [The interface](interface.md): the main window, the menus and the selection tools.
-- [FENEB](feneb.md): free energy along a reaction path, from setup to analysis.
+- Menu paths are written **System → Force Field → Prepare DYFF System...**.
+- Keys and mouse buttons are written <kbd>Ctrl</kbd>, *left click*, *right click*.
+- *The active system* is the system selected with the round button in the Objects tree; most
+  tools act on it.
+- Energies are in kJ/mol and distances in Å unless a window says otherwise.
 
-!!! note "Scope"
-    Chapters are added as they are checked against the program. Menu names in this manual
-    follow the menus of the main window.
+If you use EasyHybrid in your work, please [cite it](citing.md). To report a problem, open an
+[issue on GitHub](https://github.com/ferbachega/EasyHybrid3/issues).

@@ -1,0 +1,17 @@
+/* Colours of the program: dark menu bar, blue of the QC surface in the logo. */
+:root {
+  --md-primary-fg-color: #2d2d2d;
+  --md-primary-fg-color--light: #454545;
+  --md-primary-fg-color--dark: #1c1c1c;
+  --md-accent-fg-color: #2f6fb0;
+}
+[data-md-color-scheme="default"] { --md-typeset-a-color: #2563a3; }
+[data-md-color-scheme="slate"] {
+  --md-typeset-a-color: #82b4ea;
+  --md-accent-fg-color: #a5caf2;
+}
+/* Screenshots: a thin border separates a window from the page. Toolbar icons stay inline. */
+.md-typeset figure { max-width: 100%; }
+.md-typeset figure img { border: 1px solid var(--md-default-fg-color--lightest); border-radius: 4px; }
+.md-typeset figcaption { max-width: 34rem; font-size: .72rem; }
+.md-typeset td img { vertical-align: middle; }
