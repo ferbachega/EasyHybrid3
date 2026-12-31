@@ -1,0 +1,2508 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="User manual of EasyHybrid 3, a graphical environment for QC/MM and molecular simulations with pDynamo3">
+      
+      
+      
+        <link rel="canonical" href="https://ferbachega.github.io/EasyHybrid3/dyff/">
+      
+      
+        <link rel="prev" href="../force-fields/">
+      
+      
+        <link rel="next" href="../qc-region/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../images/logo.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>10. DYFF - EasyHybrid 3 Manual</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/manual.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#10-dyff" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="EasyHybrid 3 Manual" class="md-header__button md-logo" aria-label="EasyHybrid 3 Manual" data-md-component="logo">
+      
+  <img src="../images/logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EasyHybrid 3 Manual
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              10. DYFF
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark theme"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark theme" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light theme"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light theme" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ferbachega/EasyHybrid3" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ferbachega/EasyHybrid3
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="EasyHybrid 3 Manual" class="md-nav__button md-logo" aria-label="EasyHybrid 3 Manual" data-md-component="logo">
+      
+  <img src="../images/logo.png" alt="logo">
+
+    </a>
+    EasyHybrid 3 Manual
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ferbachega/EasyHybrid3" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ferbachega/EasyHybrid3
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../main-window/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. The main window
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../toolbars/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. Toolbars and icons
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../viewing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. Viewing molecules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../selections/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Selections
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../systems-and-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Systems, files and sessions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../terminal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. The EasyHybrid Terminal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../preferences/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. Preferences
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and preparing systems
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Building and preparing systems
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../builder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. The Builder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../force-fields/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Force fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. DYFF
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. DYFF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#101-which-path-to-follow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1 Which path to follow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#102-path-a-small-molecules-in-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2 Path A: small molecules in the Builder
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#103-path-b-proteins-and-metalloproteins" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3 Path B: proteins and metalloproteins
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.3 Path B: proteins and metalloproteins">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-preparation-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The preparation window
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#104-automatic-xtb-torsion-scans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.4 Automatic xTB torsion scans
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#105-the-parametrization-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.5 The parametrization report
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#106-transition-metals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.6 Transition metals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#107-after-preparation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.7 After preparation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#108-decision-guide" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.8 Decision guide
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#109-troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.9 Troubleshooting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../qc-region/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. The QC region
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../charges/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. Atomic charges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../solvation-and-cells/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. Solvation and cells
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../external-programs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. External QC programs: xTB, ORCA and DFTB+
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Simulations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../process-manager/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. Running jobs: the Process Manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../energy-and-optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    16. Energy and geometry optimization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../molecular-dynamics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    17. Molecular dynamics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../normal-modes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    18. Normal modes and IR spectra
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scans/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    19. Reaction coordinate scans
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reaction-paths/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    20. Reaction paths: NEB, CPR, transition states and IRC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../umbrella-sampling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    21. Umbrella sampling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../excited-states/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    22. Excited states
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../metadynamics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    33. Metadynamics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../feneb/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FENEB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Analysis
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Analysis
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pes-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    23. PES analysis and energy refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../umbrella-sampling-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    24. Umbrella sampling analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trajectory-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    25. Trajectory analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../molecular-properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    26. Normal modes, IR spectra and molecular properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../surfaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    27. Orbitals and surfaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-metalloprotein/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    28. Tutorial: preparing a metalloprotein with DYFF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-rdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    29. Tutorial: radial distribution functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-umbrella-sampling-runs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    30. Tutorial: checking and exploring umbrella sampling runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-linb-sn2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    31. Tutorial: QC/MM free energy of the SN2 step in LinB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-mbar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    D. Tutorial: MBAR free energies from an umbrella sampling run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-metadynamics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    E. Tutorial: metadynamics on a distance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Appendix A. Files and folders written by EasyHybrid
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Appendix B. Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Appendix C. Citing EasyHybrid and pDynamo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#101-which-path-to-follow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1 Which path to follow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#102-path-a-small-molecules-in-the-builder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2 Path A: small molecules in the Builder
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#103-path-b-proteins-and-metalloproteins" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3 Path B: proteins and metalloproteins
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10.3 Path B: proteins and metalloproteins">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-preparation-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The preparation window
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#104-automatic-xtb-torsion-scans" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.4 Automatic xTB torsion scans
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#105-the-parametrization-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.5 The parametrization report
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#106-transition-metals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.6 Transition metals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#107-after-preparation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.7 After preparation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#108-decision-guide" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.8 Decision guide
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#109-troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.9 Troubleshooting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="10-dyff">10. DYFF<a class="headerlink" href="#10-dyff" title="Permanent link">&para;</a></h1>
+<p><strong>DYFF</strong>, the <em>Dynamo Force Field</em>, is pDynamo's general force field. It comes from the Universal
+Force Field (UFF) of Rappé et al., with the metal-organic framework extensions of Addicoat et al.
+and Coupry et al. It has two useful properties:</p>
+<ul>
+<li><strong>atom types come from the chemistry alone</strong>: element, hybridization and bond orders. Any
+  molecule, including ones with metals, can be typed without a residue template;</li>
+<li><strong>it has no electrostatics of its own</strong>: the charges must come from elsewhere.</li>
+</ul>
+<p>Plain UFF is meant for rough geometries, not for production simulations. EasyHybrid adds several
+layers on top of pDynamo's <code>dyff-1.0</code> parameters to make DYFF usable in production simulations;
+the result is <strong>DYFF modified</strong>.</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>What it adds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Charges</strong></td>
+<td>CM5 charges from GFN1-xTB for small molecules (or RESP, <a href="../charges/">chapter 12</a>); charges from the residue library for proteins</td>
+</tr>
+<tr>
+<td><strong>Polar-hydrogen LJ</strong></td>
+<td>H bonded to N, O or S gets a small Lennard-Jones type (σ = 1.0 Å), so that hydrogen bonds do not sit inside the repulsive wall of plain UFF hydrogens</td>
+</tr>
+<tr>
+<td><strong>xTB refinement</strong></td>
+<td>bond and angle force constants from an xTB Hessian (modified Seminario method), calibrated against DFT for each chemical environment</td>
+</tr>
+<tr>
+<td><strong>DFT torsion library</strong></td>
+<td>torsion profiles for each chemical environment, fitted to ~18 000 B3LYP-D3BJ/DZVP torsion scans; rotatable bonds not in the library can get a relaxed xTB scan</td>
+</tr>
+<tr>
+<td><strong>Residue library</strong></td>
+<td>ready-made, force-matched parameters and charges for the standard amino acids and their protonation states</td>
+</tr>
+<tr>
+<td><strong>Metal sites</strong></td>
+<td>metal–donor bonds, DYFF metal types, and xTB parameters for the metal and its ligands</td>
+</tr>
+<tr>
+<td><strong>Water and ions</strong></td>
+<td>TIP3P charges and oxygen LJ for water; formal charges for ions</td>
+</tr>
+</tbody>
+</table>
+<p>The result is an ordinary pDynamo MM model: minimization, molecular dynamics, scans, umbrella
+sampling and QC/MM all work with it. xTB must be configured in <strong>Preferences</strong>
+(<a href="../preferences/">chapter 7</a>).</p>
+<h2 id="101-which-path-to-follow">10.1 Which path to follow<a class="headerlink" href="#101-which-path-to-follow" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>You have</th>
+<th>Follow</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A small molecule, an isolated ligand or metal complex</td>
+<td><strong>Path A</strong>: the Builder, with <strong>DYFF + xTB refinement</strong> (<a href="../builder/#86-force-field-of-the-new-system">chapter 8</a>)</td>
+</tr>
+<tr>
+<td>A protein, with or without ligands, cofactors, solvent or metal ions</td>
+<td><strong>Path B</strong>: <strong>System → Force Field → Define Force Field → Prepare DYFF System...</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="102-path-a-small-molecules-in-the-builder">10.2 Path A: small molecules in the Builder<a class="headerlink" href="#102-path-a-small-molecules-in-the-builder" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Open the molecule in the Builder: <strong>New</strong> to draw or build from the libraries, or <strong>Edit an
+   existing system</strong> for a loaded mol2, sdf or pdb file (bond orders are perceived).</li>
+<li>Check the chemistry: bond orders (aromatic rings, carboxylates, charged groups), formal charges
+   (<strong>Protonate</strong> / <strong>Deprotonate</strong>) and hydrogens. DYFF types, environment codes and library
+   matches all depend on it.</li>
+<li>In <strong>Force Field Settings</strong>, choose <strong>DYFF + xTB refinement</strong>: method (GFN2-xTB with implicit
+   water, or g-xTB, gas phase only), <strong>Implicit water (ALPB)</strong> (use it whenever the molecule has a
+   formal charge), Hessian bonds/angles and torsions, CM5 charge scale, non-bonded model, and
+   whether EasyHybrid asks on closing.</li>
+<li>Close the Builder and answer <strong>Yes</strong> to <em>Incorporate ... with the DYFF + xTB refinement force
+   field?</em>. The xTB refinement runs in the background; the status bar and the Status panel report
+   how many terms were calibrated, how many torsions came from the library and from scans, and any
+   warning.</li>
+<li>Check the parameters in <strong>Force Field Parameters...</strong> (<a href="../force-fields/">chapter 9</a>) or in
+   the Builder's <strong>DYFF Parameters and Protonation...</strong> window.</li>
+</ol>
+<h2 id="103-path-b-proteins-and-metalloproteins">10.3 Path B: proteins and metalloproteins<a class="headerlink" href="#103-path-b-proteins-and-metalloproteins" title="Permanent link">&para;</a></h2>
+<p><strong>System → Force Field → Define Force Field → Prepare DYFF System...</strong> first asks which version
+to use and where to put the result:</p>
+<figure><img alt="Choosing the DYFF version" src="../figures/forcefields/s03_dyff_version.png" /><figcaption>Choosing the DYFF version</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>DYFF modified</strong> (recommended)</td>
+<td>standard residues from the residue library; the rest (ligands, metal sites, unusual residues) refined with xTB on capped fragments: CM5 charges, bonds and angles from the xTB Hessian, torsions from the DFT library. A raw structure is prepared first</td>
+</tr>
+<tr>
+<td><strong>DYFF 1.0-EH</strong></td>
+<td>the DYFF rules with the extra atom types of EasyHybrid (aromatic P, Se and B, boranes, metals). Needs bond orders; charges already on the object are kept, otherwise there are none</td>
+</tr>
+<tr>
+<td><strong>DYFF 1.0</strong></td>
+<td>pDynamo's original parameter set, unchanged</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Result</strong>: <strong>New system</strong> (default) creates a copy named <code>&lt;system&gt;_DYFF</code> and keeps the original;
+<strong>Apply to this system</strong> changes the active system. A raw structure always gives a new system. A
+system with a QC region must have it removed first (<strong>System → Remove → QC Atoms</strong>).</p>
+<h3 id="the-preparation-window">The preparation window<a class="headerlink" href="#the-preparation-window" title="Permanent link">&para;</a></h3>
+<p>A structure without bonds, such as a PDB file without CONECT records, opens the preparation
+window. It shows what was found in the file and what will be done:</p>
+<figure><img alt="Preparation window for 1ZNF: two peptide caps to remove and one zinc site with four donors" src="../figures/forcefields/s04_dyff_prepare.png" /><figcaption>Preparation window for 1ZNF: two peptide caps to remove and one zinc site with four donors</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Summary</strong></td>
+<td>number of residues, chain breaks and disulfides</td>
+</tr>
+<tr>
+<td><strong>Covalently bound residues</strong></td>
+<td>peptide caps (ACE, NME, NH2) and covalent ligands cannot be linked; <strong>Remove them</strong> (default) leaves a free N- or C-terminus</td>
+</tr>
+<tr>
+<td><strong>Truncated residues</strong></td>
+<td>residues with missing heavy atoms. <strong>Complete</strong> (default) places the missing atoms with standard geometry, choosing the rotamer that avoids clashes; minimize and check them</td>
+</tr>
+<tr>
+<td><strong>Metal sites</strong></td>
+<td>one row per metal: donors and distances (Å), <strong>Model</strong>, <strong>Charge</strong> and <strong>Multiplicity</strong>, all editable. <em>Bonded</em>: metal–donor bonds, refined with xTB together with the donor residues (coordinating Cys become thiolates, His is protonated on the other nitrogen, Asp and Glu are deprotonated, coordinated water is left unbonded). <em>Ionic</em>: a point charge with Lennard-Jones (default for Mg and Ca). A bonded site with fewer than 2 donors in the file becomes ionic, with a warning</td>
+</tr>
+<tr>
+<td><strong>Ligands</strong></td>
+<td>hydrogens and bond orders at the chosen <strong>pH</strong></td>
+</tr>
+<tr>
+<td><strong>Options</strong></td>
+<td><strong>Ligand charges</strong>: <strong>CM5</strong> (GFN1-xTB, the default), <strong>RESP on the GFN2-xTB potential</strong> (fast) or <strong>RESP on the HF/6-31G* potential</strong> (the AMBER level; with ORCA when installed, otherwise pDynamo, up to about 22 atoms); <strong>Implicit water (ALPB)</strong> for the CM5 charges and Hessians; <strong>Hessian method</strong> GFN2-xTB or g-xTB (gas phase only); <strong>CM5 charge scale</strong>; <strong>New system name</strong>; <strong>Scan with xTB</strong> the flexible bonds that the torsion library does not cover (slow, off by default; section 10.4)</td>
+</tr>
+</tbody>
+</table>
+<p>Typical multiplicities: Zn(II) 1, Cu(II) 2, high-spin Fe(II) 5, high-spin Fe(III) 6.</p>
+<p>Click <strong>Prepare and apply DYFF</strong>. The new system is built, and then EasyHybrid asks the charge and
+multiplicity of the xTB calculations:</p>
+<figure><img alt="Charge and multiplicity of the xTB calculations" src="../figures/forcefields/s05_dyff_charge.png" /><figcaption>Charge and multiplicity of the xTB calculations</figcaption></figure>
+<p>The default charge is the sum of the formal charges; the default multiplicity is the metal site's.
+The multiplicity must agree with the number of electrons: odd (1, 3, 5) for an even count, even
+(2, 4, 6) for an odd one. The xTB calculations run in the background (1–5 minutes per metal site
+with GFN2-xTB; g-xTB is 2–3 times slower); the result is reported in the status bar and in the
+Status panel. The new system has:</p>
+<ul>
+<li>hydrogens, bond orders and residue names;</li>
+<li>metal–donor bonds and DYFF metal types (for example <code>Zn:Tet:+2</code>, <code>Ca:Oct:+2</code>);</li>
+<li>the standard residues from the residue library;</li>
+<li>the out-of-library groups (the metal with its donor residues, ligands, unusual residues), each
+  refined in a capped sub-system: CM5 charges with the site multiplicity, an xTB Hessian
+  calibrated to DFT where an environment code exists, torsions from the DFT library;</li>
+<li>water and ions: TIP3P charges and oxygen LJ for water, formal charges for ions.</li>
+</ul>
+<p>A system that already has bonds and bond orders (an OPLS system, a mol2 file, a system drawn in
+the Builder) opens the shorter <strong>DYFF + residue library</strong> dialog: the residue match, the same xTB
+options, and the charge and multiplicity.</p>
+<p><a href="../tutorial-metalloprotein/">Chapter 28</a> goes through the whole preparation of a zinc finger and
+of rubredoxin.</p>
+<h2 id="104-automatic-xtb-torsion-scans">10.4 Automatic xTB torsion scans<a class="headerlink" href="#104-automatic-xtb-torsion-scans" title="Permanent link">&para;</a></h2>
+<p>By default, out-of-library groups take their torsions only from the DFT torsion library; a
+rotatable bond whose environment is not in the library keeps the generic DYFF rule. The final
+message reports the coverage: <em>X of Y rotatable bonds from the DFT torsion library</em>.</p>
+<p><strong>Scan with xTB and fit the flexible bonds not in the torsion library</strong> gives those bonds their own
+torsion:</p>
+<ol>
+<li><strong>Which bonds</strong>: only flexible bonds of the atoms outside the residue library. Bonds in rings,
+   double, triple and aromatic bonds, amide-like bonds (amides, ureas, carbamates, amidines),
+   symmetric terminal rotors (CH₃, NH₂, NH₃⁺) and bonds already in the library are skipped.</li>
+<li><strong>The scan</strong>: a relaxed GFN2-xTB scan (24 points, every 15°, with the implicit-solvent setting of
+   the charges), on the capped sub-system used for the Hessian; the scans run in parallel.</li>
+<li><strong>The fit</strong>: the torsion is fitted self-consistently to the xTB profile, on top of the Seminario
+   bonds and angles and the CM5 charges.</li>
+<li><strong>Acceptance</strong>: a fit is kept only if it lowers the error against the xTB profile by at least
+   10%; fits still above 2 kcal/mol are reported with a warning.</li>
+</ol>
+<p>One scan costs from seconds to a few minutes (ATP: 4 bonds in 160 s; folic acid: 1 bond in 67 s).
+A large remaining error means that the relaxed xTB profile is not a pure torsion (internal hydrogen
+bonds forming and breaking, as in phosphates and polyols): check these bonds before production.</p>
+<h2 id="105-the-parametrization-report">10.5 The parametrization report<a class="headerlink" href="#105-the-parametrization-report" title="Permanent link">&para;</a></h2>
+<p>Every DYFF modified run writes a folder <code>dyff_param_&lt;system&gt;_&lt;date&gt;/</code> in the working folder of the
+system: <code>parametrization.json</code> (everything needed to apply the parameters again), <code>report.html</code>
+and the original xTB (or ORCA) logs. After an interactive run, the <strong>Parametrization Report</strong>
+window opens; open it later with <strong>System → Force Field → Parametrization Report...</strong>.</p>
+<figure><img alt="The DYFF Parametrization window: CM5 against RESP charges of ATP" src="../figures/forcefields/parametrization_report.png" /><figcaption>The DYFF Parametrization window: CM5 against RESP charges of ATP</figcaption></figure>
+<p>The tree on the left has the views: Overview, charges (per atom, CM5 against RESP, RESP fits),
+bonds, angles, library torsions, the scan overview and one entry per scanned bond (profiles of xTB,
+the DYFF rule and the fit), and the logs. Rows can be selected in the 3D view, the atoms colored
+by charge, and the frames of a scan played in the 3D view. <strong>Check selected / all with xTB scan</strong>
+compares library torsions with an xTB scan of the same fragment.</p>
+<figure><img alt="Scanned torsions of ATP: error of the DYFF rule and of the fit against the xTB profiles" src="../figures/forcefields/parametrization_scans.png" /><figcaption>Scanned torsions of ATP: error of the DYFF rule and of the fit against the xTB profiles</figcaption></figure>
+<p><strong>System → Force Field → Define Force Field → Load DYFF Parametrization...</strong> applies a saved folder
+to a system with the same atoms (for example the same ligand loaded again), without running xTB.
+The Terminal command is <code>dyffload folder=...</code>.</p>
+<h2 id="106-transition-metals">10.6 Transition metals<a class="headerlink" href="#106-transition-metals" title="Permanent link">&para;</a></h2>
+<ul>
+<li>DYFF types the metals, and the xTB Hessian gives the bonds and angles around them. In
+  sub-systems, a metal always keeps its ligands and never gets a capping hydrogen.</li>
+<li><strong>Not validated against DFT</strong>: the DFT libraries contain no metals, so these terms keep their
+  xTB values. Compare with crystal structures before a production run.</li>
+<li><strong>Metal-containing cofactors (heme, Fe–S clusters) are not supported yet</strong>; the window warns
+  about them.</li>
+<li><strong>Weak axial bonds</strong> are too short with GFN2-xTB (type-1 copper: Cu–S(Met) 2.8 Å in the crystal,
+  2.4 Å after preparation). Prefer g-xTB for copper.</li>
+</ul>
+<h2 id="107-after-preparation">10.7 After preparation<a class="headerlink" href="#107-after-preparation" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Solvate</strong> with <strong>System → Solvate System...</strong> (<a href="../solvation-and-cells/">chapter 13</a>). The
+   water gets TIP3P charges on DYFF bonded terms: it is not a validated water model, so equilibrate
+   under constant pressure and check the density before a production run.</li>
+<li><strong>Non-bonded model</strong>: set automatically (full interactions without periodicity, cut-off in
+   boxes); change it with <strong>System → Add → NB Model</strong>.</li>
+<li><strong>Simulate</strong> with any EasyHybrid method, or export to NAMD (<a href="../systems-and-files/#55-exporting">section 5.5</a>).</li>
+<li><strong>Save the session</strong> (<code>.easy</code>): term edits, charges and the model are stored.</li>
+</ol>
+<h2 id="108-decision-guide">10.8 Decision guide<a class="headerlink" href="#108-decision-guide" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Charges or not?</td>
+<td>Charges for solvent, intermolecular interactions, proteins and complexes. Plain DYFF, without charges, only for isolated gas-phase conformations</td>
+</tr>
+<tr>
+<td>DFT library or xTB scans?</td>
+<td>Keep the library on: it carries DFT data and costs nothing. In the Builder, scans fill the gaps automatically; in Path B the gaps keep the DYFF rule unless the automatic scans are on</td>
+</tr>
+<tr>
+<td>ALPB implicit water?</td>
+<td>Whenever there is a formal charge: isolated ions are poorly described by xTB in the gas phase</td>
+</tr>
+<tr>
+<td>DYFF or OPLS-AA for proteins?</td>
+<td>DYFF + library: better forces and energies for distorted geometries, more protonation states, metals. OPLS-AA: better relative conformer energies and a validated water model; for long explicit-water production runs it is still the conservative choice</td>
+</tr>
+<tr>
+<td>Out-of-plane (improper) terms?</td>
+<td>Leave them alone: fitting them to the xTB Hessian made results worse, so they keep the DYFF rules</td>
+</tr>
+</tbody>
+</table>
+<h2 id="109-troubleshooting">10.9 Troubleshooting<a class="headerlink" href="#109-troubleshooting" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Message or symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"no bonds or no bond orders"</td>
+<td>the system was read from a PDB without CONECT records: prepare it with Path B</td>
+</tr>
+<tr>
+<td>Few residues recognized</td>
+<td>non-standard residue names, missing heavy atoms or unusual protonation; unrecognized residues are treated as out-of-library groups (slower, but it works)</td>
+</tr>
+<tr>
+<td>"N imaginary frequencies"</td>
+<td>the geometry was not at an xTB minimum: optimize the molecule first</td>
+</tr>
+<tr>
+<td>"scan changed the bonding"</td>
+<td>proton transfer or bond breaking during a torsion scan; use ALPB and check the protonation. That bond keeps the DYFF torsion</td>
+</tr>
+<tr>
+<td>"the fit does not improve on the DYFF rule ..., rule kept"</td>
+<td>the fitted torsion was not 10% better than the rule</td>
+</tr>
+<tr>
+<td>"dihedral cut by the subsystem"</td>
+<td>the four atoms of the dihedral are not all in the capped sub-system; the bond keeps the DYFF torsion</td>
+</tr>
+<tr>
+<td>"term(s) kept the DYFF value"</td>
+<td>a non-physical constant came out of the Hessian (common for gas-phase anions); ALPB usually removes it</td>
+</tr>
+<tr>
+<td>"Per-atom ... edits were NOT applied"</td>
+<td>the molecule changed after the refinement; open it in the Builder and close it again with DYFF + xTB refinement</td>
+</tr>
+</tbody>
+</table>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<ul>
+<li>UFF: Rappé, A. K.; Casewit, C. J.; Colwell, K. S.; Goddard, W. A.; Skiff, W. M. <em>J. Am. Chem.
+  Soc.</em> <strong>1992</strong>, <em>114</em>, 10024–10035.</li>
+<li>UFF metal extensions: Addicoat, M. A.; Vankova, N.; Akter, I. F.; Heine, T. <em>J. Chem. Theory
+  Comput.</em> <strong>2014</strong>, <em>10</em>, 880–891. Coupry, D. E.; Addicoat, M. A.; Heine, T. <em>J. Chem. Theory
+  Comput.</em> <strong>2016</strong>, <em>12</em>, 5215–5225.</li>
+<li>GFN1-xTB: Grimme, S.; Bannwarth, C.; Shushkov, P. <em>J. Chem. Theory Comput.</em> <strong>2017</strong>, <em>13</em>,
+  1989–2009. GFN2-xTB: Bannwarth, C.; Ehlert, S.; Grimme, S. <em>J. Chem. Theory Comput.</em> <strong>2019</strong>,
+  <em>15</em>, 1652–1671. ALPB: Ehlert, S.; Stahn, M.; Spicher, S.; Grimme, S. <em>J. Chem. Theory Comput.</em>
+  <strong>2021</strong>, <em>17</em>, 4250–4261.</li>
+<li>CM5: Marenich, A. V.; Jackson, S. V.; Cramer, C. J.; Truhlar, D. G. <em>J. Chem. Theory Comput.</em>
+  <strong>2012</strong>, <em>8</em>, 527–541.</li>
+<li>Seminario method: Seminario, J. M. <em>Int. J. Quantum Chem.</em> <strong>1996</strong>, <em>60</em>, 1271–1277; modified
+  version: Allen, A. E. A.; Payne, M. C.; Cole, D. J. <em>J. Chem. Theory Comput.</em> <strong>2018</strong>, <em>14</em>,
+  274–281.</li>
+<li>TIP3P: Jorgensen, W. L.; Chandrasekhar, J.; Madura, J. D.; Impey, R. W.; Klein, M. L. <em>J. Chem.
+  Phys.</em> <strong>1983</strong>, <em>79</em>, 926–935.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../force-fields/" class="md-footer__link md-footer__link--prev" aria-label="Previous: 9. Force fields">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                9. Force fields
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../qc-region/" class="md-footer__link md-footer__link--next" aria-label="Next: 11. The QC region">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                11. The QC region
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.footer", "navigation.top", "search.suggest", "search.highlight", "content.code.copy", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

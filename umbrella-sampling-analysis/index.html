@@ -1,0 +1,2783 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="User manual of EasyHybrid 3, a graphical environment for QC/MM and molecular simulations with pDynamo3">
+      
+      
+      
+        <link rel="canonical" href="https://ferbachega.github.io/EasyHybrid3/umbrella-sampling-analysis/">
+      
+      
+        <link rel="prev" href="../pes-analysis/">
+      
+      
+        <link rel="next" href="../trajectory-analysis/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../images/logo.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>24. Umbrella sampling analysis - EasyHybrid 3 Manual</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/manual.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#24-umbrella-sampling-analysis" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="EasyHybrid 3 Manual" class="md-header__button md-logo" aria-label="EasyHybrid 3 Manual" data-md-component="logo">
+      
+  <img src="../images/logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EasyHybrid 3 Manual
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              24. Umbrella sampling analysis
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark theme"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark theme" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light theme"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light theme" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ferbachega/EasyHybrid3" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ferbachega/EasyHybrid3
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="EasyHybrid 3 Manual" class="md-nav__button md-logo" aria-label="EasyHybrid 3 Manual" data-md-component="logo">
+      
+  <img src="../images/logo.png" alt="logo">
+
+    </a>
+    EasyHybrid 3 Manual
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ferbachega/EasyHybrid3" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ferbachega/EasyHybrid3
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../main-window/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. The main window
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../toolbars/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. Toolbars and icons
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../viewing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. Viewing molecules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../selections/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Selections
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../systems-and-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Systems, files and sessions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../terminal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. The EasyHybrid Terminal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../preferences/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. Preferences
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and preparing systems
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Building and preparing systems
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../builder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. The Builder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../force-fields/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Force fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dyff/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. DYFF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../qc-region/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. The QC region
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../charges/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. Atomic charges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../solvation-and-cells/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. Solvation and cells
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../external-programs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. External QC programs: xTB, ORCA and DFTB+
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Simulations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../process-manager/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. Running jobs: the Process Manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../energy-and-optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    16. Energy and geometry optimization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../molecular-dynamics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    17. Molecular dynamics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../normal-modes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    18. Normal modes and IR spectra
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scans/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    19. Reaction coordinate scans
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reaction-paths/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    20. Reaction paths: NEB, CPR, transition states and IRC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../umbrella-sampling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    21. Umbrella sampling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../excited-states/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    22. Excited states
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../metadynamics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    33. Metadynamics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../feneb/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FENEB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Analysis
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Analysis
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pes-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    23. PES analysis and energy refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    24. Umbrella sampling analysis
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    24. Umbrella sampling analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#241-the-files-of-a-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        24.1 The files of a run
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="24.1 The files of a run">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#which-data-each-analysis-uses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which data each analysis uses
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#242-wham" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        24.2 WHAM
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#243-the-umbrella-sampling-browser" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        24.3 The Umbrella Sampling Browser
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#244-diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        24.4 Diagnostics
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="24.4 Diagnostics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#window-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Window map
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rc-distributions-and-overlap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RC distributions and overlap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#overlap-between-neighbours" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overlap between neighbours
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mean-rc-against-the-target" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mean RC against the target
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rc-along-the-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RC along the run
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#coverage-of-the-rc-space-2d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Coverage of the RC space (2D)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#245-free-energy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        24.5 Free energy
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="24.5 Free energy">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-the-pmf-comes-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the PMF comes from
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pmf-and-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PMF and windows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#convergence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Convergence
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lowest-barrier-path-2d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lowest-barrier path (2D)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#246-selecting-loading-and-exporting-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        24.6 Selecting, loading and exporting windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#247-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        24.7 Checklist
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#248-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        24.8 Limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trajectory-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    25. Trajectory analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../molecular-properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    26. Normal modes, IR spectra and molecular properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../surfaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    27. Orbitals and surfaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-metalloprotein/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    28. Tutorial: preparing a metalloprotein with DYFF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-rdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    29. Tutorial: radial distribution functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-umbrella-sampling-runs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    30. Tutorial: checking and exploring umbrella sampling runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-linb-sn2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    31. Tutorial: QC/MM free energy of the SN2 step in LinB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-mbar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    D. Tutorial: MBAR free energies from an umbrella sampling run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-metadynamics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    E. Tutorial: metadynamics on a distance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Appendix A. Files and folders written by EasyHybrid
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Appendix B. Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Appendix C. Citing EasyHybrid and pDynamo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#241-the-files-of-a-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        24.1 The files of a run
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="24.1 The files of a run">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#which-data-each-analysis-uses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which data each analysis uses
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#242-wham" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        24.2 WHAM
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#243-the-umbrella-sampling-browser" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        24.3 The Umbrella Sampling Browser
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#244-diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        24.4 Diagnostics
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="24.4 Diagnostics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#window-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Window map
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rc-distributions-and-overlap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RC distributions and overlap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#overlap-between-neighbours" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overlap between neighbours
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mean-rc-against-the-target" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mean RC against the target
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#rc-along-the-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RC along the run
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#coverage-of-the-rc-space-2d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Coverage of the RC space (2D)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#245-free-energy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        24.5 Free energy
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="24.5 Free energy">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-the-pmf-comes-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the PMF comes from
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pmf-and-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PMF and windows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#convergence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Convergence
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#lowest-barrier-path-2d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Lowest-barrier path (2D)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#246-selecting-loading-and-exporting-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        24.6 Selecting, loading and exporting windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#247-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        24.7 Checklist
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#248-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        24.8 Limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="24-umbrella-sampling-analysis">24. Umbrella sampling analysis<a class="headerlink" href="#24-umbrella-sampling-analysis" title="Permanent link">&para;</a></h1>
+<p>An umbrella sampling run (<a href="../umbrella-sampling/">chapter 21</a>) gives, for each window, the values of the
+reaction coordinate (RC) sampled under a harmonic restraint. Two tools turn them into results:</p>
+<table>
+<thead>
+<tr>
+<th>Tool (menu <strong>Analysis</strong>)</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>WHAM</strong></td>
+<td>pDynamo's WHAM: the potential of mean force (PMF) in 1D or 2D, optionally with bootstrap errors</td>
+</tr>
+<tr>
+<td><strong>Umbrella Sampling Browser...</strong></td>
+<td>checks the windows (overlap, drift, coverage), computes the PMF and its convergence, finds the lowest-barrier path in 2D, and loads or exports the structures of the windows</td>
+</tr>
+</tbody>
+</table>
+<p>Use the Browser first: a PMF is only as good as the overlap between the windows, and WHAM returns a
+smooth curve even when the windows are disconnected.</p>
+<p>The examples use the SN2 reaction Cl⁻ + CH₃Br (AM1, 31 windows, k = 600 kJ mol⁻¹ Å⁻²) of the
+tutorial of <a href="../tutorial-umbrella-sampling-runs/">chapter 30</a>.</p>
+<h2 id="241-the-files-of-a-run">24.1 The files of a run<a class="headerlink" href="#241-the-files-of-a-run" title="Permanent link">&para;</a></h2>
+<p><strong>Simulate → Umbrella Sampling</strong> writes one folder per run, <code>&lt;name&gt;_umb_sam/</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>output.log</code></td>
+<td>the run parameters: temperature, RC atoms, number of windows, k, step</td>
+</tr>
+<tr>
+<td><code>data_collection/window{i}[_{j}].ptRes</code></td>
+<td>the RC at every saved step of the data collection, with the target x₀ and force constant k of the window</td>
+</tr>
+<tr>
+<td><code>data_collection_traj/window*.ptGeo</code></td>
+<td>coordinates of the data collection</td>
+</tr>
+<tr>
+<td><code>equilibration/window*.ptGeo</code></td>
+<td>coordinates of the equilibration</td>
+</tr>
+<tr>
+<td><code>optmization.ptGeo/frame*.pkl</code></td>
+<td>the starting structure of each window</td>
+</tr>
+<tr>
+<td><code>wham/*_pmf.log</code></td>
+<td>PMFs written by the WHAM tool</td>
+</tr>
+</tbody>
+</table>
+<p>Windows are named <code>window{i}</code> in 1D and <code>window{i}_{j}</code> in 2D; the Browser calls them <code>w{i}</code> and
+<code>w{i},{j}</code>. Only the data collection enters the analyses; the equilibration is discarded.</p>
+<h3 id="which-data-each-analysis-uses">Which data each analysis uses<a class="headerlink" href="#which-data-each-analysis-uses" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Analysis</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RC distributions, mean, std, drift, deviation from the target (σ)</td>
+<td><code>data_collection/window*.ptRes</code></td>
+</tr>
+<tr>
+<td>Overlap of neighbours, coverage (2D)</td>
+<td><code>data_collection/window*.ptRes</code></td>
+</tr>
+<tr>
+<td><em>WHAM computed here</em>, convergence by halves and quarters</td>
+<td><code>data_collection/window*.ptRes</code></td>
+</tr>
+<tr>
+<td>Target x₀ and force constant k of each window</td>
+<td><code>header.pkl</code> of each <code>.ptRes</code> (pDynamo's restraint models)</td>
+</tr>
+<tr>
+<td>Loading structures (one object per window, a trajectory, representative frames)</td>
+<td><code>data_collection_traj/window*.ptGeo</code> (or <code>equilibration/</code>, <code>optmization.ptGeo/</code>)</td>
+</tr>
+<tr>
+<td><em>pDynamo WHAM</em> PMF</td>
+<td>the <code>*_pmf.log</code> file written by <strong>Analysis → WHAM</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The <code>.ptRes</code> folder is pDynamo's restraint trajectory: the value of the RC at every step of the data
+collection (the <code>trajectory_frequency_dc_ptRes</code> of the run, 1 by default), stored in pieces
+<code>block0.pkl</code>, <code>block1.pkl</code>, ... with the restraint models in <code>header.pkl</code>. The Browser joins the
+pieces in order, as pDynamo's <code>SystemRestraintTrajectoryDataHandler</code> does for its WHAM, so both
+read exactly the same samples. These <code>block*.pkl</code> files are only how pDynamo splits the file; they
+are not the <em>blocks</em> of the convergence test, which are the halves and quarters of the samples of
+each window.</p>
+<p>The saved trajectories hold one frame every <code>trajectory_frequency_dc_ptGeo</code> steps (100 by default)
+and enter no statistics. The only link is the representative frame of a window: frame m matches
+sample m × 100 of the <code>.ptRes</code>, and the frame whose sample is closest to the target is chosen.</p>
+<p>pDynamo writes the restraint energy as E = k (x − x₀)², without a factor ½; every formula in this
+chapter uses that convention. The RC is in Å for distances and combinations of distances, and in
+degrees for dihedrals.</p>
+<h2 id="242-wham">24.2 WHAM<a class="headerlink" href="#242-wham" title="Permanent link">&para;</a></h2>
+<figure><img alt="WHAM Analysis" src="../figures/umbrella/19_wham_browse_button.png" /><figcaption>WHAM Analysis</figcaption></figure>
+<ol>
+<li><strong>System</strong>: the system of the run; its summary is written to the log.</li>
+<li><strong>PMF type</strong>: <em>1D</em> or <em>2D</em>; <strong>Bins [RC1]</strong> (and <strong>Bins [RC2]</strong> in 2D) set the grid of the PMF.</li>
+<li><strong>Log frequency</strong>, <strong>Maximum iterations</strong> and <strong>RMS Gradient Tolerance</strong> control the
+   conjugate-gradient solution of the WHAM equations (pDynamo <code>WHAM_ConjugateGradientMinimize</code>).</li>
+<li><strong>Temperature</strong>: the temperature of the run (K).</li>
+<li><strong>Bootstrap errors</strong> and the number of resamples: the standard error and 95 % interval of the
+   PMF by bootstrap resampling (pDynamo <code>WHAM_Bootstrapping</code>). Each resample repeats the WHAM
+   solution, so this multiplies the time.</li>
+<li><strong>Add trajectory block</strong>: choose the <code>data_collection</code> folder(s) of the run. Several blocks (for
+   example runs that extend the RC range) can be combined; uncheck a block to leave it out.
+   <strong>Clear list</strong> empties the list.</li>
+<li><strong>Log file</strong> and <strong>Working Folder</strong>: where the results go. <strong>Browse Windows...</strong> opens the
+   chosen run in the Umbrella Sampling Browser.</li>
+<li><strong>Run</strong>.</li>
+</ol>
+<p>The result opens in plot windows: in 1D the histograms of the windows and the PMF, in 2D the PMF
+map. The histograms are drawn as probability densities (counts / samples / bin width), so the
+windows can be compared with one another and with the distributions of the Browser. Each window
+keeps its own 360-bin grid, so their curves are finer than the Browser's common 120-bin grid. The
+<code>.dat</code> files keep the raw counts. When neighbouring windows do not overlap (1D), the final message
+warns that the PMF between them is not determined by the data (section 24.5). Moving the mouse over a plot shows the values in the status bar of the window; clicking a
+curve of the histograms names its window. The files are written in the working folder:
+<code>&lt;log file&gt;_pmf.log</code> (x, F; or x, y, F in 2D), the histogram of each window (<code>&lt;log file&gt;_window*_histogram.dat</code>, 1D), <code>&lt;log file&gt;_pmf_errors.log</code> with
+bootstrap, and in 1D the two plots as PNG.</p>
+<h2 id="243-the-umbrella-sampling-browser">24.3 The Umbrella Sampling Browser<a class="headerlink" href="#243-the-umbrella-sampling-browser" title="Permanent link">&para;</a></h2>
+<figure><img alt="Umbrella Sampling Browser: the window map of the 1D SN2 run" src="../figures/umbrella/01_map_1d.png" /><figcaption>Umbrella Sampling Browser: the window map of the 1D SN2 run</figcaption></figure>
+<p>Open it from <strong>Analysis → Umbrella Sampling Browser...</strong>, or with <strong>Browse Windows...</strong> in the WHAM
+window. At the top:</p>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Folder</strong> / <strong>Browse...</strong></td>
+<td>the <code>&lt;name&gt;_umb_sam</code> folder. The line under it summarizes the run: dimension, windows (and missing ones), temperature, samples and frames per window, RC atoms, start, step and k</td>
+</tr>
+<tr>
+<td><strong>System</strong></td>
+<td>the system the run was made on. Loaded frames become new objects of this system, so it must have the same atoms</td>
+</tr>
+<tr>
+<td><strong>Coordinates</strong></td>
+<td>the frames loaded: <em>Data collection</em>, <em>Equilibration</em> or <em>Initial structure</em></td>
+</tr>
+<tr>
+<td><strong>Stride</strong></td>
+<td>every n-th frame of each window, for loading and exporting</td>
+</tr>
+<tr>
+<td><strong>PMF</strong></td>
+<td>the PMF of the free-energy views: a WHAM file of the run (<code>wham/..._pmf.log</code>) or <em>WHAM computed here</em> (section 24.5)</td>
+</tr>
+<tr>
+<td><strong>Energy</strong></td>
+<td>kJ/mol or kcal/mol</td>
+</tr>
+</tbody>
+</table>
+<p>On the left, the list of views (<em>Windows</em>, <em>Diagnostics</em>, <em>Free energy</em>), the <strong>Selected windows</strong>
+and the <strong>Load / export the selected windows</strong> buttons. On the right, the plot, with <strong>View</strong>,
+<strong>Color by</strong> (window map), <strong>Colors</strong> (the palette of the maps), <strong>Export Image...</strong> and <strong>Save
+Table...</strong>, and the <strong>Table</strong> and <strong>Details</strong> tabs.</p>
+<p>Two quantities appear in every view:</p>
+<ul>
+<li>the <strong>restraint width</strong> σₖ = √(k_B T / 2k): the standard deviation of the RC in a window on a
+  flat surface, the narrowest a window can be (0.050 Å for k = 500 at 300 K, 0.025 Å for k = 2000);</li>
+<li><strong>neighbours</strong>: consecutive windows along the RC; in 2D, (i, j) with (i+1, j) and with (i, j+1).
+  WHAM joins the free energies of two windows only through the RC values both visited.</li>
+</ul>
+<h2 id="244-diagnostics">24.4 Diagnostics<a class="headerlink" href="#244-diagnostics" title="Permanent link">&para;</a></h2>
+<h3 id="window-map">Window map<a class="headerlink" href="#window-map" title="Permanent link">&para;</a></h3>
+<p><em>View → Windows → Window map.</em> One cell per window (a strip in 1D, a matrix in 2D), colored by the
+metric chosen in <strong>Color by</strong>: number of frames, deviation (|mean − target| / σₖ), drift, RC spread,
+lowest overlap with a neighbour, or PMF at the target. The text names the windows with an overlap
+below 0.03 or a deviation above 3. The <strong>Table</strong> lists every window: target, mean RC, std, drift,
+deviation, lowest overlap, samples and frames. The map is also where windows are selected.</p>
+<h3 id="rc-distributions-and-overlap">RC distributions and overlap<a class="headerlink" href="#rc-distributions-and-overlap" title="Permanent link">&para;</a></h3>
+<figure><img alt="RC distributions of the 1D SN2 run" src="../figures/umbrella/02_distributions_1d.png" /><figcaption>RC distributions of the 1D SN2 run</figcaption></figure>
+<p><em>Diagnostics → RC distributions and overlap</em> (1D) draws the normalized histogram of the RC of each
+window on a common grid. The <strong>overlap</strong> of two neighbours is Σ min(p, q) over the bins: 1 for
+identical distributions, 0 for disjoint ones. Healthy runs have 0.1–0.4 between all neighbours.
+Below <strong>0.03</strong> (centres more than about 4.3 σ apart) a pair is marked <strong>LOW</strong>: the windows meet
+only in the tails of their distributions.</p>
+<p>On a flat surface, windows Δ apart with force constant k overlap by erfc(Δ / (2√2 σₖ)); plan for
+at least 0.2. For example, Δ = 0.1 Å with k = 4000 gives at most 0.005; Δ = 0.05 Å with k = 2000
+gives about 0.3.</p>
+<h3 id="overlap-between-neighbours">Overlap between neighbours<a class="headerlink" href="#overlap-between-neighbours" title="Permanent link">&para;</a></h3>
+<figure><img alt="Overlap between neighbours" src="../figures/umbrella/03_overlap_1d.png" /><figcaption>Overlap between neighbours</figcaption></figure>
+<p>One bar per pair in 1D (red below 0.03); in 2D three maps: the lowest overlap of each window, the
+overlap along RC1 and along RC2. One low pair splits the PMF in two pieces whose relative height
+WHAM cannot fix. Isolated low pairs need a window between them; low pairs everywhere, a smaller
+spacing or a softer k; low pairs at the barrier only, a smaller spacing (see the next view).</p>
+<h3 id="mean-rc-against-the-target">Mean RC against the target<a class="headerlink" href="#mean-rc-against-the-target" title="Permanent link">&para;</a></h3>
+<figure><img alt="Mean RC − target" src="../figures/umbrella/04_mean_vs_target_1d.png" /><figcaption>Mean RC − target</figcaption></figure>
+<p>For each window: the mean and std of the RC, the <strong>deviation</strong> |mean − x₀| / σₖ and the <strong>drift</strong>
+(mean of the second half − mean of the first half). Where the PMF has a slope F′ across the window,
+the mean moves downhill by F′ / 2k, so the deviation measures that slope: deviation =
+|F′| / √(2k k_B T). Above about 3, the window slides away from its target and leaves a gap; this
+happens at transition states, where both windows next to the top are pushed downhill. A drift
+comparable to the std means that something was still changing: short equilibration, a slow side
+chain or water, a change of basin. In 2D the view draws an arrow from each target to its mean (red
+above 3).</p>
+<h3 id="rc-along-the-run">RC along the run<a class="headerlink" href="#rc-along-the-run" title="Permanent link">&para;</a></h3>
+<figure><img alt="RC along the run" src="../figures/umbrella/06_rc_series_1d.png" /><figcaption>RC along the run</figcaption></figure>
+<p>The RC at every saved step of up to 8 selected windows, with the targets dashed (the middle window
+when nothing is selected).</p>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>fast noise around a constant level</td>
+<td>a well-behaved window</td>
+</tr>
+<tr>
+<td>a slow trend at the start, then flat</td>
+<td>equilibration too short</td>
+</tr>
+<tr>
+<td>jumps between two levels</td>
+<td>two basins, not converged</td>
+</tr>
+<tr>
+<td>a constant level far from the target</td>
+<td>the restraint is too weak for the local slope</td>
+</tr>
+</tbody>
+</table>
+<h3 id="coverage-of-the-rc-space-2d">Coverage of the RC space (2D)<a class="headerlink" href="#coverage-of-the-rc-space-2d" title="Permanent link">&para;</a></h3>
+<figure><img alt="Coverage of the RC plane of the 2D SN2 run" src="../figures/umbrella/13_coverage_2d.png" /><figcaption>Coverage of the RC plane of the 2D SN2 run</figcaption></figure>
+<p>All samples of all windows on one 80 × 80 histogram (log₁₀ of the counts; grey = no sample), with
+the targets as black dots and the selection in red. The PMF is unknown in grey bins. Empty bins at
+the edges are expected; holes between targets are not, and a hole on the reaction path means its
+barrier is not measured.</p>
+<h2 id="245-free-energy">24.5 Free energy<a class="headerlink" href="#245-free-energy" title="Permanent link">&para;</a></h2>
+<h3 id="where-the-pmf-comes-from">Where the PMF comes from<a class="headerlink" href="#where-the-pmf-comes-from" title="Permanent link">&para;</a></h3>
+<p><strong>PMF</strong> offers the files written by the <strong>WHAM</strong> tool, read as they are, or <strong>WHAM computed here</strong>:
+the Browser solves the WHAM equations (Kumar et al., 1992) by iteration on the RC samples of the
+data collection, on 100 bins (1D) or 60 × 60 (2D) over the sampled range, until the window free
+energies change by less than 10⁻⁶ kJ/mol. Empty bins stay empty. It takes a few seconds in 1D and
+about 20 s in 2D, in the background.</p>
+<p><strong>When the two PMFs agree.</strong> On the same data, with the same bins and temperature, the two WHAM
+solutions agree within 0.01 kJ/mol. This was checked on three runs of the case studies: bALA (20
+windows), chorismate mutase with k = 600 (32 windows) and with k = 2000 (64 windows). They differ
+when <strong>neighbouring windows do not overlap</strong>. WHAM joins two windows only through the RC values both
+sampled; across a gap the relative height of the two pieces is not determined by the data, and
+each program settles it its own way. pDynamo minimizes to a gradient tolerance; the Browser
+iterates the self-consistent equations. The two curves then differ, possibly by tens of kJ/mol.
+For example, a chorismate mutase run with 30 windows 0.1 Å apart and k = 4000 (σ = 0.018 Å) gave a
+barrier of 184 kJ/mol with pDynamo's WHAM and 167 kJ/mol here. Its overlaps were all below 0.03, so
+neither value is a result. Both the WHAM tool and the <em>PMF and windows</em> view now warn when
+neighbours do not overlap. The remedy is in the run, not in the analysis: more windows, or a
+smaller k (section 24.4, <em>RC distributions and overlap</em>).</p>
+<h3 id="pmf-and-windows">PMF and windows<a class="headerlink" href="#pmf-and-windows" title="Permanent link">&para;</a></h3>
+<p><em>Free energy → PMF and windows</em>: in 1D the PMF with the value at each target (black) and the
+selected windows (red); the summary gives the barrier as the maximum minus the minimum over the
+sampled range (the real barrier only when the reactant minimum and the top are both inside it). In
+2D the PMF map with the targets. A click near a target selects or unselects that window.</p>
+<p>A smooth PMF says nothing about the overlap: read this view together with the diagnostics.</p>
+<h3 id="convergence">Convergence<a class="headerlink" href="#convergence" title="Permanent link">&para;</a></h3>
+<figure><img alt="Convergence of the 1D SN2 run" src="../figures/umbrella/07_convergence_1d.png" /><figcaption>Convergence of the 1D SN2 run</figcaption></figure>
+<p><strong>Compute</strong> runs the WHAM of the Browser on all samples, on the first and second half of each
+window and, in 1D, on each quarter. In 1D, <em>Halves</em> plots the three PMFs, with the largest
+difference between halves in the title, and <em>Quarters</em> the four blocks; in 2D four maps (the
+difference of the halves, and the PMF of all data and of each half), with the mean difference
+within 30 kJ/mol of the minimum.</p>
+<ul>
+<li>Quarters scattered with no order: statistical noise; the error of the full PMF is about half the
+  difference of the halves. 1–2 kJ/mol at the barrier is good.</li>
+<li>Quarters moving steadily in one direction: the system was still relaxing. Longer sampling does
+  not fix that; run a longer equilibration and check the drift.</li>
+</ul>
+<p>The halves only see changes that happen during the run: a slow motion that never happens leaves
+them identical. Independent runs from different starting structures are the stronger test.</p>
+<h3 id="lowest-barrier-path-2d">Lowest-barrier path (2D)<a class="headerlink" href="#lowest-barrier-path-2d" title="Permanent link">&para;</a></h3>
+<figure><img alt="Lowest-barrier path on the 2D PMF of the SN2 run" src="../figures/umbrella/15_path_2d.png" /><figcaption>Lowest-barrier path on the 2D PMF of the SN2 run</figcaption></figure>
+<p>The path between two cells whose highest point is as low as possible (through the free-energy
+saddle), following the valley floor among paths with the same top. By default it goes from the
+global minimum to the lowest cell at least 30 % of the grid diagonal away; <strong>Set start</strong> and <strong>Set
+end</strong> then a click on the PMF choose the ends. <em>Path on the PMF</em> draws it, <em>Profile along the path</em>
+gives the PMF against the path length and the barrier, and the summary gives the RC of the saddle.
+<strong>Use these windows</strong> selects the windows along the path, in order.</p>
+<h2 id="246-selecting-loading-and-exporting-windows">24.6 Selecting, loading and exporting windows<a class="headerlink" href="#246-selecting-loading-and-exporting-windows" title="Permanent link">&para;</a></h2>
+<p><strong>Selecting.</strong> Click windows in the window map or near their targets on the PMF; a second click
+unselects. The order of the clicks is kept: it is the order of the frames when loaded. <strong>Clear</strong>,
+<strong>All</strong>, <strong>Range</strong> (1D: every window between the first and last selected), <strong>Row</strong> / <strong>Column</strong>
+(2D: the windows with the same RC1 / RC2 index as the last one). A double-click on a window row of
+a table loads that window; on a pair row, selects both windows.</p>
+<p><strong>Loading</strong> (new objects of the <strong>System</strong>, from the <strong>Coordinates</strong> with the <strong>Stride</strong>):</p>
+<table>
+<thead>
+<tr>
+<th>Button</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>One object per window</strong></td>
+<td>one object per window, with all its frames</td>
+</tr>
+<tr>
+<td><strong>One trajectory (windows in order)</strong></td>
+<td>one object with the frames of all the selected windows, in selection order</td>
+</tr>
+<tr>
+<td><strong>Representative frames (one per window)</strong></td>
+<td>one object with one frame per window: a movie along the RC</td>
+</tr>
+</tbody>
+</table>
+<p>The representative frame of a window is the frame whose RC is closest to the target (each RC scaled
+by the window's std); frame 0, the starting structure, is skipped. For the equilibration and
+initial structures it is the first frame. It is one snapshot, not an average: for a transition
+state, look at several frames of the windows at the top.</p>
+<figure><img alt="Representative frames along the RC" src="../figures/umbrella/08_representative_frames.png" /><figcaption>Representative frames along the RC</figcaption></figure>
+<p><strong>Export...</strong> writes the representative frames or all frames of the selection; the format follows
+the extension: <code>.dcd</code> (one trajectory), <code>.xyz</code> (one multi-frame file) or <code>.pdb</code> (one file per
+frame).</p>
+<h2 id="247-checklist">24.7 Checklist<a class="headerlink" href="#247-checklist" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>View</th>
+<th>Pass</th>
+<th>If not</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Window map, lowest overlap</td>
+<td>no window below 0.03</td>
+<td>more windows or a smaller spacing where it fails</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Mean RC against the target</td>
+<td>deviation ≤ 3; small drift</td>
+<td>smaller spacing at the barrier; longer equilibration</td>
+</tr>
+<tr>
+<td>3</td>
+<td>RC along the run (bad windows)</td>
+<td>stationary series</td>
+<td>longer equilibration; check for two basins</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Coverage (2D)</td>
+<td>no holes on the path</td>
+<td>windows in the holes</td>
+</tr>
+<tr>
+<td>5</td>
+<td>PMF and windows</td>
+<td>minima and top inside the sampled range</td>
+<td>extend the RC range</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Convergence</td>
+<td>halves agree, no trend in the quarters</td>
+<td>longer data collection, or longer equilibration</td>
+</tr>
+</tbody>
+</table>
+<p>Steps 1–3 need only the restraint data and can be checked before any WHAM.</p>
+<h2 id="248-limits">24.8 Limits<a class="headerlink" href="#248-limits" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The bins of the overlap, coverage and WHAM of the Browser are fixed; very narrow windows on a
+  wide RC range fall into few bins.</li>
+<li>The overlap sees only the RC: two windows can overlap in the RC and still differ in a slow
+  orthogonal coordinate.</li>
+<li>The bootstrap of the WHAM tool treats every sample as independent: with correlated MD samples it
+  underestimates the error, and it cannot see slow systematic changes. The halves test complements
+  it.</li>
+<li>The temperature comes from <code>output.log</code> (300 K when missing).</li>
+<li>The lowest-barrier path is a path on the grid of the PMF; its saddle is only as precise as the
+  bin size.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../pes-analysis/" class="md-footer__link md-footer__link--prev" aria-label="Previous: 23. PES analysis and energy refinement">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                23. PES analysis and energy refinement
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../trajectory-analysis/" class="md-footer__link md-footer__link--next" aria-label="Next: 25. Trajectory analysis">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                25. Trajectory analysis
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.footer", "navigation.top", "search.suggest", "search.highlight", "content.code.copy", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

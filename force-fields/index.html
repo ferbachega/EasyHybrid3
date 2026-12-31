@@ -1,0 +1,2610 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="User manual of EasyHybrid 3, a graphical environment for QC/MM and molecular simulations with pDynamo3">
+      
+      
+      
+        <link rel="canonical" href="https://ferbachega.github.io/EasyHybrid3/force-fields/">
+      
+      
+        <link rel="prev" href="../builder/">
+      
+      
+        <link rel="next" href="../dyff/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../images/logo.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>9. Force fields - EasyHybrid 3 Manual</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/manual.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#9-force-fields" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="EasyHybrid 3 Manual" class="md-header__button md-logo" aria-label="EasyHybrid 3 Manual" data-md-component="logo">
+      
+  <img src="../images/logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EasyHybrid 3 Manual
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              9. Force fields
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark theme"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark theme" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light theme"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light theme" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ferbachega/EasyHybrid3" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ferbachega/EasyHybrid3
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="EasyHybrid 3 Manual" class="md-nav__button md-logo" aria-label="EasyHybrid 3 Manual" data-md-component="logo">
+      
+  <img src="../images/logo.png" alt="logo">
+
+    </a>
+    EasyHybrid 3 Manual
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ferbachega/EasyHybrid3" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ferbachega/EasyHybrid3
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../main-window/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. The main window
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../toolbars/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. Toolbars and icons
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../viewing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. Viewing molecules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../selections/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Selections
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../systems-and-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Systems, files and sessions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../terminal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. The EasyHybrid Terminal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../preferences/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. Preferences
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and preparing systems
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Building and preparing systems
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../builder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. The Builder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Force fields
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Force fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#91-which-force-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.1 Which force field?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#92-prepare-opls-system" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.2 Prepare OPLS System
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#93-prepare-charmm-system" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.3 Prepare CHARMM System
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="9.3 Prepare CHARMM System">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#case-study-a-standard-protein-and-a-protein-with-a-cofactor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Case study: a standard protein and a protein with a cofactor
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#94-choosing-or-combining-a-parameter-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.4 Choosing or combining a parameter set
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#95-combine-charmm-parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.5 Combine CHARMM Parameters
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="9.5 Combine CHARMM Parameters">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#key-concept-why-some-impropers-are-reported-as-needs-manual-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key concept: why some impropers are reported as "needs manual review"
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#case-study-adding-a-ligand-theophylline-to-c36a2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Case study: adding a ligand (theophylline) to c36a2
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#96-combine-opls-parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.6 Combine OPLS Parameters
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="9.6 Combine OPLS Parameters">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#case-study-a-minimal-worked-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Case study: a minimal worked example
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#97-force-field-parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.7 Force Field Parameters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#98-the-non-bonded-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.8 The non-bonded model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#99-removing-a-force-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.9 Removing a force field
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dyff/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. DYFF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../qc-region/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. The QC region
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../charges/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. Atomic charges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../solvation-and-cells/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. Solvation and cells
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../external-programs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. External QC programs: xTB, ORCA and DFTB+
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Simulations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../process-manager/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. Running jobs: the Process Manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../energy-and-optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    16. Energy and geometry optimization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../molecular-dynamics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    17. Molecular dynamics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../normal-modes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    18. Normal modes and IR spectra
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scans/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    19. Reaction coordinate scans
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reaction-paths/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    20. Reaction paths: NEB, CPR, transition states and IRC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../umbrella-sampling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    21. Umbrella sampling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../excited-states/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    22. Excited states
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../metadynamics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    33. Metadynamics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../feneb/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FENEB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Analysis
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Analysis
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pes-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    23. PES analysis and energy refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../umbrella-sampling-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    24. Umbrella sampling analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trajectory-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    25. Trajectory analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../molecular-properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    26. Normal modes, IR spectra and molecular properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../surfaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    27. Orbitals and surfaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-metalloprotein/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    28. Tutorial: preparing a metalloprotein with DYFF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-rdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    29. Tutorial: radial distribution functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-umbrella-sampling-runs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    30. Tutorial: checking and exploring umbrella sampling runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-linb-sn2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    31. Tutorial: QC/MM free energy of the SN2 step in LinB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-mbar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    D. Tutorial: MBAR free energies from an umbrella sampling run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-metadynamics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    E. Tutorial: metadynamics on a distance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Appendix A. Files and folders written by EasyHybrid
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Appendix B. Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Appendix C. Citing EasyHybrid and pDynamo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#91-which-force-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.1 Which force field?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#92-prepare-opls-system" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.2 Prepare OPLS System
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#93-prepare-charmm-system" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.3 Prepare CHARMM System
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="9.3 Prepare CHARMM System">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#case-study-a-standard-protein-and-a-protein-with-a-cofactor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Case study: a standard protein and a protein with a cofactor
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#94-choosing-or-combining-a-parameter-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.4 Choosing or combining a parameter set
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#95-combine-charmm-parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.5 Combine CHARMM Parameters
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="9.5 Combine CHARMM Parameters">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#key-concept-why-some-impropers-are-reported-as-needs-manual-review" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Key concept: why some impropers are reported as "needs manual review"
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#case-study-adding-a-ligand-theophylline-to-c36a2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Case study: adding a ligand (theophylline) to c36a2
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#96-combine-opls-parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.6 Combine OPLS Parameters
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="9.6 Combine OPLS Parameters">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#case-study-a-minimal-worked-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Case study: a minimal worked example
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#97-force-field-parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.7 Force Field Parameters
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#98-the-non-bonded-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.8 The non-bonded model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#99-removing-a-force-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.9 Removing a force field
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="9-force-fields">9. Force fields<a class="headerlink" href="#9-force-fields" title="Permanent link">&para;</a></h1>
+<p>Every system that is simulated with molecular mechanics (MM), alone or in a QC/MM setup, needs a
+force field: atom types, charges, bonded terms and Lennard-Jones parameters. EasyHybrid gets them
+in one of three ways:</p>
+<table>
+<thead>
+<tr>
+<th>Origin</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Topology files</strong> (AMBER prmtop, CHARMM psf + parameters, GROMACS top, OPLS parameter folders)</td>
+<td><strong>File → New</strong> (<a href="../systems-and-files/#51-creating-a-system">section 5.1</a>): the force field comes with the files</td>
+</tr>
+<tr>
+<td><strong>Prepared by EasyHybrid</strong></td>
+<td><strong>System → Force Field → Define Force Field</strong>: <strong>Prepare OPLS System...</strong> (OPLS-AA), <strong>Prepare CHARMM System...</strong> (CHARMM c36a2, section 9.3) or <strong>Prepare DYFF System...</strong> (<a href="../dyff/">chapter 10</a>)</td>
+</tr>
+<tr>
+<td><strong>Drawn in the Builder</strong></td>
+<td>the force field chosen in <strong>Force Field Settings</strong> is applied when the Builder closes (<a href="../builder/#86-force-field-of-the-new-system">section 8.6</a>)</td>
+</tr>
+</tbody>
+</table>
+<p>All force-field tools are in <strong>System → Force Field</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Menu item</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Force Field Parameters...</strong></td>
+<td>every parameter of the MM model of a system, measured against the structure (section 9.7)</td>
+</tr>
+<tr>
+<td><strong>Parametrization Report...</strong></td>
+<td>the report of the last DYFF modified parametrization (<a href="../dyff/#105-the-parametrization-report">section 10.5</a>)</td>
+</tr>
+<tr>
+<td><strong>Define Force Field → Prepare OPLS System...</strong></td>
+<td>types a protein, nucleic acid or solvated system with OPLS-AA (section 9.2)</td>
+</tr>
+<tr>
+<td><strong>Define Force Field → Prepare CHARMM System...</strong></td>
+<td>types a standard protein with pDynamo3's native CHARMM parameter set (section 9.3)</td>
+</tr>
+<tr>
+<td><strong>Define Force Field → Combine CHARMM Parameters...</strong></td>
+<td>merges an externally-parametrized ligand (CHARMM <code>.prm</code>+<code>.psf</code>, e.g. from CGenFF) into a copy of a CHARMM set (section 9.5)</td>
+</tr>
+<tr>
+<td><strong>Define Force Field → Combine OPLS Parameters...</strong></td>
+<td>merges an externally-parametrized ligand (Tinker <code>.key</code>+<code>.xyz</code>, e.g. from LigParGen) into a copy of an OPLS set (section 9.6)</td>
+</tr>
+<tr>
+<td><strong>Define Force Field → Prepare DYFF System...</strong></td>
+<td>gives any structure the DYFF force field, metalloproteins included (<a href="../dyff/">chapter 10</a>)</td>
+</tr>
+<tr>
+<td><strong>Define Force Field → Load DYFF Parametrization...</strong></td>
+<td>applies a saved DYFF parametrization folder again</td>
+</tr>
+<tr>
+<td><strong>Remove Force Field</strong></td>
+<td>removes the MM model, its charges and the non-bonded model of the active system. Remove the QC region first</td>
+</tr>
+</tbody>
+</table>
+<h2 id="91-which-force-field">9.1 Which force field?<a class="headerlink" href="#91-which-force-field" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>You have</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A protein or nucleic acid without metals, for long MD in explicit water</td>
+<td><strong>Prepare OPLS System</strong>: OPLS-AA has a validated water model and good relative conformer energies. Or <strong>Prepare CHARMM System</strong> if you specifically need the CHARMM C36 energy function (e.g. to compare against a CHARMM-GUI/NAMD run)</td>
+</tr>
+<tr>
+<td>A protein with a ligand or cofactor you already parametrized elsewhere (CGenFF, LigParGen)</td>
+<td><strong>Combine CHARMM Parameters</strong> or <strong>Combine OPLS Parameters</strong> first (section 9.4), then <strong>Prepare CHARMM/OPLS System</strong> pointed at the combined folder</td>
+</tr>
+<tr>
+<td>A metalloprotein (Zn, Cu, Fe, Ni, Co, Mn...)</td>
+<td><strong>Prepare DYFF System</strong>, DYFF modified: neither OPLS nor pDynamo3's native CHARMM set accepts these ions (<a href="../tutorial-metalloprotein/">chapter 28</a>)</td>
+</tr>
+<tr>
+<td>A protein with unusual residues, ligands or protonation states, and no externally-computed parameters at hand</td>
+<td><strong>Prepare DYFF System</strong>: every residue outside the library is parametrized with xTB</td>
+</tr>
+<tr>
+<td>A small molecule, a metal complex</td>
+<td>the Builder, with <strong>DYFF + xTB refinement</strong></td>
+</tr>
+<tr>
+<td>A system with AMBER or CHARMM topology files already built by another program</td>
+<td>import it with <strong>File → New</strong></td>
+</tr>
+</tbody>
+</table>
+<h2 id="92-prepare-opls-system">9.2 Prepare OPLS System<a class="headerlink" href="#92-prepare-opls-system" title="Permanent link">&para;</a></h2>
+<p><strong>System → Force Field → Define Force Field → Prepare OPLS System...</strong> types a structure with
+OPLS-AA and, optionally, solvates it.</p>
+<figure><img alt="Prepare OPLS System" src="../figures/forcefields/prepare_opls.png" /><figcaption>Prepare OPLS System</figcaption></figure>
+<ol>
+<li>Choose the <strong>System</strong> and <strong>Coordinates</strong> and press <strong>Analyze</strong>. EasyHybrid reads the residues,
+   chain breaks, disulfide bridges, protonation states and the residues without OPLS templates.</li>
+<li><strong>Residues</strong> tab: every residue, its kind, what will be done and its protonation state. <strong>Show</strong>
+   filters the list (needs attention, titratable residues, ligands); the protonation of HIS, ASP,
+   GLU, LYS and CYS can be changed in the table. <strong>Residues with missing heavy atoms</strong>: <strong>Rebuild
+   them</strong> (default: the atoms are placed from the template, with the side-chain rotamer away from
+   the other atoms; minimize and check them) or <strong>Truncate them</strong> (the side chain is removed: ALA,
+   or GLY without CB).</li>
+<li><strong>Ligands</strong> tab: with <strong>Parametrize residues without OPLS templates</strong> on, ligands, cofactors and
+   metal ions get OPLS-AA atom classes by rules and GFN1-xTB CM5 charges. Check the <strong>pH</strong> (for
+   ligands without hydrogens), the <strong>CM5 scale factor</strong> (1.00 for xTB; the 1.20 and 1.27 factors of
+   the literature are for DFT CM5), the path of <strong>xtb</strong>, and the <strong>Total charge</strong> and <strong>Multiplicity</strong>
+   of each ligand. <strong>Review protonation...</strong> (or a double-click on a ligand) shows its N, O and S
+   atoms and lets you add or remove protons.</li>
+<li><strong>Solvation</strong> tab (optional): <strong>Solvate (TIP3P water)</strong> with the shape, margin, solute–water
+   distance, neutralization and salt, as in <strong>Solvate System</strong> (<a href="../solvation-and-cells/">chapter 13</a>).</li>
+<li><strong>Output</strong> tab: <strong>Parameter set</strong> (built-in <code>protein</code> by default, or a folder imported with a
+   <strong>Combine OPLS Parameters</strong> run — section 9.4), the <strong>New system name</strong> and the <strong>Working
+   folder</strong>. A subfolder receives the OPLS parameter set of the system, the ligand files (xTB logs)
+   and a report (<code>prepare_opls_report.md</code>). <strong>Open the Force Field Parameters window when done</strong>
+   opens the window of section 9.7 at the end.</li>
+<li><strong>Result</strong>: <strong>New system</strong> (default: the original is kept) or <strong>Replace this system</strong> (prepared in
+   place; QC region, selections and restraints are kept where the atoms still exist; <strong>Undo
+   replace</strong> brings the original back). Press <strong>Prepare</strong>.</li>
+</ol>
+<p>Two atoms of different residues closer than a bond (for example a peptide cap bonded to the first
+residue) stop the preparation with a question: answer it to treat only the drawn bonds as bonds,
+or remove the cap first. Zn, Cu, Fe and similar ions are not supported by OPLS: use Prepare DYFF
+System.</p>
+<h2 id="93-prepare-charmm-system">9.3 Prepare CHARMM System<a class="headerlink" href="#93-prepare-charmm-system" title="Permanent link">&para;</a></h2>
+<p><strong>System → Force Field → Define Force Field → Prepare CHARMM System...</strong> types a structure with
+pDynamo3's own, native CHARMM parameter set (by default <strong>c36a2</strong>, the CHARMM36 protein force
+field bundled with pDynamo3). It is a trimmed sibling of Prepare OPLS System: same residue table,
+protonation editing and Replace/New-system machinery, but <strong>no ligand parametrization and no
+solvation step</strong>, because the key concept to understand before using it is its scope:</p>
+<blockquote>
+<p><strong>c36a2 only covers the 20 standard amino acids, water and Na⁺/K⁺/Cl⁻.</strong> It has no entry for
+ligands, cofactors, nucleic acids or metal ions. A residue outside that list is reported as
+<strong>unsupported</strong> and blocks preparation — it is never silently skipped or guessed. If you need one
+of those residues, either parametrize it yourself and use <strong>Combine CHARMM Parameters</strong>
+(section 9.5) first, or use <strong>Prepare DYFF System</strong> instead (<a href="../dyff/">chapter 10</a>), or (for
+metalloproteins) <strong>Prepare DYFF System</strong>/DYFF modified (<a href="../tutorial-metalloprotein/">chapter 28</a>).</p>
+</blockquote>
+<figure><img alt="Prepare CHARMM System: the Residues tab after Analyze" src="../figures/forcefields/prepare_charmm_residues.png" /><figcaption>Prepare CHARMM System: the Residues tab after Analyze</figcaption></figure>
+<ol>
+<li>Choose the <strong>System</strong> and <strong>Coordinates</strong> and press <strong>Analyze</strong>. EasyHybrid reads the residues,
+   chain breaks, disulfide bridges, protonation states and the residues without a CHARMM template —
+   exactly the same structural analysis Prepare OPLS System uses, just typed afterwards with CHARMM
+   instead of OPLS.</li>
+<li><strong>Residues</strong> tab: every residue, its kind and status. <strong>Show</strong> filters the list (<strong>All
+   residues</strong>, <strong>Needs attention</strong>, <strong>Titratable</strong> HIS/ASP/GLU/LYS/CYS, or <strong>Unsupported (no CHARMM
+   template)</strong> — use this last filter to see at a glance what would block preparation). The
+   protonation state of a titratable residue can be edited directly in the table.
+   <strong>Residues with missing heavy atoms</strong>: <strong>Rebuild them</strong> (default) or <strong>Truncate them</strong>, same
+   meaning as in Prepare OPLS System.</li>
+<li><strong>Output</strong> tab: <strong>Parameter set</strong> (section 9.4), <strong>New system name</strong> and <strong>Working folder</strong>. The
+   folder receives a report, <code>prepare_charmm_report.md</code>. <strong>Open the Force Field Parameters window
+   when done</strong> shows the resulting CHARMM term counts immediately (section 9.7).</li>
+<li><strong>Result</strong>: <strong>New system</strong> or <strong>Replace this system</strong>, with <strong>Undo replace</strong> — identical to
+   Prepare OPLS System.</li>
+<li>Press <strong>Prepare</strong>.</li>
+</ol>
+<p>If <strong>Analyze</strong> finds any unsupported residue, <strong>Prepare</strong> refuses with a clear message naming them,
+instead of building a system with holes in its force field:</p>
+<div class="highlight"><pre><span></span><code>Residues without a CHARMM (c36a2) template: ADN, MG.
+Not supported by this tool (ligands, cofactors and metal ions need a different force field,
+e.g. AMBER/tleap for metalloproteins or OPLS for small-molecule parametrization).
+</code></pre></div>
+<h3 id="case-study-a-standard-protein-and-a-protein-with-a-cofactor">Case study: a standard protein and a protein with a cofactor<a class="headerlink" href="#case-study-a-standard-protein-and-a-protein-with-a-cofactor" title="Permanent link">&para;</a></h3>
+<p><strong>1L2Y</strong> (Trp-cage, 20 standard residues, no water or ions) analyzes cleanly — every residue reads
+<code>ok</code> or a titratable default — and <strong>Prepare</strong> succeeds directly. Opening <strong>Force Field
+Parameters...</strong> afterwards confirms the full CHARMM term set was built from the structure alone:</p>
+<figure><img alt="Force Field Parameters of the prepared CHARMM system: 53 bond, 123 angle, 42 Urey-Bradley, 9
+out-of-plane, 6 CMAP and 131 Fourier-dihedral parameters, 25 Lennard-Jones types" src="../figures/forcefields/prepare_charmm_report.png" /><figcaption>Force Field Parameters of the prepared CHARMM system: 53 bond, 123 angle, 42 Urey-Bradley, 9
+out-of-plane, 6 CMAP and 131 Fourier-dihedral parameters, 25 Lennard-Jones types</figcaption></figure>
+<p><strong>1BX4</strong> (a kinase with three Mg²⁺ ions and two copies of an adenosine cofactor, ADN) is the
+opposite case: with the <strong>Unsupported</strong> filter, the five offending residues stand out immediately —</p>
+<figure><img alt="Prepare CHARMM System: 1BX4 filtered to &quot;Unsupported (no CHARMM template)&quot; — three Mg2+ and two
+copies of ADN" src="../figures/forcefields/prepare_charmm_unsupported.png" /><figcaption>Prepare CHARMM System: 1BX4 filtered to &quot;Unsupported (no CHARMM template)&quot; — three Mg2+ and two
+copies of ADN</figcaption></figure>
+<p>— and pressing <strong>Prepare</strong> stops with the message quoted above, naming <code>ADN</code> and <code>MG</code>, rather than
+building a protein with the metal sites or the cofactor silently missing their force field. For
+this kind of system, either parametrize ADN externally and bring it in with <strong>Combine CHARMM
+Parameters</strong> (section 9.5), or switch to <strong>Prepare DYFF System</strong> for the whole structure.</p>
+<h2 id="94-choosing-or-combining-a-parameter-set">9.4 Choosing or combining a parameter set<a class="headerlink" href="#94-choosing-or-combining-a-parameter-set" title="Permanent link">&para;</a></h2>
+<p>Both Prepare OPLS System and Prepare CHARMM System have a <strong>Parameter set</strong> combobox on their
+Output tab. The key concept behind it: <strong>pDynamo loads exactly one parameter-set folder per force
+field, never two at once</strong> — a protein's native set and a ligand's externally-computed parameters
+cannot both be active for the same system at the same time. So, when a system needs something the
+bundled set does not have, EasyHybrid's answer is to <strong>merge the two into one new folder on disk</strong>
+first (sections 9.5 and 9.6), and only then point the preparation tool at that merged folder.</p>
+<figure><img alt="The Parameter set picker, pointed at a folder combined earlier with Combine CHARMM
+Parameters" src="../figures/forcefields/parameter_set_picker.png" /><figcaption>The Parameter set picker, pointed at a folder combined earlier with Combine CHARMM
+Parameters</figcaption></figure>
+<ul>
+<li>The combobox always lists the <strong>built-in sets</strong> pDynamo3 ships (<code>c36a2</code> for CHARMM, <code>protein</code> for
+  OPLS) first.</li>
+<li><strong>Import folder...</strong> (the last entry) opens a folder chooser for any other pDynamo-format
+  parameter-set folder — typically one written by <strong>Combine CHARMM/OPLS Parameters</strong>, but any
+  folder with the right files is accepted. It is checked before being accepted (it needs
+  <code>atomTypes.yaml</code> plus either a <code>components/</code> sub-folder or a <code>patterns.yaml</code>); an unrelated
+  folder is rejected with a clear message instead of failing later during preparation.</li>
+<li>Once imported, the folder is listed as <strong>"\&lt;name&gt; (imported)"</strong> for the rest of that window
+  session and stays selected until you pick another one.</li>
+</ul>
+<h2 id="95-combine-charmm-parameters">9.5 Combine CHARMM Parameters<a class="headerlink" href="#95-combine-charmm-parameters" title="Permanent link">&para;</a></h2>
+<p><strong>System → Force Field → Define Force Field → Combine CHARMM Parameters...</strong> merges a CHARMM
+<code>.prm</code> (parameters) + <code>.psf</code> (XPLOR-format structure) pair — the kind of files produced by
+<a href="https://cgenff.com">CGenFF</a> or CHARMM-GUI for one ligand — into a copy of a native
+CHARMM set, writing a brand-new folder with everything merged.</p>
+<figure><img alt="Combine CHARMM Parameters, after Analyze: the report lists exactly what would be
+added" src="../figures/forcefields/combine_charmm_analyze.png" /><figcaption>Combine CHARMM Parameters, after Analyze: the report lists exactly what would be
+added</figcaption></figure>
+<ol>
+<li><strong>Base parameter set</strong>: the set to start from (default <code>c36a2</code>).</li>
+<li><strong>Parameter file(s) (.prm)</strong>: one or more CHARMM parameter files (<strong>Add files...</strong>/<strong>Remove
+   selected</strong>); several are merged together, as CHARMM itself does when you give it more than one
+   <code>toppar</code> file.</li>
+<li><strong>Structure file (.psf)</strong>: the one XPLOR-format PSF for the molecule being added. A legacy PSF
+   that uses plain integer atom-type codes instead of text labels is rejected with a message asking
+   you to regenerate it in XPLOR format.</li>
+<li><strong>Output folder</strong> and <strong>New folder name</strong> (defaulted from the base and PSF names).</li>
+<li><strong>Analyze</strong>: parses the files and fills the report below <strong>without writing anything</strong> — new
+   atom types, new Lennard-Jones entries, new bonds/angles/Urey-Bradley/dihedrals (and how many of
+   each were already in the base set, reused as-is), the residue found, and the impropers (next
+   paragraph). Review it, then press <strong>Build Combined Folder</strong> to actually write the new folder.</li>
+</ol>
+<p><strong>Nothing in the base set is ever overwritten.</strong> Every new atom type, bonded term and residue is
+checked against what the base folder already has; only genuinely new material is appended, and a
+name that collides (an atom type, a specific bond/angle/dihedral, or a residue name already used by
+the base set) is reported, never silently replaced.</p>
+<h3 id="key-concept-why-some-impropers-are-reported-as-needs-manual-review">Key concept: why some impropers are reported as "needs manual review"<a class="headerlink" href="#key-concept-why-some-impropers-are-reported-as-needs-manual-review" title="Permanent link">&para;</a></h3>
+<p>pDynamo's own CHARMM sets store improper (out-of-plane) terms as a force-constant-only, always-
+planar quantity — there is no column for the equilibrium angle at all. A raw CHARMM <code>.prm</code> improper,
+on the other hand, can have a non-zero reference angle (<code>psi0</code>). <strong>Combine CHARMM Parameters only
+converts an improper automatically when its source <code>psi0</code> is (numerically) planar</strong>; anything else
+is left out of the combined folder and listed explicitly, with its atoms and <code>psi0</code>, instead of
+being silently added with the wrong reference angle or silently dropped without a trace:</p>
+<div class="highlight"><pre><span></span><code>## Impropers
+- Converted (planar, psi0 ~= 0): 0.
+- **Needs manual review** (non-planar psi0, not added):
+  - D0-D1-D8-D2 (psi0 = 180.00 deg, Kpsi = 1.5186)
+  - D1-D2-D4-D3 (psi0 = 180.00 deg, Kpsi = 12.8664)
+  ...
+</code></pre></div>
+<p>When this happens, the molecule still gets every bond, angle, Urey-Bradley, dihedral and
+Lennard-Jones term it needs — only those specific out-of-plane restraints are missing, which in
+practice shows up as slightly softer out-of-plane flexibility at that one centre, not as a crash or
+a wrong energy elsewhere. Check the listed atoms against the source <code>.prm</code>'s documentation if you
+need that restraint; it is usually safe to proceed without it for a single ring or exocyclic centre.</p>
+<h3 id="case-study-adding-a-ligand-theophylline-to-c36a2">Case study: adding a ligand (theophylline) to c36a2<a class="headerlink" href="#case-study-adding-a-ligand-theophylline-to-c36a2" title="Permanent link">&para;</a></h3>
+<p>Using the CHARMM-format files in <code>examples/dyff_eh_namd_export/output/theophylline/</code>
+(<code>theophylline.prm</code>+<code>theophylline.psf</code>, a 21-atom ligand) against base set <code>c36a2</code>:</p>
+<ol>
+<li>Base parameter set <code>c36a2</code>, Parameter file <code>theophylline.prm</code>, Structure file
+   <code>theophylline.psf</code>, <strong>Analyze</strong>. The report reads: <em>21 new atom types, 0 reused, 21 new
+   Lennard-Jones entries; 22 bonds added, 37 angles added, 48 new dihedral angle combinations (72
+   terms); residue LIG added.</em> All 8 distinct out-of-plane centres this ligand needs come back
+   under "needs manual review" (<code>psi0 = 180°</code> throughout — a convention of the exporter that wrote
+   this particular pair, not something this tool can safely auto-correct).</li>
+<li><strong>Build Combined Folder</strong> writes <code>c36a2_plus_theophylline/</code> and confirms:</li>
+</ol>
+<figure><img alt="Combine CHARMM Parameters, after Build: the new folder's path is shown at the bottom and in
+   the report" src="../figures/forcefields/combine_charmm_done.png" /><figcaption>Combine CHARMM Parameters, after Build: the new folder's path is shown at the bottom and in
+   the report</figcaption></figure>
+<ol start="3">
+<li>Back in <strong>Prepare CHARMM System</strong>, the Parameter set combobox's <strong>Import folder...</strong> picks that
+   new folder up (screenshot in section 9.4) — from here on, preparing any system whose sequence
+   includes a <code>LIG</code> residue types it with the merged set, bonds/angles/dihedrals/LJ included.</li>
+</ol>
+<h2 id="96-combine-opls-parameters">9.6 Combine OPLS Parameters<a class="headerlink" href="#96-combine-opls-parameters" title="Permanent link">&para;</a></h2>
+<p><strong>System → Force Field → Define Force Field → Combine OPLS Parameters...</strong> is the OPLS sibling of
+section 9.5: it merges an externally-parametrized ligand into a copy of a native OPLS set (default
+<code>protein</code>). The external format here is <strong>Tinker</strong> (<code>.key</code> parameters + <code>.xyz</code> structure) — the
+format <a href="https://zarbi.chem.yale.edu/ligpargen/">LigParGen</a> (the standard OPLS-AA/CM1A web service)
+offers under its "TINKER" download option, among several others.</p>
+<figure><img alt="Combine OPLS Parameters, after Analyze" src="../figures/forcefields/combine_opls_analyze.png" /><figcaption>Combine OPLS Parameters, after Analyze</figcaption></figure>
+<ol>
+<li><strong>Base parameter set</strong> (default <code>protein</code>), <strong>Parameter file (.key)</strong>, <strong>Structure file (.xyz)</strong>.</li>
+<li><strong>Residue name</strong>: unlike a PSF, a plain TINKER <code>.xyz</code> file carries <strong>no residue name at all</strong> —
+   just atom names, positions, a Tinker atom-type number per atom, and bonded-neighbour indices.
+   EasyHybrid suggests one from the file name (uppercased, up to 4 characters); rename it to
+   whatever 3–4 letter code you want the residue to have in the structures you will build later.</li>
+<li><strong>Output folder</strong> and <strong>New folder name</strong>.</li>
+<li><strong>Analyze</strong>, review the report, <strong>Build Combined Folder</strong> — same two-step flow as section 9.5.</li>
+</ol>
+<p>The same "never overwrite, always report" rule applies: an atom type, bonded term or residue name
+already in the base set is reused, never duplicated or replaced. Out-of-plane (improper) terms need
+no special caution here, unlike CHARMM's: OPLS's own native format is already force-constant-only,
+matching how LigParGen's own Tinker output already represents them, so there is no separate
+"needs manual review" case for this tool.</p>
+<h3 id="case-study-a-minimal-worked-example">Case study: a minimal worked example<a class="headerlink" href="#case-study-a-minimal-worked-example" title="Permanent link">&para;</a></h3>
+<p>No real LigParGen download was used for this walkthrough — the point here is to show the mechanics
+with a small, hand-built Tinker pair (not a real drug). The fragment has two carbons (<code>CT</code>, already
+in <code>protein</code>), several hydrogens (<code>HC</code>, already in <code>protein</code>), and one placeholder substituent type
+(<code>ZZ</code>, standing in for whatever element a real ligand would bring) on the first carbon:</p>
+<ol>
+<li>Base parameter set <code>protein</code>, the <code>.key</code>/<code>.xyz</code> pair, residue name <code>LIG</code>, <strong>Analyze</strong>. The
+   report reads: <em>1 new atom type (ZZ, the carbons and hydrogens are reused from <code>protein</code> as-is),
+   1 new Lennard-Jones entry; 1 bond added (the carbon–ZZ bond — the carbon–carbon and carbon–
+   hydrogen bonds were already in <code>protein</code>), 2 angles added, 1 out-of-plane term added.</em> This is
+   exactly the point of the tool: only the genuinely new material around the new substituent gets
+   added, everything the base OPLS-AA set already defines for ordinary sp³ carbons and hydrogens is
+   reused untouched.</li>
+<li><strong>Build Combined Folder</strong> writes <code>protein_plus_LIG/</code>:</li>
+</ol>
+<figure><img alt="Combine OPLS Parameters, after Build" src="../figures/forcefields/combine_opls_done.png" /><figcaption>Combine OPLS Parameters, after Build</figcaption></figure>
+<ol start="3">
+<li>The new folder is then selectable from Prepare OPLS System's <strong>Parameter set</strong> picker exactly as
+   in the CHARMM case study.</li>
+</ol>
+<p>With a real LigParGen Tinker download the steps are identical; only the numbers in the report
+change (more atom types and terms for a real drug-like molecule, and real OPLS-AA/CM1A charges
+instead of a placeholder).</p>
+<h2 id="97-force-field-parameters">9.7 Force Field Parameters<a class="headerlink" href="#97-force-field-parameters" title="Permanent link">&para;</a></h2>
+<p><strong>System → Force Field → Force Field Parameters...</strong> shows the MM model of any system: DYFF, OPLS,
+AMBER or CHARMM.</p>
+<figure><img alt="Force Field Parameters of an AMBER system" src="../figures/forcefields/ff_parameters.png" /><figcaption>Force Field Parameters of an AMBER system</figcaption></figure>
+<ul>
+<li><strong>Sidebar</strong>: <strong>Report</strong> (a summary: atoms, total charge, number of parameters and terms of each
+  kind), then one page per kind of parameter (charges, harmonic bonds, angles, dihedrals,
+  impropers, Lennard-Jones types) with its count.</li>
+<li><strong>Tables</strong>: one row per parameter, with its atom types, its values and the number of terms that
+  use it.</li>
+<li><strong>Detail pane</strong>: select a row to see the parameter, the value measured in the structure, and its
+  atoms highlighted in the 3D view (<strong>Show in 3D</strong>); the arrows go through every term that uses it.</li>
+</ul>
+<figure><img alt="The Zn–NE2 bond of a DYFF system: r0 and k from the xTB Hessian, against the distance measured" src="../figures/forcefields/s09_ff_bonds.png" /><figcaption>The Zn–NE2 bond of a DYFF system: r0 and k from the xTB Hessian, against the distance measured</figcaption></figure>
+<p>For OPLS systems prepared by EasyHybrid the window is also an editor: each parameter has a
+quality color (green, yellow, red), a filter shows only the problems, the values can be edited
+and applied, and a dihedral can be fitted to a relaxed xTB scan (<strong>Fit with xTB scan</strong>). Other
+systems are read-only (the header says <em>read-only</em>).</p>
+<p>Units are pDynamo's: kJ/mol and Å; harmonic terms are E = k (x − x₀)², without the factor ½. The
+Terminal command <code>ffinfo</code> prints the same summary as the Report page.</p>
+<h2 id="98-the-non-bonded-model">9.8 The non-bonded model<a class="headerlink" href="#98-the-non-bonded-model" title="Permanent link">&para;</a></h2>
+<p>The non-bonded model decides how the electrostatic and Lennard-Jones interactions are summed:</p>
+<ul>
+<li><strong>full</strong>: every pair, without a cut-off (small systems, molecules in vacuum);</li>
+<li><strong>cut-off</strong>: pairs within an inner/outer cut-off (8/12 Å by default), the usual choice for large
+  and periodic systems.</li>
+</ul>
+<p>The preparation tools set it automatically (full without periodicity, cut-off in boxes).
+<strong>System → Add → NB Model</strong> defines a cut-off model on the active system, and <strong>System → Remove →
+NB Model</strong> removes it. QC/MM systems that use ORCA or DFTB+ get the non-bonded model of that
+program when the QC region is defined (<a href="../qc-region/">chapter 11</a>).</p>
+<h2 id="99-removing-a-force-field">9.9 Removing a force field<a class="headerlink" href="#99-removing-a-force-field" title="Permanent link">&para;</a></h2>
+<p><strong>System → Force Field → Remove Force Field</strong> removes the MM model, the MM charges and the
+non-bonded model of the active system; the coordinates, bonds and selections stay. Remove the QC
+region first (<strong>System → Remove → QC Atoms</strong>). DYFF edits and charges stored on the objects are
+cleared too.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../builder/" class="md-footer__link md-footer__link--prev" aria-label="Previous: 8. The Builder">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                8. The Builder
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../dyff/" class="md-footer__link md-footer__link--next" aria-label="Next: 10. DYFF">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                10. DYFF
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.footer", "navigation.top", "search.suggest", "search.highlight", "content.code.copy", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,2567 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="User manual of EasyHybrid 3, a graphical environment for QC/MM and molecular simulations with pDynamo3">
+      
+      
+      
+        <link rel="canonical" href="https://ferbachega.github.io/EasyHybrid3/tutorial-metalloprotein/">
+      
+      
+        <link rel="prev" href="../surfaces/">
+      
+      
+        <link rel="next" href="../tutorial-rdf/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../images/logo.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>28. Tutorial: preparing a metalloprotein with DYFF - EasyHybrid 3 Manual</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/manual.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#28-tutorial-preparing-a-metalloprotein-with-dyff" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="EasyHybrid 3 Manual" class="md-header__button md-logo" aria-label="EasyHybrid 3 Manual" data-md-component="logo">
+      
+  <img src="../images/logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EasyHybrid 3 Manual
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              28. Tutorial: preparing a metalloprotein with DYFF
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark theme"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark theme" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light theme"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light theme" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ferbachega/EasyHybrid3" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ferbachega/EasyHybrid3
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="EasyHybrid 3 Manual" class="md-nav__button md-logo" aria-label="EasyHybrid 3 Manual" data-md-component="logo">
+      
+  <img src="../images/logo.png" alt="logo">
+
+    </a>
+    EasyHybrid 3 Manual
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ferbachega/EasyHybrid3" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ferbachega/EasyHybrid3
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../main-window/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. The main window
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../toolbars/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. Toolbars and icons
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../viewing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. Viewing molecules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../selections/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Selections
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../systems-and-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Systems, files and sessions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../terminal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. The EasyHybrid Terminal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../preferences/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. Preferences
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and preparing systems
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Building and preparing systems
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../builder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. The Builder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../force-fields/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Force fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dyff/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. DYFF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../qc-region/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. The QC region
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../charges/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. Atomic charges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../solvation-and-cells/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. Solvation and cells
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../external-programs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. External QC programs: xTB, ORCA and DFTB+
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Simulations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../process-manager/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. Running jobs: the Process Manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../energy-and-optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    16. Energy and geometry optimization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../molecular-dynamics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    17. Molecular dynamics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../normal-modes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    18. Normal modes and IR spectra
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scans/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    19. Reaction coordinate scans
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reaction-paths/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    20. Reaction paths: NEB, CPR, transition states and IRC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../umbrella-sampling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    21. Umbrella sampling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../excited-states/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    22. Excited states
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../metadynamics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    33. Metadynamics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../feneb/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FENEB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Analysis
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Analysis
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pes-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    23. PES analysis and energy refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../umbrella-sampling-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    24. Umbrella sampling analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../trajectory-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    25. Trajectory analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../molecular-properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    26. Normal modes, IR spectra and molecular properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../surfaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    27. Orbitals and surfaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    28. Tutorial: preparing a metalloprotein with DYFF
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    28. Tutorial: preparing a metalloprotein with DYFF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-metals-need-care" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why metals need care
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-open-the-structure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Open the structure
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-look-at-the-metal-site-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Look at the metal site first
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-start-prepare-dyff-system" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Start Prepare DYFF System
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-check-the-preparation-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Check the preparation window
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-confirm-the-charge-and-multiplicity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Confirm the charge and multiplicity
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-read-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Read the result
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-inspect-the-zinc-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Inspect the zinc site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-check-the-parameters-of-the-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Check the parameters of the site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-minimize" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Minimize
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-solvate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Solvate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-simulate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Simulate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-same-preparation-from-the-terminal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The same preparation from the Terminal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#second-example-rubredoxin-an-open-shell-iron-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Second example: rubredoxin, an open-shell iron site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#other-metal-sites" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other metal sites
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Troubleshooting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-rdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    29. Tutorial: radial distribution functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-umbrella-sampling-runs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    30. Tutorial: checking and exploring umbrella sampling runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-linb-sn2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    31. Tutorial: QC/MM free energy of the SN2 step in LinB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-mbar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    D. Tutorial: MBAR free energies from an umbrella sampling run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-metadynamics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    E. Tutorial: metadynamics on a distance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Appendix A. Files and folders written by EasyHybrid
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Appendix B. Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Appendix C. Citing EasyHybrid and pDynamo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#why-metals-need-care" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why metals need care
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-open-the-structure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Open the structure
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-look-at-the-metal-site-first" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Look at the metal site first
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-start-prepare-dyff-system" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Start Prepare DYFF System
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-check-the-preparation-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Check the preparation window
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-confirm-the-charge-and-multiplicity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Confirm the charge and multiplicity
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-read-the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Read the result
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-inspect-the-zinc-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Inspect the zinc site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-check-the-parameters-of-the-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Check the parameters of the site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-minimize" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Minimize
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-solvate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Solvate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-simulate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Simulate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-same-preparation-from-the-terminal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The same preparation from the Terminal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#second-example-rubredoxin-an-open-shell-iron-site" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Second example: rubredoxin, an open-shell iron site
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#other-metal-sites" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other metal sites
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#troubleshooting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Troubleshooting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        References
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="28-tutorial-preparing-a-metalloprotein-with-dyff">28. Tutorial: preparing a metalloprotein with DYFF<a class="headerlink" href="#28-tutorial-preparing-a-metalloprotein-with-dyff" title="Permanent link">&para;</a></h1>
+<p>From a raw PDB file to a solvated metalloprotein ready for simulation, in about 20 minutes. The
+main example is the zinc finger Xfin-31 (PDB 1ZNF), a structural Zn(Cys)₂(His)₂ site. A second
+example, rubredoxin (PDB 1IRO), shows an open-shell iron site.</p>
+<p>You need xTB configured in EasyHybrid (<a href="../preferences/">chapter 7</a>). The structures are on the
+RCSB PDB (1ZNF, 1IRO); both are also in <code>tests/data/metalloproteins/</code> of the EasyHybrid folder.</p>
+<h2 id="why-metals-need-care">Why metals need care<a class="headerlink" href="#why-metals-need-care" title="Permanent link">&para;</a></h2>
+<p>Standard protein force fields (AMBER, CHARMM, OPLS-AA) have no parameters for transition metals in
+their protein sites. Two models are common:</p>
+<ul>
+<li><strong>Ionic</strong> (non-bonded): the metal is a point charge with a Lennard-Jones sphere. It works for
+  hard ions such as Mg²⁺ and Ca²⁺, but a Zn²⁺ or Cu²⁺ held this way drifts, changes its
+  coordination number and loses the geometry of the site.</li>
+<li><strong>Bonded</strong>: the metal is bonded to its donor atoms, with bond, angle and torsion terms of their
+  own and charges that describe the charge transfer to the ligands. It keeps the geometry of the
+  site, but each site needs its own parameters.</li>
+</ul>
+<p><strong>Prepare DYFF System</strong> builds the bonded model automatically (<a href="../dyff/">chapter 10</a>). It finds
+the metal and its donors by distance, gives the metal a DYFF type for its charge and coordination
+(for example <code>Zn:Tet:+2</code>), and refines the metal with its donor residues together with xTB: CM5
+charges, bonds and angles from the xTB Hessian, and torsions from the DFT library. The standard
+residues away from the metal take their parameters from the residue library.</p>
+<h2 id="1-open-the-structure">1. Open the structure<a class="headerlink" href="#1-open-the-structure" title="Permanent link">&para;</a></h2>
+<p><strong>File → Open</strong>, and choose <code>1ZNF.pdb</code>. 1ZNF is an NMR ensemble with 37 models; EasyHybrid reads
+the first one. The file has no CONECT records for the protein, so it is read without bond orders:
+the preparation in step 3 builds the chemistry (hydrogens, bond orders, protonation states).</p>
+<figure><img alt="1ZNF as read from the PDB file: 424 atoms" src="../figures/tutorials/metalloprotein/s01_main_1znf.png" /><figcaption>1ZNF as read from the PDB file: 424 atoms</figcaption></figure>
+<p>The system name comes from the TITLE record and is long. Give it a short name with <strong>System →
+Rename</strong>, for example <code>1ZNF</code>: the prepared system will be called <code>1ZNF_DYFF</code>.</p>
+<h2 id="2-look-at-the-metal-site-first">2. Look at the metal site first<a class="headerlink" href="#2-look-at-the-metal-site-first" title="Permanent link">&para;</a></h2>
+<p>Open the Terminal and type <code>metals</code>. It lists what the preparation will find, without changing
+anything:</p>
+<figure><img alt="The metals command" src="../figures/tutorials/metalloprotein/s02_terminal_metals.png" /><figcaption>The metals command</figcaption></figure>
+<ul>
+<li>One site, A:ZN.27: Zn²⁺, multiplicity 1, bonded model.</li>
+<li>Four donors: NE2 of His19 (1.95 Å) and His23 (1.99 Å), SG of Cys3 (2.29 Å) and Cys6 (2.31 Å),
+  the expected tetrahedral Cys₂His₂ site.</li>
+<li>Two peptide caps, ACE.0 and NH2.26, bonded to the chain. They will be removed.</li>
+</ul>
+<p>Check the donors against the literature before preparing. A donor missing from the list means
+the site is incomplete in the file, for example a site completed by crystal symmetry. A site with
+fewer than two donors is treated as ionic, with a warning.</p>
+<h2 id="3-start-prepare-dyff-system">3. Start Prepare DYFF System<a class="headerlink" href="#3-start-prepare-dyff-system" title="Permanent link">&para;</a></h2>
+<p><strong>System → Force Field → Define Force Field → Prepare DYFF System...</strong>. In the first dialog keep
+<strong>DYFF modified</strong> and <strong>New system</strong>, and click <strong>Continue</strong>.</p>
+<figure><img alt="Choosing the DYFF version" src="../figures/tutorials/metalloprotein/s03_dyff_version.png" /><figcaption>Choosing the DYFF version</figcaption></figure>
+<h2 id="4-check-the-preparation-window">4. Check the preparation window<a class="headerlink" href="#4-check-the-preparation-window" title="Permanent link">&para;</a></h2>
+<figure><img alt="The preparation window of 1ZNF" src="../figures/tutorials/metalloprotein/s04_dyff_prepare.png" /><figcaption>The preparation window of 1ZNF</figcaption></figure>
+<p>Go through the window from top to bottom:</p>
+<ul>
+<li><strong>Summary</strong>: 28 residues: 25 amino acids and 3 that are not (the two caps and the zinc).</li>
+<li><strong>Covalently bound residues</strong>: keep <strong>Remove them</strong>. The caps cannot be linked to the chain by
+  the preparation; removing them leaves a free N-terminus and C-terminus.</li>
+<li><strong>Metal sites</strong>: the row can be edited.</li>
+<li><strong>Model</strong>: keep <em>bonded</em>.</li>
+<li><strong>Charge</strong>: the oxidation state, 2 for zinc.</li>
+<li><strong>Multiplicity</strong>: 2S+1, 1 for Zn²⁺ (d¹⁰, closed shell).</li>
+<li>With the bonded model, the coordinating cysteines become thiolates, and each histidine is
+    protonated on the nitrogen that does not bind the metal.</li>
+<li><strong>pH</strong>: 7.4. It sets the protonation of ligands; 1ZNF has none.</li>
+<li><strong>Implicit water (ALPB)</strong>: keep it on. The site has a formal charge, and xTB describes charged
+  groups poorly in the gas phase.</li>
+<li><strong>Hessian method</strong>: GFN2-xTB. g-xTB is more accurate for some metals (the better choice for
+  copper) but has no implicit solvent and is 2–3 times slower.</li>
+<li><strong>CM5 charge scale</strong>: 1.00. <strong>New system name</strong>: <code>1ZNF_DYFF</code>.</li>
+<li><strong>Scan with xTB</strong>: leave it off. Only flexible bonds of ligands or unusual residues are scanned,
+  and this protein has none.</li>
+</ul>
+<p>Click <strong>Prepare and apply DYFF</strong>.</p>
+<h2 id="5-confirm-the-charge-and-multiplicity">5. Confirm the charge and multiplicity<a class="headerlink" href="#5-confirm-the-charge-and-multiplicity" title="Permanent link">&para;</a></h2>
+<p>Once the hydrogens are built, the number of electrons is known, and EasyHybrid asks for the
+charge and multiplicity of the xTB calculations:</p>
+<figure><img alt="Charge and multiplicity" src="../figures/tutorials/metalloprotein/s05_dyff_charge.png" /><figcaption>Charge and multiplicity</figcaption></figure>
+<p>The built system has 418 atoms and a sum of formal charges of +4: Zn²⁺, the two thiolates and the
+charged side chains. 55 atoms are outside the residue library: the zinc with its four donor
+residues and the new termini. Keep 4 and 1 and click <strong>Continue</strong>. The xTB calculations run in the
+background, about 2 minutes for this protein; the status bar shows the progress.</p>
+<h2 id="6-read-the-result">6. Read the result<a class="headerlink" href="#6-read-the-result" title="Permanent link">&para;</a></h2>
+<p>The new system <code>1ZNF_DYFF</code> appears in the Objects tree, and the Status panel reports what was done:</p>
+<figure><img alt="The result in the Status panel" src="../figures/tutorials/metalloprotein/s06_dyff_done.png" /><figcaption>The result in the Status panel</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Residue library: 21/26 residues; total charge +4.000</td>
+<td>21 residues took their parameters from the library; the other 5 (the zinc, its four donors and the termini) were refined with xTB</td>
+</tr>
+<tr>
+<td>Outside the library (GFN2-xTB): 56 bonds, 94 angles from the Hessian</td>
+<td>bonds and angles of the site from the xTB Hessian (modified Seminario)</td>
+</tr>
+<tr>
+<td>2 of 2 rotatable bonds from the DFT torsion library</td>
+<td>every rotatable bond outside the library had a DFT torsion profile</td>
+</tr>
+<tr>
+<td>1 bonded metal site refined</td>
+<td>the Zn site was refined as one group, with multiplicity 1</td>
+</tr>
+<tr>
+<td>3 guanidinium group(s) corrected</td>
+<td>the arginine groups were given the planar DYFF types</td>
+</tr>
+<tr>
+<td>61 polar hydrogens with a small Lennard-Jones radius</td>
+<td>hydrogens on N, O and S, so that hydrogen bonds are not repulsive</td>
+</tr>
+<tr>
+<td>Removed: A:ACE.0, A:NH2.26</td>
+<td>the two caps of step 4</td>
+</tr>
+</tbody>
+</table>
+<p>The original system <code>1ZNF</code> is kept, without a force field. The Terminal command <code>energy</code> gives
+−5256.2 kJ/mol for <code>1ZNF_DYFF</code> at the NMR geometry.</p>
+<h2 id="7-inspect-the-zinc-site">7. Inspect the zinc site<a class="headerlink" href="#7-inspect-the-zinc-site" title="Permanent link">&para;</a></h2>
+<p>Show the site in sticks and the zinc as a sphere. In the Terminal (1 is the object of <code>1ZNF_DYFF</code>;
+see <code>list</code>):</p>
+<div class="highlight"><pre><span></span><code>show rep=sticks obj=1 resi=3,6,19,23,27
+show rep=spheres obj=1 resn=ZN
+center obj=1 resn=ZN
+</code></pre></div>
+<figure><img alt="The zinc bonded to NE2 of His19 and His23 and to SG of Cys3 and Cys6" src="../figures/tutorials/metalloprotein/s07_zn_site.png" /><figcaption>The zinc bonded to NE2 of His19 and His23 and to SG of Cys3 and Cys6</figcaption></figure>
+<p>The zinc must have exactly four bonds, to the donors listed in step 2. A missing bond means a donor
+was too far away in the file; an extra one, an atom that is close but should not coordinate.</p>
+<h2 id="8-check-the-parameters-of-the-site">8. Check the parameters of the site<a class="headerlink" href="#8-check-the-parameters-of-the-site" title="Permanent link">&para;</a></h2>
+<p>Open <strong>System → Force Field → Force Field Parameters...</strong> (<a href="../force-fields/">chapter 9</a>). The
+Report page summarizes the model; the other pages list every parameter.</p>
+<figure><img alt="Report of 1ZNF_DYFF" src="../figures/tutorials/metalloprotein/s08_ff_report.png" /><figcaption>Report of 1ZNF_DYFF</figcaption></figure>
+<p>On <em>Harmonic Bond</em>, find the zinc bonds (type <code>Zn:Tet:+2</code>) and select one. The detail pane shows
+the equilibrium distance and force constant from the xTB Hessian next to the distance measured in
+the structure, and <strong>Show in 3D</strong> highlights the two atoms.</p>
+<figure><img alt="Zn–NE2 of His19: r0 = 2.090 Å, k = 136.7 kJ/mol/Å², measured 1.950 Å" src="../figures/tutorials/metalloprotein/s09_ff_bonds.png" /><figcaption>Zn–NE2 of His19: r0 = 2.090 Å, k = 136.7 kJ/mol/Å², measured 1.950 Å</figcaption></figure>
+<p>A difference of 0.1–0.15 Å between r0 and the measured distance is normal: r0 comes from the xTB
+minimum of the site, and the NMR model is not at that minimum. The minimization of the next step
+relaxes it. The metal terms are xTB values: the DFT libraries used to calibrate DYFF contain no
+metals, so these terms are not calibrated against DFT. Compare the minimized site with crystal
+structures or the literature before a production run.</p>
+<h2 id="9-minimize">9. Minimize<a class="headerlink" href="#9-minimize" title="Permanent link">&para;</a></h2>
+<p>With <code>1ZNF_DYFF</code> active, open <strong>Simulate → Geometry Optimization</strong> (<a href="../energy-and-optimization/">chapter 16</a>)
+and run a conjugate-gradient minimization. The hydrogens, the rebuilt termini and the site relax
+to the force field. Check the zinc site again after it.</p>
+<h2 id="10-solvate">10. Solvate<a class="headerlink" href="#10-solvate" title="Permanent link">&para;</a></h2>
+<p>Open <strong>System → Solvate System...</strong> (<a href="../solvation-and-cells/">chapter 13</a>), choose <code>1ZNF_DYFF</code>
+(or the minimized coordinates), a cubic box with 10 Å of padding, <strong>Neutralize</strong> and 0.15 mol/L of
+NaCl, and click <strong>Solvate</strong>.</p>
+<figure><img alt="Solvate System" src="../figures/tutorials/metalloprotein/s11_solvate_window.png" /><figcaption>Solvate System</figcaption></figure>
+<figure><img alt="1ZNF solvated with 8 Å of padding: 1976 waters, 9 Cl⁻ and 5 Na⁺, 6360 atoms" src="../figures/tutorials/metalloprotein/s12_solvated.png" /><figcaption>1ZNF solvated with 8 Å of padding: 1976 waters, 9 Cl⁻ and 5 Na⁺, 6360 atoms</figcaption></figure>
+<p>Minimize the solvated system, then equilibrate it: heat it at constant volume with the protein
+restrained, then at constant pressure, before production.</p>
+<h2 id="11-simulate">11. Simulate<a class="headerlink" href="#11-simulate" title="Permanent link">&para;</a></h2>
+<ul>
+<li>In EasyHybrid: <strong>Simulate → Molecular Dynamics</strong>, or any other simulation (scans, umbrella
+  sampling, QC/MM with the metal site as the QC region).</li>
+<li>In NAMD: <strong>File → Export As...</strong> with the NAMD format (<a href="../systems-and-files/#55-exporting">section 5.5</a>),
+  then run the exported configuration with NAMD.</li>
+</ul>
+<p>Save the session (<strong>File → Save</strong>): the <code>.easy</code> file keeps the systems, the force field with its
+edits and the charges.</p>
+<h2 id="the-same-preparation-from-the-terminal">The same preparation from the Terminal<a class="headerlink" href="#the-same-preparation-from-the-terminal" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>load file=/path/to/1ZNF.pdb
+rename name=1ZNF
+metals
+dyff name=1ZNF_DYFF                 # defaults: modified, new system, charge +4, mult 1
+systems                             # wait for 1ZNF_DYFF in the Status panel
+ffinfo sys=1
+solvate sys=1 padding=10 conc=0.15 name=1ZNF_box
+namd sys=2 prefix=/path/to/md/1znf_box
+</code></pre></div>
+<h2 id="second-example-rubredoxin-an-open-shell-iron-site">Second example: rubredoxin, an open-shell iron site<a class="headerlink" href="#second-example-rubredoxin-an-open-shell-iron-site" title="Permanent link">&para;</a></h2>
+<p>Rubredoxin from <em>Clostridium pasteurianum</em> (1IRO, 1.1 Å) has one iron bound to four cysteines. The
+file is the oxidized form, Fe(III), and contains 110 crystal waters.</p>
+<figure><img alt="The iron site of 1IRO: SG of Cys42, Cys9, Cys39 and Cys6, 2.23–2.29 Å" src="../figures/tutorials/metalloprotein/iro_prepare.png" /><figcaption>The iron site of 1IRO: SG of Cys42, Cys9, Cys39 and Cys6, 2.23–2.29 Å</figcaption></figure>
+<ul>
+<li><strong>Charge and multiplicity of the iron.</strong> The default for Fe is Fe(III), high spin: charge 3,
+  multiplicity 6 (five unpaired d electrons). For the reduced protein use Fe(II), high spin:
+  charge 2, multiplicity 5. The rubredoxin iron is high spin in both oxidation states.</li>
+<li><strong>Waters</strong> get TIP3P charges and the oxygen Lennard-Jones on DYFF bonded terms. They are not
+  refined with xTB.</li>
+<li><strong>Charge dialog</strong>: the sum of formal charges is −9 (Fe³⁺, four thiolates and an acidic
+  protein). Keep −9 and multiplicity 6: the multiplicity goes on the iron site.</li>
+</ul>
+<figure><img alt="Charge and multiplicity of 1IRO" src="../figures/tutorials/metalloprotein/iro_charge.png" /><figcaption>Charge and multiplicity of 1IRO</figcaption></figure>
+<p>The preparation takes about 2 minutes and gives <code>1IRO_DYFF</code>: 1112 atoms, total charge −9, the iron
+bonded to the four SG atoms.</p>
+<figure><img alt="The iron site after the preparation" src="../figures/tutorials/metalloprotein/iro_site.png" /><figcaption>The iron site after the preparation</figcaption></figure>
+<h2 id="other-metal-sites">Other metal sites<a class="headerlink" href="#other-metal-sites" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Catalytic Zn with a water or hydroxide (carbonic anhydrase, 3KS3)</td>
+<td>A coordinated water is left unbonded. For a zinc-bound hydroxide, edit the site in the Builder after the preparation (make the O–Zn bond, remove one H); closing the Builder refines the edited site again with xTB</td>
+</tr>
+<tr>
+<td>Blue copper, Cu(II) His₂CysMet (azurin 4AZU, plastocyanin 1PLC)</td>
+<td>Charge 2, multiplicity 2. Choose g-xTB: with GFN2-xTB the weak axial Cu–S(Met) bond comes out too short (2.4 Å instead of 2.8 Å in the crystal)</td>
+</tr>
+<tr>
+<td>Mg and Ca (calmodulin 1CLL, thermolysin 8TLN)</td>
+<td>Ionic by default: point charge with Lennard-Jones, no bonds, the usual model for these hard ions</td>
+</tr>
+<tr>
+<td>Several metals (SOD1 2C9V: Cu and Zn)</td>
+<td>Each site has its own row, charge and multiplicity. In the charge dialog, keep the default multiplicity: each site then keeps the one set in its row</td>
+</tr>
+<tr>
+<td>Sites completed by crystal symmetry (insulin hexamer 4INS)</td>
+<td>The asymmetric unit holds only part of the site: it becomes ionic, with a warning. Build the biological assembly first</td>
+</tr>
+<tr>
+<td>Heme, Fe–S clusters (myoglobin 1A6M, cytochrome c 1HRC, ferredoxin 1FDN)</td>
+<td>Not supported yet; the window lists them. Remove them, or build an active-site model in the Builder</td>
+</tr>
+</tbody>
+</table>
+<h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"the multiplicity must be odd/even"</td>
+<td>The charge and multiplicity do not agree with the number of electrons: with an even number of electrons the multiplicity is odd (1, 3, 5); with an odd number, even (2, 4, 6)</td>
+</tr>
+<tr>
+<td>The metal has too few bonds</td>
+<td>A donor is farther than the sum of the covalent radii plus 0.5 Å. Check the structure; a distorted NMR model may need a different model of the ensemble</td>
+</tr>
+<tr>
+<td>"atoms could not be given coordinates"</td>
+<td>Atom names that do not match the residue templates. Rename them in the PDB file to the standard names</td>
+</tr>
+<tr>
+<td>A system without a force field after the charge dialog</td>
+<td>The dialog was cancelled or the multiplicity was refused. Run Prepare DYFF System on the new system again: it already has bonds, so the shorter dialog opens</td>
+</tr>
+<tr>
+<td>Long preparation times</td>
+<td>Each metal site and each ligand is one xTB group (1–5 minutes each with GFN2-xTB); g-xTB is 2–3 times slower; the torsion scans add seconds to minutes per flexible bond</td>
+</tr>
+</tbody>
+</table>
+<h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Zinc finger Xfin-31: Lee, M. S.; Gippert, G. P.; Soman, K. V.; Case, D. A.; Wright, P. E.
+  <em>Science</em> <strong>1989</strong>, <em>245</em>, 635–637.</li>
+<li>Rubredoxin 1IRO: Dauter, Z.; Wilson, K. S.; Sieker, L. C.; Moulis, J. M.; Meyer, J.
+  <em>Proc. Natl. Acad. Sci. USA</em> <strong>1996</strong>, <em>93</em>, 8836–8840.</li>
+<li>GFN2-xTB: Bannwarth, C.; Ehlert, S.; Grimme, S. <em>J. Chem. Theory Comput.</em> <strong>2019</strong>, <em>15</em>,
+  1652–1671.</li>
+<li>Modified Seminario method: Allen, A. E. A.; Payne, M. C.; Cole, D. J. <em>J. Chem. Theory Comput.</em>
+  <strong>2018</strong>, <em>14</em>, 274–281.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../surfaces/" class="md-footer__link md-footer__link--prev" aria-label="Previous: 27. Orbitals and surfaces">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                27. Orbitals and surfaces
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../tutorial-rdf/" class="md-footer__link md-footer__link--next" aria-label="Next: 29. Tutorial: radial distribution functions">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                29. Tutorial: radial distribution functions
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.footer", "navigation.top", "search.suggest", "search.highlight", "content.code.copy", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

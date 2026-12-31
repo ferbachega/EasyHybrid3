@@ -1,0 +1,2516 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="User manual of EasyHybrid 3, a graphical environment for QC/MM and molecular simulations with pDynamo3">
+      
+      
+      
+        <link rel="canonical" href="https://ferbachega.github.io/EasyHybrid3/trajectory-analysis/">
+      
+      
+        <link rel="prev" href="../umbrella-sampling-analysis/">
+      
+      
+        <link rel="next" href="../molecular-properties/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../images/logo.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>25. Trajectory analysis - EasyHybrid 3 Manual</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/manual.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#25-trajectory-analysis" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="EasyHybrid 3 Manual" class="md-header__button md-logo" aria-label="EasyHybrid 3 Manual" data-md-component="logo">
+      
+  <img src="../images/logo.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            EasyHybrid 3 Manual
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              25. Trajectory analysis
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark theme"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark theme" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light theme"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light theme" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/ferbachega/EasyHybrid3" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ferbachega/EasyHybrid3
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="EasyHybrid 3 Manual" class="md-nav__button md-logo" aria-label="EasyHybrid 3 Manual" data-md-component="logo">
+      
+  <img src="../images/logo.png" alt="logo">
+
+    </a>
+    EasyHybrid 3 Manual
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/ferbachega/EasyHybrid3" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    ferbachega/EasyHybrid3
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../main-window/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. The main window
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../toolbars/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. Toolbars and icons
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../viewing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. Viewing molecules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../selections/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Selections
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../systems-and-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Systems, files and sessions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../terminal/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. The EasyHybrid Terminal
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../preferences/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. Preferences
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Building and preparing systems
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Building and preparing systems
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../builder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. The Builder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../force-fields/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Force fields
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dyff/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. DYFF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../qc-region/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. The QC region
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../charges/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. Atomic charges
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../solvation-and-cells/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. Solvation and cells
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../external-programs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. External QC programs: xTB, ORCA and DFTB+
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Simulations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../process-manager/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. Running jobs: the Process Manager
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../energy-and-optimization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    16. Energy and geometry optimization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../molecular-dynamics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    17. Molecular dynamics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../normal-modes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    18. Normal modes and IR spectra
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scans/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    19. Reaction coordinate scans
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reaction-paths/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    20. Reaction paths: NEB, CPR, transition states and IRC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../umbrella-sampling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    21. Umbrella sampling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../excited-states/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    22. Excited states
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../metadynamics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    33. Metadynamics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../feneb/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FENEB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Analysis
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Analysis
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pes-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    23. PES analysis and energy refinement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../umbrella-sampling-analysis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    24. Umbrella sampling analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    25. Trajectory analysis
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    25. Trajectory analysis
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#251-align-trajectory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.1 Align Trajectory
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#252-reimaging-wrapping" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.2 Reimaging (Wrapping)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#253-distances-angles-and-dihedrals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.3 Distances, angles and dihedrals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#254-rmsd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.4 RMSD
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#255-rmsf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.5 RMSF
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#256-radial-distribution-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.6 Radial distribution functions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#257-box-density" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.7 Box density
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#258-ramachandran-plot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.8 Ramachandran plot
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#259-the-trajectory-analysis-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.9 The Trajectory Analysis window
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="25.9 The Trajectory Analysis window">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#structure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Structure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interactions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interactions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dynamics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dynamics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#statistics-of-a-series" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Statistics of a series
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tips
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../molecular-properties/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    26. Normal modes, IR spectra and molecular properties
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../surfaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    27. Orbitals and surfaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-metalloprotein/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    28. Tutorial: preparing a metalloprotein with DYFF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-rdf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    29. Tutorial: radial distribution functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-umbrella-sampling-runs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    30. Tutorial: checking and exploring umbrella sampling runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-linb-sn2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    31. Tutorial: QC/MM free energy of the SN2 step in LinB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-mbar/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    D. Tutorial: MBAR free energies from an umbrella sampling run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorial-metadynamics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    E. Tutorial: metadynamics on a distance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Appendix A. Files and folders written by EasyHybrid
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Appendix B. Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../citing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Appendix C. Citing EasyHybrid and pDynamo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#251-align-trajectory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.1 Align Trajectory
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#252-reimaging-wrapping" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.2 Reimaging (Wrapping)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#253-distances-angles-and-dihedrals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.3 Distances, angles and dihedrals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#254-rmsd" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.4 RMSD
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#255-rmsf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.5 RMSF
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#256-radial-distribution-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.6 Radial distribution functions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#257-box-density" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.7 Box density
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#258-ramachandran-plot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.8 Ramachandran plot
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#259-the-trajectory-analysis-window" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        25.9 The Trajectory Analysis window
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="25.9 The Trajectory Analysis window">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#structure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Structure
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#interactions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interactions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dynamics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dynamics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#statistics-of-a-series" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Statistics of a series
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tips" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tips
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="25-trajectory-analysis">25. Trajectory analysis<a class="headerlink" href="#25-trajectory-analysis" title="Permanent link">&para;</a></h1>
+<p>These tools analyse the frames of an object: a molecular dynamics run, a scan, the windows of an
+umbrella sampling run, a trajectory imported from NAMD (DCD) or AMBER (NetCDF). The examples in
+this chapter use 101 frames of a molecular dynamics of the solvated chignolin (1UAO, OPLS-AA,
+2135 atoms) from <a href="../tutorial-rdf/">tutorial 29</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Tool (menu <strong>Analysis</strong>)</th>
+<th>What it gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Align Trajectory</strong></td>
+<td>superposes every frame on a reference frame</td>
+</tr>
+<tr>
+<td><strong>Reimaging (Wrapping)</strong></td>
+<td>puts the molecules back in the periodic box</td>
+</tr>
+<tr>
+<td><strong>Distances, Angles and Dihedrals</strong></td>
+<td>measures between picked atoms along the trajectory</td>
+</tr>
+<tr>
+<td><strong>RMSD tool</strong></td>
+<td>the RMSD of the selected atoms against a frame or the average structure</td>
+</tr>
+<tr>
+<td><strong>RMSF Analysis</strong></td>
+<td>the fluctuation of each atom or residue</td>
+</tr>
+<tr>
+<td><strong>RDF Analysis (g(r))</strong></td>
+<td>radial distribution functions between two groups</td>
+</tr>
+<tr>
+<td><strong>Box Density Analysis</strong></td>
+<td>the mass density of the box in each frame</td>
+</tr>
+<tr>
+<td><strong>Ramachandran Plot</strong></td>
+<td>φ/ψ of the protein residues</td>
+</tr>
+<tr>
+<td><strong>Trajectory Analysis...</strong></td>
+<td>15 analyses in one window: size, secondary structure, surface, hydrogen bonds, contacts, interaction energies, electron-transfer pathways, PCA, cross-correlation, clustering, B-factors, entropy, rotamers, diffusion and statistics</td>
+</tr>
+</tbody>
+</table>
+<p>Most windows choose the <strong>System</strong> and the <strong>Object</strong> (trajectory) at the top, and the frames in a
+<strong>Frame range</strong> (<em>from</em>, <em>to</em>, with −1 = the last frame, and a step). <strong>Plot the result</strong> opens the
+plot in a window with <strong>Export Image...</strong> (PNG or SVG).</p>
+<h2 id="251-align-trajectory">25.1 Align Trajectory<a class="headerlink" href="#251-align-trajectory" title="Permanent link">&para;</a></h2>
+<figure><img alt="Align Trajectory" src="../figures/trajectory/align.png" /><figcaption>Align Trajectory</figcaption></figure>
+<p>Superposes every frame of the object on the frame given in <strong>Reference</strong>, by least squares on the
+atoms chosen in <strong>By</strong>: <em>Protein</em>, <em>Backbone (N, CA, C, O)</em>, <em>Backbone subset (N, CA, C)</em>,
+<em>C-alpha only</em> or the <em>Current Selection</em>; <strong>Ignore Hydrogens</strong> leaves hydrogens out of the fit.
+The frames of the object are replaced by the aligned ones (save the session before, or work on a
+copy of the object). Align a trajectory before computing RMSF, B-factors, PCA or the average
+structure, which compare coordinates frame by frame.</p>
+<h2 id="252-reimaging-wrapping">25.2 Reimaging (Wrapping)<a class="headerlink" href="#252-reimaging-wrapping" title="Permanent link">&para;</a></h2>
+<figure><img alt="Reimaging" src="../figures/trajectory/reimaging.png" /><figcaption>Reimaging</figcaption></figure>
+<p>For periodic systems: molecules that left the box during the dynamics are moved back into it, by
+their geometric center. <strong>Center the selection in the box</strong> first moves the selected atoms (for
+example the protein) to the center of the box, so that the solute does not appear split across
+the boundaries. The object must carry its cell (systems prepared with <strong>Solvate</strong>, NPT
+trajectories).</p>
+<h2 id="253-distances-angles-and-dihedrals">25.3 Distances, angles and dihedrals<a class="headerlink" href="#253-distances-angles-and-dihedrals" title="Permanent link">&para;</a></h2>
+<figure><img alt="Distances, angles and dihedrals" src="../figures/trajectory/distances.png" /><figcaption>Distances, angles and dihedrals</figcaption></figure>
+<ol>
+<li>In Picking mode, pick two, three or four atoms in the 3D view
+   (<a href="../selections/#42-picking-atoms">section 4.2</a>).</li>
+<li>Press <strong>Distance #1 - #2</strong>, <strong>Angle #1-#2-#3</strong> or <strong>Dihedral #1-#2-#3-#4</strong> to add the measure
+   to the list; pick other atoms and add more. <strong>Clear List</strong> empties it.</li>
+<li><strong>Run</strong> measures them in every frame of the object of the picked atoms. The values are shown in
+   a table, written to the <strong>log file</strong> in the <strong>Working Folder</strong> (one column per measure) and
+   plotted together.</li>
+</ol>
+<h2 id="254-rmsd">25.4 RMSD<a class="headerlink" href="#254-rmsd" title="Permanent link">&para;</a></h2>
+<figure><img alt="RMSD of the Cα atoms of chignolin" src="../figures/trajectory/rmsd.png" /><figcaption>RMSD of the Cα atoms of chignolin</figcaption></figure>
+<ol>
+<li>Select the atoms in the 3D view (Viewing mode), for example the Cα atoms
+   (<code>select obj=1 name=CA</code> in the Terminal).</li>
+<li>Open <strong>RMSD tool</strong>, choose the frames and the <strong>Reference</strong>: a frame, or the average structure.</li>
+<li><strong>Superpose each frame on the reference (Kabsch)</strong>, on by default, fits the selected atoms of
+   each frame onto the reference before measuring, so that only the change of shape counts. Turn it
+   off only for a trajectory already aligned on these atoms.</li>
+<li><strong>Run</strong>. The RMSD of each frame (Å) is listed and plotted, with its mean in the title.</li>
+</ol>
+<p>The average structure is the mean of the coordinates of all frames: align the trajectory first
+when you use it as reference.</p>
+<h2 id="255-rmsf">25.5 RMSF<a class="headerlink" href="#255-rmsf" title="Permanent link">&para;</a></h2>
+<figure><img alt="RMSF Analysis" src="../figures/trajectory/rmsf.png" /><figcaption>RMSF Analysis</figcaption></figure>
+<p>The root-mean-square fluctuation of each atom around its mean position, over the frames chosen.
+<strong>Limit to current viewer selection</strong> and <strong>Backbone atoms only</strong> restrict the atoms; <strong>Group by
+Residue</strong> averages over the atoms of each residue (the usual per-residue profile). Align the
+trajectory first. <strong>Save results to text file</strong> writes the values to the folder given.</p>
+<h2 id="256-radial-distribution-functions">25.6 Radial distribution functions<a class="headerlink" href="#256-radial-distribution-functions" title="Permanent link">&para;</a></h2>
+<figure><img alt="RDF Analysis" src="../figures/trajectory/rdf.png" /><figcaption>RDF Analysis</figcaption></figure>
+<p>The g(r) between <strong>Group A</strong> and <strong>Group B</strong> (the same group for a self-RDF), with <strong>r max</strong> and the
+<strong>bin width</strong>, and the running coordination number N(r) on the right axis. The groups come from the
+selection list: select the atoms (for example the water oxygens) and <strong>Send to Selection List</strong>
+first. <a href="../tutorial-rdf/">Tutorial 29</a> shows the whole procedure.</p>
+<h2 id="257-box-density">25.7 Box density<a class="headerlink" href="#257-box-density" title="Permanent link">&para;</a></h2>
+<p>The mass density of the box (g/cm³) in each frame: the total mass of the atoms divided by the
+volume of the cell. It needs the cell of each frame, so it is meaningful for constant-pressure
+(NPT) runs; in constant-volume runs it is constant. The values are written to the <strong>Log file</strong>.</p>
+<h2 id="258-ramachandran-plot">25.8 Ramachandran plot<a class="headerlink" href="#258-ramachandran-plot" title="Permanent link">&para;</a></h2>
+<figure><img alt="Ramachandran plot of chignolin, all frames" src="../figures/trajectory/ramachandran.png" /><figcaption>Ramachandran plot of chignolin, all frames</figcaption></figure>
+<p>The φ/ψ angles of every protein residue, colored by kind (general, glycine, proline, pre-proline),
+over the allowed regions. <strong>Use all trajectory frames</strong> plots every frame (otherwise the current
+one); <strong>Limit to current viewer selection</strong> keeps only selected residues. Hover over a point to see
+the residue and frame. A <strong>left click</strong> selects the residue (a ring marks it) and its atoms in the 3D view; the <strong>middle button</strong>
+centres the 3D view on it. <strong>Export PNG...</strong> saves the plot; <strong>Save results to text file</strong> the angles.</p>
+<h2 id="259-the-trajectory-analysis-window">25.9 The Trajectory Analysis window<a class="headerlink" href="#259-the-trajectory-analysis-window" title="Permanent link">&para;</a></h2>
+<figure><img alt="Trajectory Analysis: radius of gyration of chignolin" src="../figures/trajectory/ta_rg.png" /><figcaption>Trajectory Analysis: radius of gyration of chignolin</figcaption></figure>
+<p><strong>Analysis → Trajectory Analysis...</strong> gathers 15 analyses in one window. The layout is the same
+for all of them:</p>
+<ul>
+<li><strong>Trajectory</strong> (top): the <strong>System</strong> and the <strong>Object</strong>, the frames (<strong>First frame</strong>, <strong>Last</strong>,
+  with −1 = the last frame, <strong>Step</strong>) and the <strong>Time per frame (ps)</strong>. With a time per frame the
+  x axes are in ps instead of frame numbers (and the MSD gives a diffusion coefficient).</li>
+<li><strong>Atom set</strong>: the <strong>Whole object</strong> or the <strong>Current selection</strong> of the 3D view. <strong>Ignore water
+  and ions</strong>, on by default, leaves the solvent and the counter-ions out of the atom set.</li>
+<li>the list of analyses (left), grouped as <em>Structure</em>, <em>Interactions</em>, <em>Dynamics</em> and <em>Statistics</em>;
+  under it, the <strong>Options</strong> of the chosen analysis, <strong>Run</strong> / <strong>Cancel</strong>, the progress line and a
+  short note on the method.</li>
+<li>the results (right): a <strong>View</strong> menu with the plots of the analysis, <strong>Export Image...</strong> (PNG or
+  SVG), <strong>Save Data...</strong> (the numbers as a text file), a <strong>Table</strong> and a <strong>Summary</strong> tab. Some
+  analyses add buttons under the table.</li>
+</ul>
+<p>The analyses run in the background: the window and the 3D view stay usable. A result stays on
+screen until the same analysis is run again, so you can switch between analyses and compare them.
+Clicking a point of a plot against time moves the 3D view to that frame; clicking a cell of a map
+or double-clicking a row of a table selects the atoms or residues it refers to.</p>
+<h3 id="structure">Structure<a class="headerlink" href="#structure" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Analysis</th>
+<th>Options</th>
+<th>Views and results</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Radius of gyration</strong></td>
+<td><strong>Mass weighted</strong></td>
+<td>Rg (Å) against time</td>
+</tr>
+<tr>
+<td><strong>Secondary structure (DSSP)</strong></td>
+<td>–</td>
+<td><em>DSSP map</em> (residue × frame, colored by the DSSP class: α, 3₁₀ and π helix, strand, bridge, turn, bend, coil) and <em>Content vs time</em>. The table gives the percentage of each class per residue and the most frequent one. Amide hydrogens missing from the structure are placed by the DSSP rule</td>
+</tr>
+<tr>
+<td><strong>Solvent accessible surface (SASA)</strong></td>
+<td><strong>Probe radius (Å)</strong>, <strong>Points per atom</strong></td>
+<td><em>Total SASA vs time</em>, <em>SASA per residue</em>, <em>Relative exposure</em> (the percentage of the theoretical maximum of the residue, Tien et al., 2013). The surface is the one of the atom set alone, without the other atoms (Shrake–Rupley)</td>
+</tr>
+</tbody>
+</table>
+<figure><img alt="DSSP map" src="../figures/trajectory/ta_dssp.png" /><figcaption>DSSP map</figcaption></figure>
+<h3 id="interactions">Interactions<a class="headerlink" href="#interactions" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Analysis</th>
+<th>Options</th>
+<th>Views and results</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Hydrogen bonds</strong></td>
+<td><strong>Between</strong>: the atom set itself, the atom set and the rest, the atom set and water; <strong>D...A distance</strong>, <strong>H-D...A angle</strong>, <strong>Minimum occupancy (%)</strong></td>
+<td><em>Number vs time</em>, <em>Occupancy (top 25)</em>. Each hydrogen bond of the table has its donor, hydrogen, acceptor, occupancy, mean distance and angle, and the longest run of frames where it exists. Double-click a row to select the three atoms and go to a frame where the bond is present. The criterion is GROMACS' (distance D…A and angle H–D…A)</td>
+</tr>
+<tr>
+<td><strong>Contact / distance map</strong></td>
+<td><strong>Map</strong>: <em>Contact frequency</em>, <em>Mean CA-CA distance</em> or <em>Contact change (2nd half - 1st half)</em>; <strong>Contact cutoff (Å)</strong>, <strong>Heavy atoms only</strong></td>
+<td>a residue × residue map. A contact exists when any two atoms of the residues are closer than the cutoff. Click a cell to select the two residues</td>
+</tr>
+<tr>
+<td><strong>Interaction energy</strong></td>
+<td><strong>Partner group</strong>: the rest of the system, the rest without water and ions, water and ions; <strong>Cutoff (Å, 0 = none)</strong></td>
+<td><em>Energy vs time</em> (total, Coulomb, Lennard-Jones) and <em>Per residue (25 strongest)</em> of the partner. Uses the MM charges and Lennard-Jones parameters of the system, so it needs a force field; the energies are in kJ/mol</td>
+</tr>
+<tr>
+<td><strong>Electron transfer pathways</strong></td>
+<td><strong>Donor</strong>, <strong>Acceptor</strong>, <strong>Through-space cutoff (Å)</strong></td>
+<td><em>Coupling vs time</em>: the coupling of the best path in each frame (Beratan–Onuchic Pathways model: covalent steps 0.6, hydrogen bonds and through-space jumps decaying with distance). The table lists the distinct best paths, the percentage of frames in which each one is the best, its mean coupling, the equivalent decay length σ and the number of covalent (C), hydrogen-bond (H) and through-space (S) steps. Double-click a row to select the path</td>
+</tr>
+</tbody>
+</table>
+<p>The donor and acceptor of the ET analysis are saved selections: select the atoms (for example the
+ring of a tyrosine) and <strong>Send to Selection List</strong> (<a href="../selections/#43-the-selection-list-and-restraints">section 4.3</a>), or use the
+<em>Current selection</em>. The atom set is the medium of the paths; water counts only with <strong>Ignore
+water and ions</strong> off.</p>
+<figure><img alt="Electron transfer pathways from Tyr2 to Trp9" src="../figures/trajectory/ta_et.png" /><figcaption>Electron transfer pathways from Tyr2 to Trp9</figcaption></figure>
+<h3 id="dynamics">Dynamics<a class="headerlink" href="#dynamics" title="Permanent link">&para;</a></h3>
+<p>These analyses superpose the frames on their average structure first, so that the overall
+rotation and translation do not count. <strong>Atoms</strong> chooses the atoms used: <em>CA atoms</em>, <em>Backbone (N,
+CA, C, O)</em>, <em>Heavy atoms</em> or <em>All atoms</em> (of the atom set).</p>
+<table>
+<thead>
+<tr>
+<th>Analysis</th>
+<th>Options</th>
+<th>Views and results</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Principal components (PCA)</strong></td>
+<td><strong>Atoms</strong>, <strong>Mass weighted</strong>, <strong>Components shown</strong></td>
+<td><em>Variance per component</em> (with the cumulative %), <em>PC1 vs PC2</em>, <em>PC1 vs time</em>, <em>PC1 per atom</em>. <strong>Animate PC1</strong> / <strong>Animate PC2</strong> create an object that moves along the component; <strong>Color by PC1 weight</strong> colors the atoms by their part in it</td>
+</tr>
+<tr>
+<td><strong>Cross-correlation (DCCM)</strong></td>
+<td><strong>Atoms</strong></td>
+<td>the matrix C<sub>ij</sub> = ⟨Δr<sub>i</sub>·Δr<sub>j</sub>⟩ / √(⟨Δr<sub>i</sub>²⟩⟨Δr<sub>j</sub>²⟩): +1 (red) for atoms moving together, −1 (blue) for opposite motions. The table lists the strongest pairs</td>
+</tr>
+<tr>
+<td><strong>Clustering</strong></td>
+<td><strong>Atoms</strong>, <strong>RMSD cutoff (Å)</strong></td>
+<td><em>Cluster vs time</em>, <em>Cluster sizes</em>, <em>RMSD matrix</em>. GROMOS method (Daura et al., 1999) on the pairwise RMSD. <strong>Create Object with Representatives</strong> makes an object with the central frame of each cluster; double-click a row to go to that frame</td>
+</tr>
+<tr>
+<td><strong>B-factors and average structure</strong></td>
+<td><strong>Atoms</strong>, <strong>Superpose on</strong> (CA, backbone, heavy atoms or nothing)</td>
+<td><em>B per residue</em>, <em>RMSF per atom</em>; B = 8π²⟨Δr²⟩/3 and the anisotropic U tensors, as pDynamo's <code>CoordinateFluctuations</code>. <strong>Create Average Structure</strong> makes a one-frame object; <strong>Color by B</strong> colors the atoms; <strong>Export PDB with B and ANISOU...</strong> writes a PDB with the B-factors and the anisotropic records</td>
+</tr>
+<tr>
+<td><strong>Quasi-harmonic entropy</strong></td>
+<td><strong>Atoms</strong>, <strong>Temperature (K)</strong></td>
+<td><em>Entropy per mode</em>, <em>Frequencies</em>: quasi-harmonic modes of the mass-weighted covariance (Andricioaei &amp; Karplus, 2001) and Schlitter's upper bound for the entropy. The estimate needs many more frames than 3 × the number of atoms</td>
+</tr>
+<tr>
+<td><strong>Side-chain rotamers (chi1, chi2)</strong></td>
+<td>–</td>
+<td>χ1 and χ2 of the protein residues: the circular mean, the populations of g+, t and g− and the number of transitions. Double-click a row to see that dihedral in <em>Selected dihedral vs time</em> and <em>Selected dihedral histogram</em></td>
+</tr>
+<tr>
+<td><strong>Diffusion (MSD)</strong></td>
+<td><strong>Atoms</strong>: <em>Water oxygens</em> or the atom set; <strong>Fit from</strong> / <strong>Fit to (% of lags)</strong></td>
+<td>the mean square displacement against the lag time, averaged over time origins, with the jumps across the periodic box removed. The linear fit between the two limits gives the diffusion coefficient (MSD = 6Dt); set the <strong>Time per frame</strong> to get D in physical units</td>
+</tr>
+</tbody>
+</table>
+<figure><img alt="Principal components of the Cα atoms" src="../figures/trajectory/ta_pca.png" /><figcaption>Principal components of the Cα atoms</figcaption></figure>
+<h3 id="statistics-of-a-series">Statistics of a series<a class="headerlink" href="#statistics-of-a-series" title="Permanent link">&para;</a></h3>
+<figure><img alt="Statistics of the MSD series" src="../figures/trajectory/ta_stats.png" /><figcaption>Statistics of the MSD series</figcaption></figure>
+<p><strong>Statistics of a series</strong> works on any series computed in the window (Rg, SASA, number of hydrogen bonds,
+energies, couplings...), chosen in <strong>Series</strong>, or on a column of a text file (<strong>Load from
+File...</strong>). <strong>Discard first (%)</strong> leaves out the equilibration. It gives the mean, the standard
+deviation, the standard error by block averaging (Flyvbjerg &amp; Petersen, 1989) and the naive one,
+the integrated autocorrelation time and the number of independent samples; the views are <em>Series
+and running mean</em>, <em>Histogram</em>, <em>Autocorrelation</em> and <em>Block averaging</em>. When the block-averaged
+error is much larger than the naive one, the frames are correlated and the run is shorter than it
+looks (in the example, 51 points are only about 3 independent samples).</p>
+<h3 id="tips">Tips<a class="headerlink" href="#tips" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Run the analyses of motion on the protein (or the solute) with <strong>Ignore water and ions</strong> on:
+  with the 2000 atoms of water, the dynamics analyses get slow and meaningless.</li>
+<li>The example run is short (101 frames): the clustering finds a single cluster at 1.5 Å and the
+  quasi-harmonic entropy is not converged. These analyses need long runs.</li>
+<li><strong>Save Data...</strong> writes what is shown, so choose the <strong>View</strong> first.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../umbrella-sampling-analysis/" class="md-footer__link md-footer__link--prev" aria-label="Previous: 24. Umbrella sampling analysis">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                24. Umbrella sampling analysis
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../molecular-properties/" class="md-footer__link md-footer__link--next" aria-label="Next: 26. Normal modes, IR spectra and molecular properties">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                26. Normal modes, IR spectra and molecular properties
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "navigation.footer", "navigation.top", "search.suggest", "search.highlight", "content.code.copy", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
